@@ -89,6 +89,13 @@
     'Display': '表示', 'Mode': 'モード', 'Theme': 'テーマ', 'Auto': '自動', 'Light': 'ライト', 'Dark': 'ダーク',
     'Text size': '文字サイズ', 'Standard': '標準', 'Large': '大', 'Larger': '特大', 'Contrast': 'コントラスト', 'High': '高',
     'Motion': '動き', 'Reduce': '減らす', 'Auto follows your device settings.': '「自動」は端末の設定に合わせます。',
+    'Sync across devices': '端末間の同期', 'Link for your other devices': '他の端末用リンク', 'Copy': 'コピー', 'Stop on this device': 'この端末で停止',
+    'First device: set up sync': '最初の端末：同期を設定', 'Another device: join': '別の端末：参加', 'Turn on sync': '同期をオンにする', 'Join': '参加',
+    'Setting up…': '設定中…', 'Joining…': '参加中…', 'Syncing…': '同期中…', 'Synced': '同期済み', 'Sync is on.': '同期がオンになりました。', 'This device is synced.': 'この端末は同期されました。', 'Link copied.': 'リンクをコピーしました。',
+    'Wrong passphrase.': 'パスフレーズが違います。', 'No sync data found for that code.': 'そのコードの同期データが見つかりません。', 'Use a passphrase of at least 8 characters.': 'パスフレーズは8文字以上にしてください。', "GitHub didn't accept that token.": 'GitHubがそのトークンを受け付けませんでした。',
+    "Your lessons, quiz progress, settings and keys sync between your devices automatically. They're stored encrypted with your passphrase in a private GitHub Gist.": 'レッスン、クイズの進み具合、設定、キーは端末間で自動的に同期されます。パスフレーズで暗号化して、非公開のGitHub Gistに保存しています。',
+    "Open it on your phone or other computer and enter your passphrase. That's all: your WaniKani, Claude and voice keys come along.": 'スマホや別のパソコンで開いて、パスフレーズを入力するだけです。WaniKani・Claude・音声のキーも一緒に移ります。',
+    'Set this up once and your lessons, quiz progress, settings and keys follow you to every device. Everything is encrypted with your passphrase before it leaves this device and kept in a private GitHub Gist in your account.': '一度設定すれば、レッスン、クイズの進み具合、設定、キーがすべての端末で使えます。データはこの端末でパスフレーズにより暗号化され、あなたのアカウントの非公開GitHub Gistに保存されます。',
     'Language': '言語', 'Interface language': '表示言語', 'Fonts': 'フォント', 'Interface font': 'UIフォント', 'Japanese font': '日本語フォント',
     'Lesson explanations and English translations stay in English so you can still follow them.': 'レッスンの説明と英訳は、理解しやすいよう英語のままです。',
     'Notebook': 'ノート', 'Sakura': '桜', 'Matcha': '抹茶', 'Ocean': '海', 'Hojicha': 'ほうじ茶', 'Wisteria': '藤', 'Sumi ink': '墨',
@@ -132,6 +139,7 @@
     'Sections': 'セクション', 'Loading…': '読み込み中…'
   };
   var RX = [
+    [/^Synced (.+)$/, '$1に同期'], [/^Last synced (.+)$/, '最終同期 $1'], [/^Sync failed: (.+)$/, '同期に失敗：$1'],
     [/^Next batch: (\d+)$/, '次は$1個'],
     [/^Next in (\d+) h$/, 'あと$1時間'],
     [/^(\d+) in 24 h$/, '24時間で$1件'],

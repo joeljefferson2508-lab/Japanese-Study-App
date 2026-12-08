@@ -727,11 +727,24 @@ const DGROUPS = [['theme', 'Mode', [['', 'Auto'], ['light', 'Light'], ['dark', '
 const JA = document.documentElement.lang === 'ja';
 const seg = (k, n, opts) => `<div class="field" style="margin:6px 0"><span style="font-weight:600;font-size:14px">${n}</span><div class="seg" role="group" aria-label="${n}">${opts.map(([v, t]) => `<button data-d="${k}" data-v="${v}" aria-pressed="${(D[k] || '') === v}">${t}</button>`).join('')}</div></div>`;
 
+// a sync link from another device: open Settings ready to join
+routes.link = id => { sessionStorage.setItem('joinCode', id); location.replace('#settings'); };
 // ---------- settings ----------
 routes.settings = () => {
   const voices = TTS.voices;
   const hasKey = !!LS.get('ai.key', '');
   main.innerHTML = `<h1>Settings</h1>
+    <div class="card" id="synccard"><h3>Sync across devices</h3>
+      ${Sync.on() ? `<p class="small mute" style="margin:0 0 8px">Your lessons, quiz progress, settings and keys sync between your devices automatically. They're stored encrypted with your passphrase in a private GitHub Gist.</p>
+        <div class="field"><label>Link for your other devices</label><div class="row"><input class="tok sp" id="synclink" readonly value="${esc(Sync.link())}"><button class="btn" id="synccopy" type="button">Copy</button></div><span class="small faint">Open it on your phone or other computer and enter your passphrase. That's all: your WaniKani, Claude and voice keys come along.</span></div>
+        <div class="row"><span class="small faint sp" id="syncstat">${esc(Sync.status() || (LS.get('sync.last', 0) ? 'Last synced ' + new Date(LS.get('sync.last', 0)).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''))}</span><button class="btn" id="syncnow" type="button">Sync now</button><button class="btn quiet" id="syncoff" type="button">Stop on this device</button></div>`
+      : `<p class="small mute" style="margin:0 0 10px">Set this up once and your lessons, quiz progress, settings and keys follow you to every device. Everything is encrypted with your passphrase before it leaves this device and kept in a private GitHub Gist in your account.</p>
+        <details ${sessionStorage.getItem('joinCode') ? '' : 'open'}><summary>First device: set up sync</summary>
+          <p class="small mute" style="margin-top:8px">1. <a href="https://github.com/settings/tokens/new?scopes=gist&description=Japanese%20Study%20Hub%20sync" target="_blank" rel="noopener">Create a GitHub token</a> (only "gist" is ticked; set no expiration if you like), then paste it here.<br>2. Choose a passphrase you'll remember. You'll type it once on each device.</p>
+          <form id="syncnew" class="grid"><input class="tok" id="sgt" type="password" placeholder="GitHub token (ghp_…)" autocomplete="off" spellcheck="false"><input class="tok" id="sgp" type="password" placeholder="Passphrase (8+ characters)" autocomplete="new-password"><button class="btn pri">Turn on sync</button></form></details>
+        <details ${sessionStorage.getItem('joinCode') ? 'open' : ''} style="margin-top:8px"><summary>Another device: join</summary>
+          <form id="syncjoin" class="grid" style="margin-top:8px"><input class="tok" id="sjc" placeholder="Sync link or code" autocomplete="off" spellcheck="false" value="${esc(sessionStorage.getItem('joinCode') || '')}"><input class="tok" id="sjp" type="password" placeholder="Passphrase" autocomplete="current-password"><button class="btn pri">Join</button></form></details>
+        <p class="small" id="syncstat" style="margin:8px 0 0"></p>`}</div>
     <div class="card"><h3>Language</h3>
       <div class="grid">${seg('lang', 'Interface language', [['', 'English'], ['ja', '日本語']])}</div>
       <p class="small faint" style="margin:4px 0 0">Lesson explanations and English translations stay in English so you can still follow them.</p></div>
@@ -769,6 +782,12 @@ routes.settings = () => {
       <label class="check"><input type="checkbox" id="ap"> Play vocabulary audio after the reading</label></div>
     <details class="card set"><summary>Grammar progress</summary><p class="small mute" style="margin-top:10px">${done.size} lessons marked done.</p><button class="btn" id="reset">Reset grammar progress</button></details>
     <details class="card set"><summary>Credits</summary><p class="small" style="margin-top:10px">${JA ? `文法の順序と範囲は<a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a>(CC BY-NC-SA 3.0)に従っています。「核心」のメモは<a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>の考え方をもとにしています。レッスンの文章・例文・練習問題はすべて、個人の非営利学習用にこのアプリのために書かれたものです。WaniKaniのデータはWaniKani APIを通じてあなたのアカウントから取得しています。いずれの団体とも提携していません。` : `Grammar order and scope follow <a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a> (CC BY-NC-SA 3.0). The "core idea" notes draw on concepts taught by <a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>. All lesson text, sentences and exercises are written for this app for personal, non-commercial study. WaniKani data comes from your own account through the WaniKani API. Not affiliated with any of them.`}</p></details>`;
+  const busy = (btn, on) => { btn.disabled = on; };
+  const sn = $('#syncnew'); if (sn) sn.onsubmit = async e => { e.preventDefault(); const b = sn.querySelector('button'); busy(b, true); $('#syncstat').textContent = 'Setting up…'; try { await Sync.create($('#sgt').value, $('#sgp').value); toast('Sync is on.'); go(); } catch (err) { $('#syncstat').textContent = err.message; busy(b, false); } };
+  const sj = $('#syncjoin'); if (sj) sj.onsubmit = async e => { e.preventDefault(); const b = sj.querySelector('button'); busy(b, true); $('#syncstat').textContent = 'Joining…'; try { await Sync.join($('#sjc').value, $('#sjp').value); sessionStorage.removeItem('joinCode'); toast('This device is synced.'); setTimeout(() => location.reload(), 600); } catch (err) { $('#syncstat').textContent = err.message; busy(b, false); } };
+  const sc = $('#synccopy'); if (sc) sc.onclick = () => { const i = $('#synclink'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => toast('Link copied.'), () => document.execCommand('copy')); };
+  const sno = $('#syncnow'); if (sno) sno.onclick = async () => { $('#syncstat').textContent = 'Syncing…'; const ch = await Sync.pull(); await Sync.push(); if (ch) location.reload(); };
+  const sof = $('#syncoff'); if (sof) sof.onclick = () => { Sync.leave(); go(); };
   main.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const k = b.dataset.d; if (k === 'lang' && (D.lang || '') !== b.dataset.v) { PREFS.set('lang', b.dataset.v); location.reload(); return; } PREFS.set(k, b.dataset.v); main.querySelectorAll(`[data-d=${k}]`).forEach(x => x.setAttribute('aria-pressed', x === b)); });
   main.querySelectorAll('[data-pal]').forEach(b => b.onclick = () => { PREFS.set('pal', b.dataset.pal); main.querySelectorAll('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   [['fui', 'font'], ['fjp', 'jpfont']].forEach(([id, k]) => { const el = $('#' + id); el.value = D[k] || ''; el.onchange = () => PREFS.set(k, el.value); });
@@ -791,6 +810,7 @@ routes.settings = () => {
 // ---------- boot ----------
 (async () => {
   go();
+  Sync.start();
   await WK.loadCache(); refreshKnown();
   go();
   doSync(false);
