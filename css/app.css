@@ -1,0 +1,104 @@
+/*
+VOICE   calm, focused study notebook; encouraging, never noisy
+IDEA    a hanko-stamped study booklet: indigo cover, white pages, vermillion seal for "done"
+PICTURE the big review/lesson counts on the dashboard and the large card under study are the picture
+COLOUR  white pages, ai indigo dominant, vermillion seal accent, item colours: radical teal, kanji vermillion, vocab plum
+TYPE    Zen Kaku Gothic New for UI and Japanese, Klee One for large study characters
+LAYOUT  phone first: top title, content column, bottom tab bar; desktop: left rail and a 960px column
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1320);--page:light-dark(#f3f5fa,#161d2e);--ink:light-dark(#151a26,#e9ecf4);--mute:light-dark(#5b6378,#9aa3ba);
+--line:light-dark(#dde2ec,#28324a);--ai:light-dark(#1f3a78,#8fb0ff);--aiBg:light-dark(#1f3a78,#1a2c5c);--shu:light-dark(#d4402a,#ff7a5f);
+--ok:light-dark(#1d7a4c,#5fd69a);--bad:light-dark(#c2283c,#ff7184);
+--rad:light-dark(#0f7c86,#3cc6d2);--kan:light-dark(#d4402a,#ff7a5f);--voc:light-dark(#7a3c9e,#c58cf0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--ai)}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:minmax(0,1fr);min-height:100dvh}
+nav.tabs{position:fixed;inset:auto 0 0 0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:13px;color:var(--mute);text-decoration:none;min-height:56px}
+nav.tabs a svg{width:22px;height:22px}
+nav.tabs a.on{color:var(--ai);font-weight:700}
+main{padding:16px max(4vw,16px) calc(90px + env(safe-area-inset-bottom));max-width:980px;width:100%;margin:0 auto}
+@media(min-width:900px){.app{grid-template-columns:200px minmax(0,1fr)}nav.tabs{position:sticky;top:0;height:100dvh;flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:20px 10px;gap:4px;justify-content:flex-start}
+ nav.tabs a{flex:none;flex-direction:row;gap:12px;font-size:16px;padding:10px 14px;border-radius:10px}nav.tabs a.on{background:var(--page)}main{padding-bottom:48px}
+ .brand{display:block!important}}
+.brand{display:none;font:700 20px/1.2 "Klee One",serif;color:var(--ai);padding:4px 14px 18px}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.1;margin:8px 0 6px;text-wrap:balance}
+h2{font-size:21px;margin:28px 0 10px}
+h3{font-size:17px;margin:0 0 6px}
+.mute{color:var(--mute)}.small{font-size:14px}
+.card{background:var(--page);border-radius:16px;padding:16px 18px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-decoration:none;color:var(--ink);font-weight:600}
+.btn.pri{background:var(--aiBg);border-color:transparent;color:#fff}
+.btn.shu{background:var(--shu);border-color:transparent;color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sp{flex:1}
+/* dashboard */
+.hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.big{border-radius:18px;padding:18px;color:#fff;text-decoration:none;display:flex;flex-direction:column;gap:2px;min-height:150px;position:relative;overflow:hidden}
+.big.les{background:linear-gradient(160deg,#e05a3c,#b8321f)}.big.rev{background:linear-gradient(160deg,#2b4f9e,#172f66)}
+.big b{font:700 clamp(44px,11vw,72px)/1 "Klee One",serif}
+.big span{font-weight:700;font-size:17px}.big small{opacity:.85;font-size:14px}
+.big[aria-disabled=true]{filter:saturate(.25);opacity:.8;pointer-events:none}
+.big::after{content:attr(data-k);position:absolute;right:-6px;bottom:-24px;font:700 110px/1 "Klee One",serif;opacity:.14}
+.bars{display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:8px}
+.bars div{flex:1;background:var(--ai);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.bars div.z{background:var(--line)}
+.stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center}
+.stages div{background:var(--bg);border-radius:10px;padding:8px 2px}.stages b{display:block;font-size:20px}.stages span{font-size:13px;color:var(--mute)}
+.meter{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.meter i{display:block;height:100%;background:var(--shu)}
+/* grammar */
+.lessons{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.lessons a{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--page);text-decoration:none;color:var(--ink)}
+.num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px solid var(--line)}
+.done .num{background:var(--shu);border-color:var(--shu);color:#fff}
+.next .num{border-color:var(--ai);color:var(--ai)}
+ul.pts{padding-left:20px}ul.pts li{margin:6px 0}
+table.t{border-collapse:collapse;width:100%;font-size:15px}.t td,.t th{border-bottom:1px solid var(--line);padding:8px;text-align:left}
+.scroll{overflow-x:auto}
+.ex{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ex li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:start;padding:8px 10px;border-radius:12px;background:var(--page)}
+.jp{font-size:21px;line-height:2.1}
+.en{color:var(--mute);font-size:15px}
+.hide-en .en{filter:blur(6px);cursor:pointer;user-select:none}.hide-en .en.show{filter:none}
+.say{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--ai);cursor:pointer;display:grid;place-items:center}
+.say svg{width:22px;height:22px}.say.on{color:var(--shu)}
+ruby rt{font-size:.5em;color:var(--mute)}
+.furi-unknown ruby.k rt,.furi-none ruby rt{visibility:hidden}
+.furi-none .reveal ruby rt,.furi-unknown .reveal ruby.k rt{visibility:visible}
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+/* quiz */
+.q{font-size:20px;margin:8px 0 14px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);cursor:pointer;font-size:18px;min-height:52px}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+.why{margin-top:10px;font-size:15px}
+/* SRS session */
+.sess{max-width:680px;margin:0 auto}
+.item{border-radius:20px;color:#fff;text-align:center;padding:30px 16px 22px;margin:10px 0}
+.item.radical{background:var(--rad)}.item.kanji{background:var(--kan)}.item.vocabulary,.item.kana_vocabulary{background:var(--voc)}
+.item .ch{font:400 clamp(56px,16vw,112px)/1.15 "Klee One","Zen Kaku Gothic New",serif;word-break:keep-all}
+.item img{height:clamp(56px,16vw,112px);filter:invert(1)}
+.ask{padding:10px;text-align:center;font-weight:700;border-radius:12px;margin-bottom:8px}
+.ask.meaning{background:var(--page)}.ask.reading{background:#1b1f2b;color:#fff}
+.ans{width:100%;font-size:24px;padding:12px 14px;text-align:center;border-radius:12px;border:2px solid var(--line);background:var(--bg)}
+.ans.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--bg))}
+.ans.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--bg))}
+.ans.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){.ans.shake{animation:none}}
+.info{margin-top:14px}.info h3{margin-top:14px}
+.mn{line-height:1.7}.mn .radical{color:var(--rad);font-weight:700}.mn .kanji{color:var(--kan);font-weight:700}.mn .vocabulary{color:var(--voc);font-weight:700}.mn .reading,.mn .meaning{font-weight:700;text-decoration:underline}
+.prog{height:6px;background:var(--line);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ok)}
+.field{display:grid;gap:6px;margin:14px 0}.field input,.field select{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:50;max-width:90vw}
+.empty{text-align:center;padding:30px 10px}
+.stamp{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;border:3px solid var(--shu);color:var(--shu);font:700 22px "Klee One",serif;transform:rotate(-12deg)}
