@@ -358,12 +358,12 @@ routes.lesson = id => {
   };
   $('#playall').onclick = async e => { for (const [jp] of l.read.lines) { if (!document.body.contains(e.target)) break; await TTS.speak(plain(jp), e.currentTarget); } };
   // lesson quiz: hand-written questions + meaning questions from this lesson's examples
-  const qs = lessonQuiz(l);
+  const qkey = 'quiz.lesson.' + l.id, rq = resumable(qkey, () => lessonQuiz(l)), qs = rq.qs;
   runQuiz($('#quiz'), qs, score => {
     const pass = score / qs.length >= 0.75;
     return `<p><b>${score} / ${qs.length}</b> ${pass ? 'Passed. This lesson is now part of your practice pool.' : 'Aim for 75% to finish the lesson.'}</p>
       <div class="row">${pass || done.has(l.id) ? '' : '<button class="btn" data-act="retry">Try again</button>'}<button class="btn ${pass ? 'shu' : ''}" data-act="done">${done.has(l.id) ? 'Done ✓' : pass ? 'Mark lesson done' : 'Mark done anyway'}</button>${L[i + 1] ? `<a class="btn pri" href="#lesson-${L[i + 1].id}">Next lesson</a>` : ''}</div>`;
-  }, act => { if (act === 'done') { done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); toast('Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); });
+  }, act => { if (act === 'done') { done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); toast('Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); }, { saveKey: qkey, state: rq.state });
 };
 
 // Fresh example sentences written by Claude from the learner's WaniKani words (needs a Claude API key).
@@ -440,9 +440,20 @@ async function aiGrade(q, answer) {
 }
 
 // Quiz runner: multiple choice (reading, listening, grammar) and written answers.
+// Quizzes keep their place: progress is saved after every question, so leaving (Settings, another tab, closing the app) and coming back resumes it.
+const qSer = q => { const o = { ...q }; if (o.lesson) { o.lessonId = o.lesson.id; delete o.lesson; } return o; };
+const qDe = q => q.lessonId ? { ...q, lesson: L.find(l => l.id === q.lessonId) } : q;
+function resumable(key, make) {
+  const st = LS.get(key, null);
+  if (st && Array.isArray(st.orig) && Array.isArray(st.queue) && st.i < st.queue.length) return { qs: st.orig.map(qDe), state: st };
+  LS.del(key); return { qs: make(), state: null };
+}
 function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
   let i = 0, score = 0;
-  const qs = qs0.slice(); // questions put off with "Retry later" are added to the end of this queue
+  let qs = qs0.slice(); // questions put off with "Retry later" are added to the end of this queue
+  const st = opts.state;
+  if (st) { qs = st.queue.map(qDe); i = st.i; score = st.score; }
+  const save = () => { if (opts.saveKey) LS.set(opts.saveKey, { orig: qs0.map(qSer), queue: qs.map(qSer), i, score }); };
   const label = { read: 'Reading', listen: 'Listening', write: 'Writing' };
   const finish = right => { if (right) score++; markStudied(); opts.onAnswer && opts.onAnswer(qs[i], right); };
   // after a wrong answer: "Mark as right" counts it as correct; "Retry later" takes the miss back and asks it again at the end
@@ -452,11 +463,13 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
     if (ov) ov.onclick = () => { score++; opts.onAnswer && opts.onAnswer(q, true); clear(); onRight(); };
     if (lt) lt.onclick = () => { qs.push(q); clear(); delete box.dataset.locked; i++; show(); };
   };
+  box.addEventListener('click', e => { if (e.target.closest('[data-restart]')) { LS.del(opts.saveKey); go(); } });
   const nextBtn = () => { const b = $('#nx', box); b.onclick = () => { delete box.dataset.locked; i++; show(); }; b.focus(); };
   const show = () => {
-    if (i >= qs.length) { box.innerHTML = `<div class="card">${endHtml(score)}</div>`; box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => onAct(b.dataset.act)); return; }
+    if (i >= qs.length) { if (opts.saveKey) LS.del(opts.saveKey); box.innerHTML = `<div class="card">${endHtml(score)}</div>`; box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => onAct(b.dataset.act)); return; }
     const q = qs[i];
-    const head = `<div class="row small mute"><span>Question ${i + 1} of ${qs.length}${q.kind ? ' · ' + label[q.kind] : ''}</span><span class="sp"></span><span>${score} correct</span></div><div class="prog" style="margin-top:6px"><i style="width:${i / qs.length * 100}%"></i></div>`;
+    save();
+    const head = `<div class="row small mute"><span>Question ${i + 1} of ${qs.length}${q.kind ? ' · ' + label[q.kind] : ''}</span><span class="sp"></span><span>${score} correct</span>${opts.saveKey && (st || i) ? '<button class="btn quiet" data-restart style="min-height:30px;padding:0 10px">Start over</button>' : ''}</div><div class="prog" style="margin-top:6px"><i style="width:${i / qs.length * 100}%"></i></div>`;
     if (q.kind === 'write') {
       box.innerHTML = `<div class="card">${head}<div class="q">Write this in Japanese:</div><p style="font-size:1.1em">“${esc(q.q)}”</p>
         <form id="wf" class="ansrow" autocomplete="off"><input class="ans jpin" id="wa" inputmode="text" enterkeyhint="go" placeholder="日本語で (romaji turns into kana)" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"><button class="btn pri go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
@@ -513,10 +526,10 @@ routes.practice = () => {
   const stats = LS.get('g.stats', {});
   // weight questions you've missed more often
   const allQ = pool.flatMap(l => l.quiz.map((q, k) => ({ ...q, key: l.id + ':' + k })).concat(l.ex.map((ex, k) => [ex, k]).filter(([ex]) => !wkOn() || !unknownIn(ex[0]).length).map(([ex, k]) => ({ ...meaningQ(ex, pool.flatMap(p => p.ex)), key: l.id + ':e' + k }))));
-  const weighted = allQ.map(q => ({ q, w: Math.random() * (1 + ((stats[q.key] || {}).miss || 0) * 1.5) / (1 + ((stats[q.key] || {}).hit || 0) * 0.3) })).sort((a, b) => b.w - a.w).slice(0, 15).map(x => x.q);
+  const rq = resumable('quiz.practice', () => allQ.map(q => ({ q, w: Math.random() * (1 + ((stats[q.key] || {}).miss || 0) * 1.5) / (1 + ((stats[q.key] || {}).hit || 0) * 0.3) })).sort((a, b) => b.w - a.w).slice(0, 15).map(x => x.q)), weighted = rq.qs;
   main.innerHTML = `<h1>Mixed practice</h1><p class="mute">15 questions drawn from all ${pool.length} lessons you've finished. Ones you miss come back more often.</p><div id="quiz"></div>`;
   runQuiz($('#quiz'), weighted, s => `<p><b>${s} / ${weighted.length}</b></p><div class="row"><button class="btn pri" data-act="again">Another round</button><a class="btn" href="#grammar">Back to lessons</a></div>`, () => go(),
-    { onAnswer: (q, right) => { const st = stats[q.key] || (stats[q.key] = { hit: 0, miss: 0 }); right ? st.hit++ : st.miss++; LS.set('g.stats', stats); } });
+    { saveKey: 'quiz.practice', state: rq.state, onAnswer: (q, right) => { const st = stats[q.key] || (stats[q.key] = { hit: 0, miss: 0 }); right ? st.hit++ : st.miss++; LS.set('g.stats', stats); } });
 };
 
 // ---------- reading ----------
@@ -561,8 +574,8 @@ routes.listen = () => {
   if (wkOn()) sents = sents.filter(x => !unknownIn(x[0]).length);
   if (sents.length < 4 && wkOn()) { $('#quiz').innerHTML = `<div class="card empty">Not enough sentences use only words you know yet. Finish more lessons here or learn more on WaniKani, and listening practice fills up.</div>`; return; }
   if (sents.length < 4) { $('#quiz').innerHTML = `<div class="card empty">Finish lesson 1 to unlock listening practice.</div>`; return; }
-  const qs = sample(sents, 10).map(ex => ({ ...meaningQ(ex, sents, 'listen'), audioOnly: true }));
-  runQuiz($('#quiz'), qs, s => `<p><b>${s} / ${qs.length}</b> understood by ear.</p><button class="btn pri" data-act="again">Another round</button>`, () => go());
+  const rq = resumable('quiz.listen', () => sample(sents, 10).map(ex => ({ ...meaningQ(ex, sents, 'listen'), audioOnly: true }))), qs = rq.qs;
+  runQuiz($('#quiz'), qs, s => `<p><b>${s} / ${qs.length}</b> understood by ear.</p><button class="btn pri" data-act="again">Another round</button>`, () => go(), { saveKey: 'quiz.listen', state: rq.state });
 };
 
 // ---------- WaniKani sessions ----------
@@ -592,9 +605,13 @@ function playAudio(s) { const a = (s.data.pronunciation_audios || []).find(a => 
 
 // Shared quiz engine for reviews, lesson quizzes and extra study.
 function srsSession({ title, items, onItemDone, endText }) {
-  const qItems = items.map(({ a, s }) => ({ a, s, needM: true, needR: hasReading(s), wm: 0, wr: 0 }));
+  // half-answered items (meaning done, reading not yet, and misses) are remembered if you leave and come back
+  const pkey = 'srs.partial.' + title, partial = LS.get(pkey, {});
+  const savePartial = () => { const o = {}; for (const x of qItems) if (x.seen && (x.needM || x.needR)) o[x.a.id] = { needM: x.needM, needR: x.needR, wm: x.wm, wr: x.wr }; LS.set(pkey, o); };
+  const qItems = items.map(({ a, s }) => ({ a, s, needM: true, needR: hasReading(s), wm: 0, wr: 0, ...(partial[a.id] ? { ...partial[a.id], seen: true } : {}) }));
   const total = qItems.length;
   let finished = 0, correctQ = 0, askedQ = 0, active = [], waiting = S.order === 'level' ? qItems.slice().sort((x, y) => x.s.data.level - y.s.data.level) : shuffle(qItems);
+  waiting.sort((x, y) => (y.seen ? 1 : 0) - (x.seen ? 1 : 0)); // finish half-answered items first
   let cur = null, state = 'ask', last = null, wrapUp = false;
   const wrapNote = () => wrapUp ? `<p class="notice small" style="margin:10px 0 0"><b>Wrapping up: ${active.length} ${active.length === 1 ? 'item' : 'items'} left</b></p>` : '';
   const refreshWrap = () => { const n = $('#wrapnote'); if (n) n.innerHTML = wrapNote(); };
@@ -642,7 +659,8 @@ function srsSession({ title, items, onItemDone, endText }) {
     if (r.empty || r.invalid || r.other || r.retry) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.retry) toast(r.retry); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Use kana for readings.'); return; }
     state = 'shown'; inp.readOnly = true; askedQ++; markStudied(); it.seen = true; $('#go').setAttribute('aria-label', 'Next');
     last = { it, kind, ok: r.ok };
-    const complete = () => { if (!it.needM && !it.needR && active.includes(it)) { active = active.filter(x => x !== it); finished++; refreshWrap(); Promise.resolve(onItemDone(it)).catch(e => toast(e.message)); } };
+    savePartial();
+    const complete = () => { savePartial(); if (!it.needM && !it.needR && active.includes(it)) { active = active.filter(x => x !== it); finished++; refreshWrap(); Promise.resolve(onItemDone(it)).catch(e => toast(e.message)); } };
     const markRight = () => {
       correctQ++;
       if (kind === 'meaning') it.needM = false; else { it.needR = false; if (S.autoplay && it.s.object === 'vocabulary') playAudio(it.s); }
