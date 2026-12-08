@@ -169,6 +169,9 @@
     const d = subject.data;
     if (kind === 'meaning') {
       const a = norm(answer); if (!a) return { empty: true };
+      // typed the reading instead of the meaning (in kana, or romaji that spells a reading): try again
+      const asKana = Kana.kataToHira(Kana.toKana(answer.trim().toLowerCase(), true));
+      if (/[぀-ヿ一-龯]/.test(answer) || (d.readings || []).some(r => Kana.kataToHira(r.reading) === asKana)) return { retry: 'We want the meaning, not the reading.' };
       const good = d.meanings.map(m => m.meaning).concat((d.auxiliary_meanings || []).filter(m => m.type === 'whitelist').map(m => m.meaning));
       const bad = (d.auxiliary_meanings || []).filter(m => m.type === 'blacklist').map(m => norm(m.meaning));
       if (bad.includes(a)) return { ok: false };
@@ -176,11 +179,18 @@
       for (const g of good) { const n = norm(g); const tol = n.length <= 3 ? 0 : n.length <= 5 ? 1 : n.length <= 7 ? 2 : Math.floor(n.length / 4); if (lev(a, n) <= tol) return { ok: true, close: true }; }
       return { ok: false };
     }
+    // typed the meaning instead of the reading: try again
+    const m = norm(answer);
+    if (m && d.meanings.concat((d.auxiliary_meanings || []).filter(x => x.type === 'whitelist')).some(x => norm(x.meaning) === m)) return { retry: 'We want the reading, not the meaning.' };
     const a = Kana.kataToHira(Kana.toKana(answer.trim(), true)); if (!a) return { empty: true };
     if (/[a-z]/i.test(a)) return { invalid: true };
     const rs = d.readings || [];
     if (rs.some(r => r.accepted_answer && Kana.kataToHira(r.reading) === a)) return { ok: true };
     if (rs.some(r => Kana.kataToHira(r.reading) === a)) return { other: true };
+    // vocab answered with one of its kanji's readings, or kanji answered with a vocab reading: try again
+    const rel = subject.object === 'vocabulary' ? d.component_subject_ids : subject.object === 'kanji' ? d.amalgamation_subject_ids : null;
+    if (rel && W.subjects && rel.some(id => { const x = W.subjects.get(id); return x && (x.data.readings || []).some(r => Kana.kataToHira(r.reading) === a); }))
+      return { retry: subject.object === 'vocabulary' ? "That's the kanji reading. We want the vocabulary reading." : "That's a vocabulary reading. We want the kanji reading." };
     return { ok: false };
   };
   W.LS = LS;

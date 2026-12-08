@@ -467,7 +467,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     const inp = $('#ans'), { it, kind } = cur;
     if (kind === 'reading') inp.value = Kana.toKana(inp.value, true);
     const r = WK.check(it.s, kind, inp.value);
-    if (r.empty || r.invalid || r.other) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Use kana for readings.'); return; }
+    if (r.empty || r.invalid || r.other || r.retry) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.retry) toast(r.retry); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Use kana for readings.'); return; }
     state = 'shown'; inp.readOnly = true; askedQ++; markStudied();
     last = { it, kind, ok: r.ok };
     if (r.ok) {

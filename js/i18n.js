@@ -75,6 +75,10 @@
     // WaniKani sessions
     'Quit': 'やめる', 'Wrap up': 'まとめに入る', 'Wrapping up': 'まとめ中', 'Undo (typo)': '取り消す(打ち間違い)', 'Item info': '詳細',
     "That's a valid reading, but we want the other one.": '正しい読みですが、もう一つの読みを答えてください。',
+    'We want the meaning, not the reading.': '読みではなく、意味を答えてください。',
+    'We want the reading, not the meaning.': '意味ではなく、読みを答えてください。',
+    "That's the kanji reading. We want the vocabulary reading.": 'それは漢字の読みです。単語の読みを答えてください。',
+    "That's a vocabulary reading. We want the kanji reading.": 'それは単語の読みです。漢字の読みを答えてください。',
     'Use kana for readings.': '読みはかなで答えてください。', 'Close enough. Check the spelling.': 'ほぼ正解。つづりを確認してください。',
     'Reviews done': '復習完了', 'Extra study done': '追加学習完了', 'Lessons learned': 'レッスン完了',
     'Back to dashboard': 'ホームに戻る', 'Dashboard': 'ホーム', 'No reviews right now': '今は復習がありません', 'No lessons available': 'レッスンはありません',
