@@ -55,7 +55,7 @@
     'Check': '確認', 'Submit': '送信', 'Correct.': '正解！', 'Not quite.': '惜しい！', 'Model answer': '模範解答', 'Next': '次へ',
     'Checking your answer…': '答えを確認しています…', 'It works, but a native speaker would more likely say:': '通じますが、ネイティブならこう言うことが多いです：',
     'Your answer may still be fine. Add a Claude API key in Settings to have any phrasing checked.': 'この答えでも正しいかもしれません。設定でClaude APIキーを追加すると、どんな言い方でもチェックできます。',
-    'I was right': '合っていた', 'Play': '再生', 'Slower': 'ゆっくり', 'What did you hear?': '何と言いましたか？',
+    'I was right': '合っていた', 'Mark as right': '正解にする', 'Retry now': '今やり直す', 'Retry later': '後でやり直す', 'Play': '再生', 'Slower': 'ゆっくり', 'What did you hear?': '何と言いましたか？',
     'Your answer': '答え', 'Answer': '答え',
     // practice, reading, listening
     'Finish your first grammar lesson to unlock practice.': '最初の文法レッスンを終えると練習が解放されます。',

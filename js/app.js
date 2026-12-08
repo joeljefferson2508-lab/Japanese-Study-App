@@ -288,10 +288,18 @@ async function aiGrade(q, answer) {
 }
 
 // Quiz runner: multiple choice (reading, listening, grammar) and written answers.
-function runQuiz(box, qs, endHtml, onAct, opts = {}) {
+function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
   let i = 0, score = 0;
+  const qs = qs0.slice(); // questions put off with "Retry later" are added to the end of this queue
   const label = { read: 'Reading', listen: 'Listening', write: 'Writing' };
   const finish = right => { if (right) score++; markStudied(); opts.onAnswer && opts.onAnswer(qs[i], right); };
+  // after a wrong answer: "Mark as right" counts it as correct; "Retry later" takes the miss back and asks it again at the end
+  const wrongActs = (q, onRight) => {
+    const ov = $('#ovr', box), lt = $('#later', box);
+    const clear = () => { ov && ov.remove(); lt && lt.remove(); };
+    if (ov) ov.onclick = () => { score++; opts.onAnswer && opts.onAnswer(q, true); clear(); onRight(); };
+    if (lt) lt.onclick = () => { qs.push(q); clear(); delete box.dataset.locked; i++; show(); };
+  };
   const nextBtn = () => { const b = $('#nx', box); b.onclick = () => { delete box.dataset.locked; i++; show(); }; b.focus(); };
   const show = () => {
     if (i >= qs.length) { box.innerHTML = `<div class="card">${endHtml(score)}</div>`; box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => onAct(b.dataset.act)); return; }
@@ -321,9 +329,8 @@ function runQuiz(box, qs, endHtml, onAct, opts = {}) {
         inp.classList.add('bad'); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
         why.innerHTML = `<p><b>Not quite.</b>${g && g.note ? ' ' + esc(g.note) : ''}</p>${g && g.better ? `<div class="row"><div class="jp sp" lang="ja">${esc(g.better)}</div><button class="say" data-say="${esc(g.better)}" aria-label="Listen">${icon.say}</button></div>` : ''}${model}
           ${g ? '' : `<p class="small mute">${LS.get('ai.key', '') ? '' : 'Your answer may still be fine. Add a Claude API key in Settings to have any phrasing checked.'}</p>`}
-          <div class="row">${g ? '' : '<button class="btn" id="ovr">I was right</button>'}<button class="btn pri" id="nx">Next</button></div>`;
-        const ov = $('#ovr', box); if (ov) ov.onclick = () => { score++; opts.onAnswer && opts.onAnswer(q, true); ov.remove(); inp.classList.replace('bad', 'ok'); };
-        finish(false); nextBtn();
+          <div class="row"><button class="btn" id="ovr">Mark as right</button><button class="btn" id="later">Retry later</button><span class="sp"></span><button class="btn pri" id="nx">Next</button></div>`;
+        finish(false); wrongActs(q, () => inp.classList.replace('bad', 'ok')); nextBtn();
       };
       inp.focus();
       return;
@@ -339,7 +346,8 @@ function runQuiz(box, qs, endHtml, onAct, opts = {}) {
       const k = +b.dataset.k, right = k === q.a;
       finish(right);
       box.querySelectorAll('.opt').forEach((x, j) => { if (j === q.a) x.classList.add('right'); else if (j === k) x.classList.add('wrong'); });
-      $('#why', box).innerHTML = `${q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>` : ''}${q.why ? `<p>${right ? '' : '<b>Not quite.</b> '}${ruby(q.why)}</p>` : `<p>${right ? '<b>Correct.</b>' : '<b>Not quite.</b>'}</p>`}<button class="btn pri" id="nx">Next</button>`;
+      $('#why', box).innerHTML = `${q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>` : ''}${q.why ? `<p>${right ? '' : '<b>Not quite.</b> '}${ruby(q.why)}</p>` : `<p>${right ? '<b>Correct.</b>' : '<b>Not quite.</b>'}</p>`}<div class="row">${right ? '' : '<button class="btn" id="ovr">Mark as right</button><button class="btn" id="later">Retry later</button>'}<span class="sp"></span><button class="btn pri" id="nx">Next</button></div>`;
+      if (!right) wrongActs(q, () => { b.classList.replace('wrong', 'right'); });
       nextBtn();
     });
   };
@@ -438,7 +446,8 @@ function srsSession({ title, items, onItemDone, endText }) {
   const pick = () => {
     fill();
     if (!active.length) return null;
-    const it = active[Math.floor(Math.random() * active.length)];
+    const pool = active.length > 1 && last ? active.filter(x => x !== last.it) : active; // never the same item twice in a row
+    const it = pool[Math.floor(Math.random() * pool.length)];
     const kinds = [it.needM && 'meaning', it.needR && 'reading'].filter(Boolean);
     return { it, kind: kinds[Math.floor(Math.random() * kinds.length)] };
   };
@@ -475,20 +484,29 @@ function srsSession({ title, items, onItemDone, endText }) {
     if (r.empty || r.invalid || r.other || r.retry) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.retry) toast(r.retry); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Use kana for readings.'); return; }
     state = 'shown'; inp.readOnly = true; askedQ++; markStudied(); it.seen = true; $('#go').setAttribute('aria-label', 'Next');
     last = { it, kind, ok: r.ok };
-    if (r.ok) {
-      correctQ++; inp.classList.add('ok');
+    const complete = () => { if (!it.needM && !it.needR && active.includes(it)) { active = active.filter(x => x !== it); finished++; Promise.resolve(onItemDone(it)).catch(e => toast(e.message)); } };
+    const markRight = () => {
+      correctQ++;
       if (kind === 'meaning') it.needM = false; else { it.needR = false; if (S.autoplay && it.s.object === 'vocabulary') playAudio(it.s); }
+    };
+    if (r.ok) {
+      inp.classList.add('ok'); markRight();
       if (r.close) toast('Close enough. Check the spelling.');
     } else { inp.classList.add('bad'); if (kind === 'meaning') it.wm++; else it.wr++; }
-    $('#after').innerHTML = `${r.ok ? '' : '<button class="btn" id="undo" type="button">Undo (typo)</button>'}<button class="btn" id="info" type="button">Item info</button><span class="sp"></span><button class="btn pri" id="next" type="button">Next</button>`;
+    $('#after').innerHTML = `${r.ok ? '' : '<button class="btn" id="mright" type="button">Mark as right</button><button class="btn" id="undo" type="button">Retry now</button><button class="btn" id="later" type="button">Retry later</button>'}<button class="btn" id="info" type="button">Item info</button><span class="sp"></span><button class="btn pri" id="next" type="button">Next</button>`;
     $('#next').onclick = () => render();
     $('#info').onclick = () => { $('#more').innerHTML = itemInfo(it.s); };
-    if (!r.ok) { $('#more').innerHTML = itemInfo(it.s); $('#undo').onclick = () => { if (kind === 'meaning') it.wm--; else it.wr--; askedQ--; state = 'ask'; inp.readOnly = false; inp.classList.remove('bad'); inp.value = ''; $('#after').innerHTML = ''; $('#more').innerHTML = ''; inp.focus(); }; }
-    // item complete?
-    if (!it.needM && !it.needR) {
-      active = active.filter(x => x !== it); finished++;
-      Promise.resolve(onItemDone(it)).catch(e => toast(e.message));
+    if (!r.ok) {
+      $('#more').innerHTML = itemInfo(it.s);
+      const unwrong = () => { if (kind === 'meaning') it.wm--; else it.wr--; };
+      // Mark as right: count it as correct, like an override
+      $('#mright').onclick = () => { unwrong(); markRight(); inp.classList.replace('bad', 'ok'); ['mright', 'undo', 'later'].forEach(id => $('#' + id).remove()); complete(); };
+      // Retry now: forget this answer and type again
+      $('#undo').onclick = () => { unwrong(); askedQ--; state = 'ask'; inp.readOnly = false; inp.classList.remove('bad'); inp.value = ''; $('#after').innerHTML = ''; $('#more').innerHTML = ''; $('#go').setAttribute('aria-label', 'Submit'); inp.focus(); };
+      // Retry later: forget this answer; the question comes back later in the session
+      $('#later').onclick = () => { unwrong(); askedQ--; render(); };
     }
+    complete();
   };
   render();
 }
