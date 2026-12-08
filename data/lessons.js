@@ -10,7 +10,7 @@
 */
 window.LESSONS = [
 {
-  id: "state-of-being", title: "State of being: だ", short: "だ, じゃない, だった",
+  id: "state-of-being", unit: 1, core: "Every Japanese sentence has a core: a subject and an engine that closes the sentence. The engine is a verb, an い-adjective, or a noun with だ. In 「{学生|がくせい}だ。」 the subject is invisible. Think of it as a zero pronoun that means whoever or whatever the context points to. Japanese isn't missing an \"I\" here; it simply doesn't need to say it.", title: "State of being: だ", short: "だ, じゃない, だった",
   tk: "stateofbeing", dolly: "Cure Dolly だ copula",
   points: [
     "A noun on its own can already be a whole sentence. 「{学生|がくせい}。」 means \"(it's / I'm) a student\". Japanese drops anything the listener can work out from context, so there is usually no \"I\", \"it\" or \"he\".",
@@ -49,7 +49,7 @@ window.LESSONS = [
   ]}
 },
 {
-  id: "particles-wa-mo-ga", title: "Particles は, も, が", short: "topic, also, identifier",
+  id: "particles-wa-mo-ga", unit: 1, core: "Only が belongs to the logical core: it marks the subject of the engine. は sits outside the core. It is a flag meaning \"speaking of X\", and it often stands in for a が (or を) that it hides. So 「{私|わたし}は{学生|がくせい}だ。」 is really \"Speaking of me: (zero pronoun) is a student.\"", title: "Particles は, も, が", short: "topic, also, identifier",
   tk: "particlesintro", dolly: "Cure Dolly が は particle",
   points: [
     "Particles are small words placed after a word to show its role. They always come right after the word they mark.",
@@ -89,7 +89,7 @@ window.LESSONS = [
   ]}
 },
 {
-  id: "adjectives", title: "Adjectives", short: "な and い adjectives",
+  id: "adjectives", unit: 1, core: "い-adjectives are complete engines by themselves, just like verbs, so they never need だ. な-adjectives are nouns in disguise, so they need だ to close a sentence. Keep that split in mind and you will never write 高いだ.", title: "Adjectives", short: "な and い adjectives",
   tk: "adjectives", dolly: "Cure Dolly adjectives い な",
   points: [
     "There are two kinds. な-adjectives (静か, きれい, 好き, 元気) behave like nouns: add だ, じゃない, だった, じゃなかった. Before a noun they take な: 「{静|しず}かな{人|ひと}」.",
@@ -132,7 +132,7 @@ window.LESSONS = [
   ]}
 },
 {
-  id: "verbs", title: "Verb basics", short: "る-verbs, う-verbs, dictionary form",
+  id: "verbs", unit: 1, core: "The verb is the engine and everything else hangs off it with particles. Ask what the engine needs. ある and いる only need a subject: the thing that exists is marked by が.", title: "Verb basics", short: "る-verbs, う-verbs, dictionary form",
   tk: "verbs", dolly: "Cure Dolly verbs",
   points: [
     "Verbs come last in the sentence. The dictionary form is casual present/future: 「{食|た}べる。」 = (I) eat / will eat.",
@@ -175,7 +175,7 @@ window.LESSONS = [
   ]}
 },
 {
-  id: "negative-verbs", title: "Negative verbs", short: "ない form",
+  id: "negative-verbs", unit: 1, core: "ない is itself an い-adjective. Making a verb negative turns it into an adjective that describes the state of not doing. That's why the negative conjugates exactly like 高い: ない, なかった, なくて.", title: "Negative verbs", short: "ない form",
   tk: "negativeverbs", dolly: "Cure Dolly negative verbs ない",
   points: [
     "る-verbs: replace る with ない. {食|た}べる → {食|た}べない.",
@@ -217,7 +217,7 @@ window.LESSONS = [
   ]}
 },
 {
-  id: "past-tense", title: "Past tense", short: "た form and なかった",
+  id: "past-tense", unit: 1, core: "Japanese has two tenses, past and non-past. The dictionary form covers both now and the future, so context or a time word tells you which one is meant.", title: "Past tense", short: "た form and なかった",
   tk: "past_tense", dolly: "Cure Dolly past tense た",
   points: [
     "る-verbs: replace る with た. {食|た}べる → {食|た}べた.",
@@ -258,7 +258,7 @@ window.LESSONS = [
   ]}
 },
 {
-  id: "verb-particles", title: "Particles with verbs", short: "を, に, へ, で",
+  id: "verb-particles", unit: 1, core: "Logical particles each answer one question about the engine: が (who or what does it?), を (what does it act on?), に (what is the target or the point in time?), で (where does it happen, or by what means?). When you meet a particle, ask which question it answers.", title: "Particles with verbs", short: "を, に, へ, で",
   tk: "verbparticles", dolly: "Cure Dolly を に で particles",
   points: [
     "を marks the direct object, the thing the verb acts on: 「{魚|さかな}を{食|た}べた。」. With motion verbs it marks the space moved through: 「{公園|こうえん}を{歩|ある}いた。」.",
@@ -300,7 +300,7 @@ window.LESSONS = [
   ]}
 },
 {
-  id: "transitive", title: "Transitive and intransitive verbs", short: "開ける vs 開く",
+  id: "transitive", unit: 1, core: "Think self-move and other-move. With a self-move verb the subject moves by itself, so there is no を. With an other-move verb someone moves something else, and that something takes を.", title: "Transitive and intransitive verbs", short: "開ける vs 開く",
   tk: "in-transitive", dolly: "Cure Dolly transitive intransitive verbs",
   points: [
     "Many verbs come in pairs. The transitive one is something someone does to an object (を). The intransitive one is something that just happens to the subject (が).",
@@ -339,7 +339,7 @@ window.LESSONS = [
   ], note: "でも = but. It appears here as vocabulary; you'll meet it properly later." }
 },
 {
-  id: "relative-clauses", title: "Relative clauses and word order", short: "verbs that describe nouns",
+  id: "relative-clauses", unit: 1, core: "Any sentence that ends in a plain form can turn into one big adjective placed before a noun. That is the whole mechanism, because Japanese has no \"who\", \"which\" or \"that\". Read the clause as a description of the noun that follows it.", title: "Relative clauses and word order", short: "verbs that describe nouns",
   tk: "clause", dolly: "Cure Dolly relative clauses modify nouns",
   points: [
     "Any verb or adjective phrase in plain form can sit directly in front of a noun to describe it, like an adjective. No \"who\" or \"that\" is needed.",
@@ -379,7 +379,7 @@ window.LESSONS = [
   ]}
 },
 {
-  id: "noun-particles", title: "Noun particles と, や, とか, の", short: "and, possession, の as a noun",
+  id: "noun-particles", unit: 1, core: "の turns the noun before it into a describer of the noun after it. 「{日本|にほん}の{車|くるま}」 and 「{私|わたし}の{車|くるま}」 work the same way: the first noun describes the second.", title: "Noun particles と, や, とか, の", short: "and, possession, の as a noun",
   tk: "nounparticles", dolly: "Cure Dolly の particle",
   points: [
     "と joins nouns into a complete list (\"A and B\"). With a verb it also means \"together with\": 「{友達|ともだち}と{話|はな}した」.",
@@ -420,7 +420,7 @@ window.LESSONS = [
   ]}
 },
 {
-  id: "adverbs-endings", title: "Adverbs and sentence-ending particles", short: "く/に adverbs, よ, ね",
+  id: "adverbs-endings", unit: 1, core: "Adjectives have adverb stems, く for い-adjectives and に for な-adjectives. These same stems feed なる (become) and する (make), so 「{大|おお}きくなる」 = become big and 「きれいにする」 = make clean.", title: "Adverbs and sentence-ending particles", short: "く/に adverbs, よ, ね",
   tk: "adverbs", dolly: "Cure Dolly よ ね particles",
   points: [
     "Turn an い-adjective into an adverb by changing い to く: {早|はや}い → {早|はや}く (early/quickly).",

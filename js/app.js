@@ -128,11 +128,14 @@ async function doSync(force) {
 }
 
 // ---------- grammar ----------
+const UNITS = { 1: ['Unit 1: Foundations', 'Sentence core, particles, adjectives, verbs, tense, clauses'], 2: ['Unit 2: Essential grammar', 'Polite speech, questions, the て-form, potential, conditionals, giving and receiving'], 3: ['Unit 3: Special expressions', 'Causative and receptive, keigo, こと/もの/わけ, hearsay and comparisons'], 4: ['Unit 4: Advanced', 'Deeper particles, nuance, and reading native text'] };
 routes.grammar = () => {
   const nl = nextLesson();
+  const units = [...new Set(L.map(l => l.unit || 1))];
   main.innerHTML = `<h1>Grammar</h1>
-    <p class="mute">Follows the Basic Grammar unit of Tae Kim's Guide to Learning Japanese. Each lesson links the matching Cure Dolly video. Examples and readings only use grammar from lessons you've finished.</p>
-    <ol class="lessons">${L.map((l, i) => `<li class="${done.has(l.id) ? 'done' : nl && nl.id === l.id ? 'next' : ''}"><a href="#lesson-${l.id}"><span class="num">${done.has(l.id) ? '済' : i + 1}</span><span><b>${ruby(l.title)}</b><br><span class="small mute">${esc(l.short)}</span></span><span class="small mute">${l.ex.length} ex.</span></a></li>`).join('')}</ol>
+    <p class="mute">Covers Tae Kim's Guide to Learning Japanese in order, with the core ideas Cure Dolly teaches built into every lesson. Examples, readings and practice only use grammar from lessons you've already covered, so each lesson builds on the last.</p>
+    ${units.map(u => { const ls = L.filter(l => (l.unit || 1) === u); const d = ls.filter(l => done.has(l.id)).length; return `<h2>${esc((UNITS[u] || ['Unit ' + u])[0])}</h2><p class="small mute">${esc((UNITS[u] || ['', ''])[1])} · ${d} of ${ls.length} done</p>
+    <ol class="lessons">${ls.map(l => { const i = L.indexOf(l); return `<li class="${done.has(l.id) ? 'done' : nl && nl.id === l.id ? 'next' : ''}"><a href="#lesson-${l.id}"><span class="num">${done.has(l.id) ? '済' : i + 1}</span><span><b>${ruby(l.title)}</b><br><span class="small mute">${esc(l.short)}</span></span><span class="small mute">${l.ex.length} ex.</span></a></li>`; }).join('')}</ol>`; }).join('')}
     <div class="row" style="margin-top:16px"><a class="btn pri" href="#practice">Mixed practice (${unlocked().length} lessons)</a></div>`;
 };
 
@@ -145,7 +148,8 @@ routes.lesson = id => {
   main.innerHTML = `<p class="small"><a href="#grammar">Grammar</a> · Lesson ${i + 1} of ${L.length}</p>
     <h1>${ruby(l.title)}</h1>
     ${prevDone ? '' : `<p class="card small">Earlier lessons aren't marked done yet. You can still study this one; its examples use their grammar.</p>`}
-    <div class="row"><a class="btn" href="${tk}" target="_blank" rel="noopener">Read in Tae Kim's guide</a><a class="btn" href="${yt}" target="_blank" rel="noopener">Watch Cure Dolly</a></div>
+    ${l.core ? `<div class="card core"><h3>Core idea</h3><p>${ruby(l.core)}</p></div>` : ''}
+    <div class="row" style="margin-top:12px">${l.tk ? `<a class="btn" href="${tk}" target="_blank" rel="noopener">Tae Kim's chapter</a>` : ''}${l.dolly ? `<a class="btn" href="${yt}" target="_blank" rel="noopener">Related Cure Dolly videos</a>` : ''}</div>
     <h2>Key points</h2><ul class="pts">${l.points.map(p => `<li>${ruby(p)}</li>`).join('')}</ul>
     ${l.table ? `<div class="scroll"><table class="t">${l.table.map((r, ri) => `<tr>${r.map(c => ri ? `<td class="jp" style="font-size:17px;line-height:1.9">${ruby(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div>` : ''}
     <h2>Examples</h2><p class="small mute">Tap a sentence to show its furigana, tap the English to reveal it, and press the speaker to hear it.</p>
