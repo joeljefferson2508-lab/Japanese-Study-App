@@ -39,6 +39,7 @@
     var id = 'font-' + (spec[0] || 'default') + spec[3].length;
     if (document.getElementById(id)) return;
     var l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';
+    l.media = 'print'; l.onload = function () { l.media = 'all'; };
     l.href = 'https://fonts.googleapis.com/css2?family=' + spec[3] + '&display=swap';
     document.head.appendChild(l);
   }
