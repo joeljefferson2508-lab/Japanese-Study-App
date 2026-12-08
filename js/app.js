@@ -363,6 +363,7 @@ function genBox(l, i) {
   const box = $('#gen'), key = LS.get('ai.key', ''), list = genFor(l);
   const body = list.length
     ? `<p class="small mute" style="margin:0 0 8px">Written for you from kanji and words you've started on WaniKani, using only grammar up to this lesson. They're also used in this lesson's quiz.</p>${exList(list)}<div class="row" style="margin-top:10px"><button class="btn" id="genb">Write a new set</button></div>`
+    : key && !/^sk-ant-api/.test(key.trim()) ? `<p class="small" style="margin:0">The key saved in <a href="#settings">Settings</a> isn't a Claude API key. Remove it there and paste one from platform.claude.com › API keys (it starts with sk-ant-api).</p>`
     : key ? `<p class="small mute" style="margin:0 0 10px">Get 10 new sentences for this lesson, written by Claude from the kanji and vocabulary you've started on WaniKani. Takes about half a minute and costs a few cents.</p><button class="btn pri" id="genb">Write sentences for me</button>`
     : `<p class="small mute" style="margin:0">Add a Claude API key in <a href="#settings">Settings</a> to get sentences written from your own WaniKani words.</p>`;
   box.innerHTML = body + '<p class="small" id="genmsg" style="margin:8px 0 0"></p>';
@@ -721,7 +722,7 @@ routes.settings = () => {
       <p class="small faint" id="syncmsg" style="margin:8px 0 0">The token stays on this device and is only sent to WaniKani.</p></div>
     <div class="card set"><h3>Writing answers (optional AI check)</h3>
       <p class="small mute">${JA ? '作文の答えは、まず内蔵の解答と照合します。Claude APIキーがあれば、それ以外の答えもClaudeが確認し、正しい言い方ならどれでも正解にして、より自然な言い方があれば提案します。1回のチェックは1セント未満です。キーは<a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>で取得できます。' : 'Written answers are first checked against built-in answers. With a Claude API key, anything else is checked by Claude, which accepts any correct phrasing and suggests a more natural one when needed. Each check costs well under a cent. Get a key from the <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>.'}</p>
-      ${hasKey ? `<div class="row"><span class="sp">Key saved on this device.</span><button class="btn" id="aidel">Remove key</button></div>` : `<form id="aik" class="row"><input id="aikv" class="tok sp" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Claude API key"><button class="btn pri">Save</button></form>`}
+      ${hasKey ? `<div class="row"><span class="sp">${/^sk-ant-api/.test(LS.get('ai.key', '').trim()) ? 'Key saved on this device.' : '<b>The saved key isn\'t a Claude API key.</b> Remove it and paste one that starts with sk-ant-api.'}</span><button class="btn" id="aidel">Remove key</button></div>` : `<form id="aik" class="row"><input id="aikv" class="tok sp" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Claude API key"><button class="btn pri">Save</button></form>`}
       <p class="small faint" style="margin:8px 0 0">The key stays on this device and is only sent to api.anthropic.com.</p></div>
     <div class="card set"><h3>Furigana</h3>
       <div class="field"><label for="furi">Show furigana</label><select id="furi"><option value="unknown">Only on kanji I haven't learned on WaniKani</option><option value="all">Always</option><option value="none">Never (tap a sentence to show)</option></select></div>
@@ -755,7 +756,8 @@ routes.settings = () => {
   if (tok) tok.onsubmit = async e => { e.preventDefault(); const v = $('#tokv').value.trim(); if (!v) { $('#tokv').classList.add('shake'); return; } WK.setToken(v); try { await WK.sync(m => $('#syncmsg').textContent = m); refreshKnown(); toast('WaniKani connected.'); location.hash = 'home'; } catch (err) { $('#syncmsg').textContent = err.message; } };
   const sy = $('#sync'); if (sy) sy.onclick = async () => { try { await WK.sync(m => $('#syncmsg').textContent = m); refreshKnown(); $('#syncmsg').textContent = 'Up to date.'; } catch (err) { $('#syncmsg').textContent = err.message; } };
   const dc = $('#disc'); if (dc) dc.onclick = async () => { await WK.disconnect(); refreshKnown(); go(); };
-  const ak = $('#aik'); if (ak) ak.onsubmit = e => { e.preventDefault(); const v = $('#aikv').value.trim(); if (!v) return; LS.set('ai.key', v); toast('Key saved on this device.'); go(); };
+  const ak = $('#aik'); if (ak) ak.onsubmit = e => { e.preventDefault(); const v = $('#aikv').value.trim(); if (!v) return;
+    if (!/^sk-ant-api/.test(v)) { $('#aikv').classList.remove('shake'); void $('#aikv').offsetWidth; $('#aikv').classList.add('shake'); toast('That isn\'t a Claude API key. Make one at platform.claude.com › API keys; it starts with sk-ant-api.'); return; } LS.set('ai.key', v); toast('Key saved on this device.'); go(); };
   const ad = $('#aidel'); if (ad) ad.onclick = () => { LS.del('ai.key'); go(); };
 };
 

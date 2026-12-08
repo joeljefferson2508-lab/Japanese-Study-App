@@ -128,6 +128,7 @@
     "The online voice didn't load, so the phone's own voice is used (it's muted when the ringer is off).": 'オンライン音声を読み込めなかったため、端末の音声を使います(マナーモードでは消音になります)。',
     'Natural voice (Google Cloud key)': '自然な音声(Google Cloudのキー)', 'Natural voice': '自然な音声', 'Natural voice is on.': '自然な音声がオンになりました。',
     'Woman (Neural2 B)': '女性(Neural2 B)', 'Man (Neural2 C)': '男性(Neural2 C)', 'Man, deeper (Neural2 D)': '男性・低め(Neural2 D)', 'Woman, soft (WaveNet A)': '女性・やわらかい(WaveNet A)',
+    "That isn't a Claude API key. Make one at platform.claude.com › API keys; it starts with sk-ant-api.": 'Claude APIキーではありません。platform.claude.com › API keys で作成してください(sk-ant-api で始まります)。',
     'Sections': 'セクション', 'Loading…': '読み込み中…'
   };
   var RX = [
