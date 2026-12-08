@@ -140,7 +140,7 @@ window.LESSONS.push(
     ["{田中|たなか}って{人|ひと}から{電話|でんわ}があったよ。", "You got a call from someone called Tanaka."],
     ["{簡単|かんたん}だということは、{誰|だれ}でもできるということだ。", "Being easy means that anyone can do it."],
     ["{明日|あした}{休|やす}むというのは{本当|ほんとう}？", "Is it true that you're off tomorrow?"],
-    ["{好|す}きっていうか、{愛|あい}してる。", "It's more than like. It's love."],
+    ["{寿司|すし}っていう{食|た}べ{物|もの}、{知|し}ってる？", "Do you know a food called sushi?"],
     ["{留学|りゅうがく}するというのは{大変|たいへん}なことです。", "Studying abroad is a big undertaking."]
   ],
   quiz: [

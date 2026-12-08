@@ -369,7 +369,7 @@ window.LESSONS.push(
     ["{駅|えき}を{出|で}ると、{大|おお}きい{道|みち}があります。", "When you leave the station, there's a big road."],
     ["その{道|みち}をまっすぐ{行|い}くと、{右|みぎ}に{銀行|ぎんこう}が{見|み}えます。", "Go straight along it and you'll see a bank on the right."],
     ["{銀行|ぎんこう}の{前|まえ}で{左|ひだり}に{曲|ま}がれば、{私|わたし}の{家|うち}です。", "If you turn left in front of the bank, that's my house."],
-    ["{分|わ}からなかったら、{電話|でんわ}してください。", "If you can't find it, please call me."],
+    ["{分|わ}からなかったら、{電話|でんわ}して。", "If you can't find it, call me."],
     ["{車|くるま}で{来|く}るなら、{駐車場|ちゅうしゃじょう}は{家|うち}の{後|うし}ろです。", "If you're coming by car, the parking is behind the house."]
   ], note: "まっすぐ = straight ahead. 曲がる = turn." }
 }

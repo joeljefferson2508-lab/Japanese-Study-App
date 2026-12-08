@@ -233,7 +233,7 @@ window.LESSONS.push(
   read: { title: "The missing key", lines: [
     ["{昨日|きのう}の{夜|よる}、{鍵|かぎ}を{机|つくえ}の{上|うえ}に{置|お}いたはずだ。", "Last night I'm sure I put the key on the desk."],
     ["でも、{朝|あさ}{起|お}きたら、なかった。", "But when I woke up, it wasn't there."],
-    ["{家|うち}には{私|わたし}と{猫|ねこ}しかいないから、{猫|ねこ}が{持|も}っていったわけだ。", "Only the cat and I live here, so that means the cat took it."],
+    ["{家|うち}に{住|す}んでいるのは{私|わたし}と{猫|ねこ}だから、{猫|ねこ}が{持|も}っていったわけだ。", "The only ones living here are the cat and me, so that means the cat took it."],
     ["{猫|ねこ}を{叱|しか}るべきか{考|かんが}えた。", "I thought about whether I should scold the cat."],
     ["でも、{猫|ねこ}が{悪|わる}いわけではない。{机|つくえ}の{上|うえ}に{置|お}いた{私|わたし}が{悪|わる}い。", "But it's not that the cat is to blame. I'm the one who left it on the desk."]
   ]}

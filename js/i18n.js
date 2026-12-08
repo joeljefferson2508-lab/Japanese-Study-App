@@ -159,7 +159,7 @@
     [/^(\d+) lines$/, '$1行'],
     [/^Could not write sentences: (.*)$/, '例文を作れませんでした：$1'],
     [/^new words\.$/, '個の新しい言葉を正解。'],
-    [/^(\d+) example sentences from words you've reached (\w+) on\. They can include grammar beyond your lessons\.$/, function (m, n, st) { return tr(st) + '以上の単語の例文が' + n + '件あります。レッスンで習っていない文法を含むことがあります。'; }],
+    [/^(\d+) example sentences from words you've reached (\w+) on\. Only sentences that use grammar you've finished are shown, so more unlock as you complete lessons\.$/, function (m, n, st) { return tr(st) + '以上の単語の例文が' + n + '件あります。終えた文法だけを使った文を表示するので、レッスンを進めるほど増えます。'; }],
     [/^(\d+) \/ (\d+) done · (\d+)%$/, '$1 / $2 完了 · $3%'],
     [/^(Radical|Kanji|Vocabulary) (meaning|reading)$/, function (m, t, k) { return tr(t) + 'の' + (k === 'meaning' ? '意味' : '読み'); }],
     [/^Wrapped up\. The other item is still waiting for next time\.$/, 'まとめ完了。残りの1個は次回に回ります。'],

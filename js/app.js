@@ -335,11 +335,12 @@ function genBox(l, i) {
     try {
       const vocab = [...WK.assignments.values()].filter(a => a.data.srs_stage >= 1).sort((x, y) => y.data.srs_stage - x.data.srs_stage).map(a => WK.subjects.get(a.data.subject_id))
         .filter(x => x && x.object.includes('vocabulary') && !x.data.hidden_at).slice(0, 900).map(x => x.data.characters + ': ' + ((x.data.readings || []).find(r => r.primary) || { reading: '' }).reading).join(', ');
+      const allowed = new Set(L.slice(0, i + 1).map(x => x.id));
       const mod = await import('./ai.js');
-      const out = await mod.generateSentences({ key, lesson: plain(l.title) + ' (' + l.short + ')', points: l.points.map(plain), examples: l.ex.slice(0, 6).map(([jp]) => plain(jp)), grammarSoFar: L.slice(0, i + 1).map(x => plain(x.title)).join('; '), kanji: [...studyKanji].join(''), vocab });
+      const out = await mod.generateSentences({ key, lesson: plain(l.title) + ' (' + l.short + ')', points: l.points.map(plain), examples: l.ex.slice(0, 6).map(([jp]) => plain(jp)), grammarSoFar: L.slice(0, i + 1).map(x => plain(x.title) + ' (' + plain(x.short) + ')').join('; '), notYet: [...new Set(Grammar.RULES.filter(r => lessonIdx(r[0]) > i).map(r => r[1]))].join('; '), kanji: [...studyKanji].join(''), vocab });
       // keep sentences that use at most one word outside what you've started, with every kanji marked
-      const ok = out.map(x => [String(x.jp || ''), String(x.en || '')]).filter(([jp, en]) => jp && en && !/[一-龯]/.test(jp.replace(/\{[^}]*\}/g, '')) && unknownIn(jp).length <= 1);
-      if (!ok.length) throw new Error('None of the sentences fit your WaniKani words. Try again.');
+      const ok = out.map(x => [String(x.jp || ''), String(x.en || '')]).filter(([jp, en]) => jp && en && !/[一-龯]/.test(jp.replace(/\{[^}]*\}/g, '')) && unknownIn(jp).length <= 1 && Grammar.fits(jp, allowed));
+      if (!ok.length) throw new Error('None of the sentences fit your WaniKani words and the grammar you know. Try again.');
       LS.set('gen.' + l.id, { at: Date.now(), list: ok });
       genBox(l, i);
     } catch (err) { btn.disabled = false; btn.textContent = list.length ? 'Write a new set' : 'Write sentences for me'; $('#genmsg', box).textContent = 'Could not write sentences: ' + (err.message || err); }
@@ -474,8 +475,8 @@ routes.practice = () => {
 // ---------- reading ----------
 function wkSentences() {
   if (!WK.ready) return [];
-  const ctx = WK.contextSentences(+S.knownStage);
-  return ctx;
+  // only sentences whose grammar you've finished in the grammar course; more unlock as you go
+  return WK.contextSentences(+S.knownStage).filter(x => Grammar.fits(x.jp, done));
 }
 routes.reading = () => {
   const pool = unlocked();
@@ -483,7 +484,7 @@ routes.reading = () => {
   main.innerHTML = `<h1>Reading</h1><p class="mute">Passages unlock as you finish lessons. Each one only uses grammar you've already covered.</p>
     ${pool.length ? `<ol class="lessons">${pool.map(l => `<li class="done"><a href="#read-${l.id}"><span class="num">読</span><span><b>${esc(l.read.title)}</b><br><span class="small mute">After: ${esc(l.title)}</span></span><span class="small mute">${l.read.lines.length} lines</span></a></li>`).join('')}</ol>` : `<div class="card">Finish lesson 1 to unlock your first passage.</div>`}
     <h2>From your WaniKani vocabulary</h2>
-    ${WK.ready ? `<div class="card"><p>${wkN} example sentences from words you've reached ${['', '', '', '', '', 'Guru', 'Master', 'Master', 'Enlightened', 'Burned'][S.knownStage] || 'Guru'} on. They can include grammar beyond your lessons.</p><a class="btn pri" href="#read-wk" ${wkN ? '' : 'aria-disabled="true"'}>Read 10 sentences</a></div>` : `<div class="card"><p class="mute">Connect WaniKani in Settings to read sentences built around the vocabulary you've learned.</p></div>`}`;
+    ${WK.ready ? `<div class="card"><p>${wkN} example sentences from words you've reached ${['', '', '', '', '', 'Guru', 'Master', 'Master', 'Enlightened', 'Burned'][S.knownStage] || 'Guru'} on. Only sentences that use grammar you've finished are shown, so more unlock as you complete lessons.</p><a class="btn pri" href="#read-wk" ${wkN ? '' : 'aria-disabled="true"'}>Read 10 sentences</a></div>` : `<div class="card"><p class="mute">Connect WaniKani in Settings to read sentences built around the vocabulary you've learned.</p></div>`}`;
 };
 routes.read = id => {
   if (id === 'wk') {

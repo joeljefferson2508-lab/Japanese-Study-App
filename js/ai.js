@@ -54,14 +54,14 @@ const GEN_SCHEMA = {
 };
 
 // Example sentences for one grammar lesson, built from the learner's WaniKani vocabulary.
-export async function generateSentences({ key, lesson, points, examples, grammarSoFar, kanji, vocab, count = 10 }) {
+export async function generateSentences({ key, lesson, points, examples, grammarSoFar, notYet, kanji, vocab, count = 12 }) {
   const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
   const system = 'You write example sentences for a Japanese grammar lesson for one learner who studies kanji and vocabulary on WaniKani. ' +
-    'Each sentence must clearly use the grammar point of the lesson and must use only grammar from the list of lessons the learner has studied. ' +
+    'Each sentence must clearly use the grammar point of the lesson and must use only grammar from the list of lessons the learner has studied. This is strict: never use a verb conjugation, form, particle pattern or ending that is not covered by those lessons, even a common one (for example no て-form, past tense, polite ます, potential, causative or passive unless a listed lesson teaches it). When in doubt, use a simpler sentence. ' +
     'Use kanji only from the learner\'s known kanji list. Prefer words from the learner\'s vocabulary list. Any other word must be written in kana, except that at most one word per sentence may use a kanji outside the list when nothing else is natural. ' +
     'Write natural, everyday Japanese that a native speaker would say. Vary the sentences: statements, questions, short dialogue lines, casual and polite where the lesson allows. Keep each sentence short (under about 25 characters) and make the English translation natural. ' +
     'Mark every word that contains kanji with ruby as {kanji|reading}, covering the whole word (okurigana outside the braces), e.g. {食|た}べる, {学生|がくせい}. Never write a kanji outside braces.';
-  const user = `Lesson: ${lesson}\nKey points:\n- ${points.join('\n- ')}\n\nExample sentences from the lesson (for style and level only; write new ones):\n${examples.join('\n')}\n\nLessons studied so far (grammar allowed): ${grammarSoFar}\n\nKnown kanji: ${kanji}\n\nKnown vocabulary (word: reading): ${vocab}\n\nWrite ${count} sentences.`;
+  const user = `Lesson: ${lesson}\nKey points:\n- ${points.join('\n- ')}\n\nExample sentences from the lesson (for style and level only; write new ones):\n${examples.join('\n')}\n\nLessons studied so far, the ONLY grammar allowed: ${grammarSoFar}\n\nNot learned yet, never use: ${notYet}\n\nKnown kanji: ${kanji}\n\nKnown vocabulary (word: reading): ${vocab}\n\nWrite ${count} sentences.`;
   const res = await client.messages.create({
     model: 'claude-opus-5-5',
     max_tokens: 8000,
