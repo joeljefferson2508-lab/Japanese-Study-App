@@ -115,6 +115,15 @@
     'New words': '新しい言葉', 'Quick drill': 'クイック練習',
     "These use kanji you haven't started on WaniKani yet. Have a quick look before the examples. In sentences they're underlined; tap one to see its meaning.": 'WaniKaniでまだ始めていない漢字を使った言葉です。例文の前にさっと確認しましょう。文中では下線が引かれていて、タップすると意味が出ます。',
     "Tap a sentence to show its furigana, tap the English to reveal it, and press the speaker to hear it. Sentences that use only kanji you know on WaniKani come first.": '文をタップするとふりがな、英語をタップすると訳が出ます。スピーカーで音声を再生できます。WaniKaniで知っている漢字だけの文が先に並びます。',
+    'Voice source': '音声の種類', 'Auto (online voice on iPhone and iPad)': '自動(iPhone・iPadではオンライン音声)',
+    'Online voice (plays with the ringer off)': 'オンライン音声(マナーモードでも再生)', 'Device voice (works offline)': '端末の音声(オフラインで使用可)',
+    "The online voice sends only the sentence being read to Google's text-to-speech. Without a connection the device voice is used.": 'オンライン音声は、読み上げる文だけをGoogleの音声合成に送信します。接続がないときは端末の音声を使います。',
+    'No sound? Try Settings › Listening › Voice source › Online voice, which plays even with the ringer off.': '音が出ない場合は、設定 › 聴解 › 音声の種類 › オンライン音声 をお試しください。マナーモードでも再生されます。',
+    'Your WaniKani sentences': 'WaniKaniの単語で作った例文',
+    "Written for you from kanji and words you've started on WaniKani, using only grammar up to this lesson. They're also used in this lesson's quiz.": 'WaniKaniで始めた漢字と単語、このレッスンまでの文法だけを使って作った例文です。このレッスンのクイズにも使われます。',
+    "Get 10 new sentences for this lesson, written by Claude from the kanji and vocabulary you've started on WaniKani. Takes about half a minute and costs a few cents.": 'WaniKaniで始めた漢字と単語を使って、Claudeがこのレッスン用の例文を10個作ります。30秒ほどかかり、数セントの費用がかかります。',
+    'Write sentences for me': '例文を作る', 'Write a new set': '新しく作り直す', 'Writing sentences…': '例文を作成中…',
+    'Add a Claude API key in': '', 'to get sentences written from your own WaniKani words.': 'でClaude APIキーを追加すると、自分のWaniKaniの単語で例文を作れます。',
     'Sections': 'セクション', 'Loading…': '読み込み中…'
   };
   var RX = [
@@ -148,6 +157,7 @@
     [/^15 questions drawn from all (\d+) lessons you've finished\. Ones you miss come back more often\.$/, '完了した$1レッスンから15問出題します。間違えた問題ほどよく出ます。'],
     [/^After: (.+)$/, '$1 の後'],
     [/^(\d+) lines$/, '$1行'],
+    [/^Could not write sentences: (.*)$/, '例文を作れませんでした：$1'],
     [/^new words\.$/, '個の新しい言葉を正解。'],
     [/^(\d+) example sentences from words you've reached (\w+) on\. They can include grammar beyond your lessons\.$/, function (m, n, st) { return tr(st) + '以上の単語の例文が' + n + '件あります。レッスンで習っていない文法を含むことがあります。'; }],
     [/^(\d+) \/ (\d+) done · (\d+)%$/, '$1 / $2 完了 · $3%'],

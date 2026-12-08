@@ -68,21 +68,57 @@ const TTS = {
   voices: [],
   load() { if (!('speechSynthesis' in window)) return; const f = () => { TTS.voices = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)); }; f(); speechSynthesis.onvoiceschanged = f; },
   ok: () => 'speechSynthesis' in window,
-  speak(text, btn, rate) {
-    if (!TTS.ok()) { toast('Speech is not available in this browser.'); return Promise.resolve(); }
-    speechSynthesis.cancel();
-    return new Promise(res => {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ja-JP'; u.rate = rate || +S.rate;
-      const v = TTS.voices.find(v => v.name === S.voice) || TTS.voices[0]; if (v) u.voice = v;
+  // Phones only allow speech after the first tap, and Safari drops a sentence started right after cancel(),
+  // so: unlock on the first touch, and wait a moment after cancelling before speaking again.
+  unlock() { if (TTS.unlocked || !TTS.ok()) return; TTS.unlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ja-JP'; speechSynthesis.speak(u); } catch {} },
+  // iPhones mute the built-in voice when the ringer is off, but not normal audio playback. So on iPhone/iPad
+  // (or when chosen in Settings) sentences play as audio from an online voice, falling back to the device voice offline.
+  ios: /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+  online() { return S.speech === 'online' || (S.speech !== 'device' && TTS.ios); },
+  audio: null,
+  stop() { if (TTS.audio) { TTS.audio.pause(); TTS.audio.onended = TTS.audio.onerror = null; TTS.audio = null; } if (TTS.ok()) speechSynthesis.cancel(); document.querySelectorAll('.say.on,.btn.on').forEach(b => b.classList.remove('on')); },
+  speakOnline(text, btn, rate) {
+    return new Promise((res, rej) => {
+      if (TTS.audio) TTS.audio.pause();
+      const a = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ja&q=' + encodeURIComponent(text.slice(0, 190)));
+      TTS.audio = a; a.preservesPitch = true; a.playbackRate = Math.min(1.3, Math.max(0.6, rate || +S.rate));
       if (btn) btn.classList.add('on');
-      u.onend = u.onerror = () => { btn && btn.classList.remove('on'); res(); };
-      speechSynthesis.speak(u);
-      if (!TTS.voices.length && !TTS.warned) setTimeout(() => { if (!TTS.voices.length && !TTS.warned) { TTS.warned = true; toast('No Japanese voice found. Add one in your device\'s speech settings.'); } }, 600);
+      const done = () => { btn && btn.classList.remove('on'); if (TTS.audio === a) TTS.audio = null; res(); };
+      a.onended = done;
+      a.onerror = () => { btn && btn.classList.remove('on'); rej(new Error('audio')); };
+      a.play().catch(err => { btn && btn.classList.remove('on'); rej(err); });
+    });
+  },
+  speak(text, btn, rate) {
+    if (TTS.online()) return TTS.speakOnline(text, btn, rate).catch(() => TTS.speakDevice(text, btn, rate));
+    return TTS.speakDevice(text, btn, rate);
+  },
+  speakDevice(text, btn, rate) {
+    if (!TTS.ok()) { toast('Speech is not available in this browser.'); return Promise.resolve(); }
+    const busy = speechSynthesis.speaking || speechSynthesis.pending;
+    if (busy) speechSynthesis.cancel();
+    return new Promise(res => {
+      const go = () => {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ja-JP'; u.rate = rate || +S.rate;
+        const v = TTS.voices.find(v => v.name === S.voice) || TTS.voices.find(v => /ja[-_]JP/i.test(v.lang)) || TTS.voices[0]; if (v) u.voice = v;
+        let started = false;
+        if (btn) btn.classList.add('on');
+        const end = () => { clearTimeout(t); btn && btn.classList.remove('on'); res(); };
+        u.onstart = () => { started = true; };
+        u.onend = u.onerror = end;
+        try { speechSynthesis.resume(); } catch {}
+        speechSynthesis.speak(u);
+        // nothing started: tell the learner once why (no Japanese voice, or the phone is on silent)
+        const t = setTimeout(() => { if (!started) { end(); if (!TTS.warned) { TTS.warned = true; toast(TTS.voices.length ? 'No sound? Try Settings › Listening › Voice source › Online voice, which plays even with the ringer off.' : 'No Japanese voice found. Add one in your device\'s speech settings (on iPhone: Settings › Accessibility › Spoken Content › Voices › Japanese).'); } } }, 2500);
+      };
+      busy ? setTimeout(go, 120) : go();
     });
   }
 };
 TTS.load();
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => TTS.unlock(), { once: true, capture: true }));
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-say]'); if (b) { TTS.speak(b.dataset.say, b); return; }
   const nk = e.target.closest('ruby.nk'); if (nk) { const w = wordMeaning(nk.dataset.w); toast(`${nk.dataset.w}（${nk.dataset.r}）${w.m ? ': ' + w.m : ''}`); }
@@ -97,7 +133,7 @@ const routes = {};
 let cleanup = null;
 function go() {
   if (cleanup) { cleanup(); cleanup = null; }
-  if (TTS.ok()) speechSynthesis.cancel();
+  TTS.stop();
   const h = (location.hash || '#home').slice(1);
   const [name, ...rest] = h.split('-');
   let view = routes[h] ? h : routes[name] ? name : 'home';
@@ -263,10 +299,12 @@ routes.lesson = id => {
       ${nw.filter(w => w.m).length >= 2 ? '<div class="row" style="margin-top:12px"><button class="btn" id="nwdrill">Quick drill</button></div><div id="nwq" style="margin-top:10px"></div>' : ''}</div>` : ''}
     <h2>Examples</h2><p class="small mute">Tap a sentence to show its furigana, tap the English to reveal it, and press the speaker to hear it.${wkOn() ? ' Sentences that use only kanji you know on WaniKani come first.' : ''}</p>
     ${exList(byKnown(l.ex))}
+    ${wkOn() ? `<h2>Your WaniKani sentences</h2><div class="card" id="gen"></div>` : ''}
     <h2>Reading: ${esc(l.read.title)}</h2>${l.read.note ? `<p class="small mute">${esc(l.read.note)}</p>` : ''}
     <div class="row" style="margin-bottom:8px"><button class="btn" id="playall">${icon.say} Play the whole passage</button></div>
     ${exList(l.read.lines)}
     <h2>Lesson quiz</h2><p class="small mute">Grammar, reading, listening and writing. Score 75% to finish the lesson.</p><div id="quiz"></div>`;
+  if ($('#gen')) genBox(l, i);
   const dr = $('#nwdrill'); if (dr) dr.onclick = () => {
     const ws = nw.filter(w => w.m), extra = sample([...WK.subjects.values()].filter(x => x.object === 'vocabulary'), 12).map(x => x.data.meanings[0].meaning);
     const qs = sample(ws, 8).map(w => { const o = shuffle([w.m, ...sample([...new Set(ws.map(x => x.m).concat(extra))].filter(m => m !== w.m), 3)]); return { q: 'What does this mean?', jp: `{${w.b}|${w.r}}`, o, a: o.indexOf(w.m), plainOpts: true }; });
@@ -282,6 +320,32 @@ routes.lesson = id => {
   }, act => { if (act === 'done') { done.add(l.id); saveDone(); toast('Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); });
 };
 
+// Fresh example sentences written by Claude from the learner's WaniKani words (needs a Claude API key).
+const genFor = l => (LS.get('gen.' + l.id, null) || { list: [] }).list;
+function genBox(l, i) {
+  const box = $('#gen'), key = LS.get('ai.key', ''), list = genFor(l);
+  const body = list.length
+    ? `<p class="small mute" style="margin:0 0 8px">Written for you from kanji and words you've started on WaniKani, using only grammar up to this lesson. They're also used in this lesson's quiz.</p>${exList(list)}<div class="row" style="margin-top:10px"><button class="btn" id="genb">Write a new set</button></div>`
+    : key ? `<p class="small mute" style="margin:0 0 10px">Get 10 new sentences for this lesson, written by Claude from the kanji and vocabulary you've started on WaniKani. Takes about half a minute and costs a few cents.</p><button class="btn pri" id="genb">Write sentences for me</button>`
+    : `<p class="small mute" style="margin:0">Add a Claude API key in <a href="#settings">Settings</a> to get sentences written from your own WaniKani words.</p>`;
+  box.innerHTML = body + '<p class="small" id="genmsg" style="margin:8px 0 0"></p>';
+  const btn = $('#genb', box); if (!btn) return;
+  btn.onclick = async () => {
+    btn.disabled = true; btn.textContent = 'Writing sentences…'; $('#genmsg', box).textContent = '';
+    try {
+      const vocab = [...WK.assignments.values()].filter(a => a.data.srs_stage >= 1).sort((x, y) => y.data.srs_stage - x.data.srs_stage).map(a => WK.subjects.get(a.data.subject_id))
+        .filter(x => x && x.object.includes('vocabulary') && !x.data.hidden_at).slice(0, 900).map(x => x.data.characters + ': ' + ((x.data.readings || []).find(r => r.primary) || { reading: '' }).reading).join(', ');
+      const mod = await import('./ai.js');
+      const out = await mod.generateSentences({ key, lesson: plain(l.title) + ' (' + l.short + ')', points: l.points.map(plain), examples: l.ex.slice(0, 6).map(([jp]) => plain(jp)), grammarSoFar: L.slice(0, i + 1).map(x => plain(x.title)).join('; '), kanji: [...studyKanji].join(''), vocab });
+      // keep sentences that use at most one word outside what you've started, with every kanji marked
+      const ok = out.map(x => [String(x.jp || ''), String(x.en || '')]).filter(([jp, en]) => jp && en && !/[一-龯]/.test(jp.replace(/\{[^}]*\}/g, '')) && unknownIn(jp).length <= 1);
+      if (!ok.length) throw new Error('None of the sentences fit your WaniKani words. Try again.');
+      LS.set('gen.' + l.id, { at: Date.now(), list: ok });
+      genBox(l, i);
+    } catch (err) { btn.disabled = false; btn.textContent = list.length ? 'Write a new set' : 'Write sentences for me'; $('#genmsg', box).textContent = 'Could not write sentences: ' + (err.message || err); }
+  };
+}
+
 function meaningQ([jp, en], pool, kind) {
   const wrong = sample([...new Set(pool.filter(p => p[1] !== en).map(p => p[1]))], 3);
   const o = shuffle([en, ...wrong]);
@@ -293,7 +357,7 @@ const writeQ = ([jp, en], lesson) => ({ kind: 'write', q: en, jp, lesson });
 // End-of-lesson quiz: grammar questions, reading, listening and writing.
 function lessonQuiz(l) {
   const pool = unlocked(l.id).flatMap(x => x.ex);
-  const exs = preferKnown(l.ex);
+  const exs = preferKnown(genFor(l).concat(l.ex));
   const writable = exs.filter(([jp]) => plain(jp).length <= 16 && !/[ァ-ヴ]{3,}/.test(plain(jp)));
   const [r1, r2, a1, a2] = sample(exs, 4);
   return [
@@ -625,6 +689,7 @@ routes.settings = () => {
       <div class="field"><label for="ks">Count a kanji as learned from</label><select id="ks"><option value="1">Apprentice 1</option><option value="5">Guru</option><option value="7">Master</option><option value="8">Enlightened</option></select></div>
       <label class="check"><input type="checkbox" id="he"> Blur English until tapped</label></div>
     <div class="card set"><h3>Listening</h3>
+      <div class="field"><label for="sp">Voice source</label><select id="sp"><option value="">Auto (online voice on iPhone and iPad)</option><option value="online">Online voice (plays with the ringer off)</option><option value="device">Device voice (works offline)</option></select><span class="small faint">The online voice sends only the sentence being read to Google's text-to-speech. Without a connection the device voice is used.</span></div>
       <div class="field"><label for="vc">Japanese voice</label><select id="vc"><option value="">Device default</option>${voices.map(v => `<option>${esc(v.name)}</option>`).join('')}</select>${voices.length ? '' : '<span class="small mute">No Japanese voice found on this device. Add one in your system speech settings.</span>'}</div>
       <div class="field"><label for="rt">Speed: <span id="rtv"></span></label><input type="range" id="rt" min="0.6" max="1.3" step="0.05"></div>
       <button class="btn" id="test">${icon.say} Test: 今日はいい天気ですね。</button></div>
@@ -638,7 +703,7 @@ routes.settings = () => {
   main.querySelectorAll('[data-pal]').forEach(b => b.onclick = () => { PREFS.set('pal', b.dataset.pal); main.querySelectorAll('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   [['fui', 'font'], ['fjp', 'jpfont']].forEach(([id, k]) => { const el = $('#' + id); el.value = D[k] || ''; el.onchange = () => PREFS.set(k, el.value); });
   const bind = (id, key, conv = v => v, prop = 'value') => { const el = $('#' + id); el[prop] = S[key]; el.onchange = () => { S[key] = conv(el[prop]); saveS(); if (key === 'knownStage') refreshKnown(); }; };
-  bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked');
+  if (S.speech == null) S.speech = ''; bind('sp', 'speech'); bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked');
   const rt = $('#rt'); rt.value = S.rate; $('#rtv').textContent = S.rate + '×'; rt.oninput = () => { S.rate = +rt.value; $('#rtv').textContent = S.rate + '×'; saveS(); };
   $('#test').onclick = e => TTS.speak('今日はいい天気ですね。', e.currentTarget);
   $('#reset').onclick = e => { if (e.currentTarget.dataset.sure) { done = new Set(); saveDone(); LS.del('g.stats'); go(); } else { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = 'Tap again to confirm'; } };

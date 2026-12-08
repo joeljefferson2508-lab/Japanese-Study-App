@@ -32,3 +32,45 @@ export async function grade({ key, english, model, answer, lesson, known }) {
   const text = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
   return JSON.parse(text);
 }
+
+const GEN_SCHEMA = {
+  type: 'object',
+  properties: {
+    sentences: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          jp: { type: 'string', description: 'the Japanese sentence; every word written with kanji is marked as {kanji|reading}, e.g. {学生|がくせい}です。' },
+          en: { type: 'string', description: 'a natural English translation' }
+        },
+        required: ['jp', 'en'],
+        additionalProperties: false
+      }
+    }
+  },
+  required: ['sentences'],
+  additionalProperties: false
+};
+
+// Example sentences for one grammar lesson, built from the learner's WaniKani vocabulary.
+export async function generateSentences({ key, lesson, points, examples, grammarSoFar, kanji, vocab, count = 10 }) {
+  const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
+  const system = 'You write example sentences for a Japanese grammar lesson for one learner who studies kanji and vocabulary on WaniKani. ' +
+    'Each sentence must clearly use the grammar point of the lesson and must use only grammar from the list of lessons the learner has studied. ' +
+    'Use kanji only from the learner\'s known kanji list. Prefer words from the learner\'s vocabulary list. Any other word must be written in kana, except that at most one word per sentence may use a kanji outside the list when nothing else is natural. ' +
+    'Write natural, everyday Japanese that a native speaker would say. Vary the sentences: statements, questions, short dialogue lines, casual and polite where the lesson allows. Keep each sentence short (under about 25 characters) and make the English translation natural. ' +
+    'Mark every word that contains kanji with ruby as {kanji|reading}, covering the whole word (okurigana outside the braces), e.g. {食|た}べる, {学生|がくせい}. Never write a kanji outside braces.';
+  const user = `Lesson: ${lesson}\nKey points:\n- ${points.join('\n- ')}\n\nExample sentences from the lesson (for style and level only; write new ones):\n${examples.join('\n')}\n\nLessons studied so far (grammar allowed): ${grammarSoFar}\n\nKnown kanji: ${kanji}\n\nKnown vocabulary (word: reading): ${vocab}\n\nWrite ${count} sentences.`;
+  const res = await client.messages.create({
+    model: 'claude-opus-5-5',
+    max_tokens: 8000,
+    output_config: { effort: 'medium', format: { type: 'json_schema', schema: GEN_SCHEMA } },
+    system,
+    messages: [{ role: 'user', content: user }]
+  });
+  if (res.stop_reason === 'refusal') throw new Error('Claude declined to write these sentences.');
+  if (res.stop_reason === 'max_tokens') throw new Error('The answer was cut off. Try again.');
+  const text = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  return JSON.parse(text).sentences;
+}
