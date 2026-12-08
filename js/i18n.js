@@ -52,7 +52,7 @@
     'What does this mean?': 'これはどういう意味？', 'Write this in Japanese:': '日本語で書いてください：',
     '日本語で (romaji turns into kana)': '日本語で(ローマ字はかなになります)',
     'Kanji or kana are both fine. You can leave out 私は.': '漢字でもかなでもOK。「私は」は省略できます。',
-    'Check': '確認', 'Correct.': '正解！', 'Not quite.': '惜しい！', 'Model answer': '模範解答', 'Next': '次へ',
+    'Check': '確認', 'Submit': '送信', 'Correct.': '正解！', 'Not quite.': '惜しい！', 'Model answer': '模範解答', 'Next': '次へ',
     'Checking your answer…': '答えを確認しています…', 'It works, but a native speaker would more likely say:': '通じますが、ネイティブならこう言うことが多いです：',
     'Your answer may still be fine. Add a Claude API key in Settings to have any phrasing checked.': 'この答えでも正しいかもしれません。設定でClaude APIキーを追加すると、どんな言い方でもチェックできます。',
     'I was right': '合っていた', 'Play': '再生', 'Slower': 'ゆっくり', 'What did you hear?': '何と言いましたか？',

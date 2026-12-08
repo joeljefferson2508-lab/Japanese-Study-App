@@ -299,8 +299,8 @@ function runQuiz(box, qs, endHtml, onAct, opts = {}) {
     const head = `<div class="row small mute"><span>Question ${i + 1} of ${qs.length}${q.kind ? ' · ' + label[q.kind] : ''}</span><span class="sp"></span><span>${score} correct</span></div><div class="prog" style="margin-top:6px"><i style="width:${i / qs.length * 100}%"></i></div>`;
     if (q.kind === 'write') {
       box.innerHTML = `<div class="card">${head}<div class="q">Write this in Japanese:</div><p style="font-size:1.1em">“${esc(q.q)}”</p>
-        <form id="wf" autocomplete="off"><input class="ans" id="wa" lang="ja" placeholder="日本語で (romaji turns into kana)" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"></form>
-        <div class="row" style="margin-top:10px"><span class="small faint sp">Kanji or kana are both fine. You can leave out 私は.</span><button class="btn pri" form="wf">Check</button></div><div class="why" id="why"></div></div>`;
+        <form id="wf" class="ansrow" autocomplete="off"><input class="ans" id="wa" lang="ja" placeholder="日本語で (romaji turns into kana)" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"><button class="btn pri go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+        <p class="small faint" style="margin:8px 0 0">Kanji or kana are both fine. You can leave out 私は.</p><div class="why" id="why"></div></div>`;
       const inp = $('#wa', box);
       inp.oninput = () => { const v = Kana.toKana(inp.value, false); if (v !== inp.value) inp.value = v; };
       $('#wf', box).onsubmit = async e => {
@@ -455,7 +455,7 @@ function srsSession({ title, items, onItemDone, endText }) {
       <div class="prog" style="margin-top:8px"><i style="width:${finished / total * 100}%"></i></div>
       <div class="item ${s.object}">${charsHtml(s)}</div>
       <div class="ask ${kind}">${typeName(s.object)} ${kind === 'meaning' ? 'meaning' : 'reading'}</div>
-      <form id="f" autocomplete="off"><input class="ans" id="ans" ${kind === 'reading' ? 'lang="ja" placeholder="答え"' : 'placeholder="Your answer"'} autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Answer"></form>
+      <form id="f" class="ansrow" autocomplete="off"><input class="ans" id="ans" ${kind === 'reading' ? 'lang="ja" placeholder="答え"' : 'placeholder="Your answer"'} autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Answer"><button class="btn pri go" id="go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
       <div class="row" style="margin-top:10px" id="after"></div><div id="more"></div></div>`;
     const inp = $('#ans');
     if (kind === 'reading') inp.oninput = () => { const v = Kana.toKana(inp.value, false); if (v !== inp.value) inp.value = v; };
@@ -473,7 +473,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     if (kind === 'reading') inp.value = Kana.toKana(inp.value, true);
     const r = WK.check(it.s, kind, inp.value);
     if (r.empty || r.invalid || r.other || r.retry) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.retry) toast(r.retry); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Use kana for readings.'); return; }
-    state = 'shown'; inp.readOnly = true; askedQ++; markStudied(); it.seen = true;
+    state = 'shown'; inp.readOnly = true; askedQ++; markStudied(); it.seen = true; $('#go').setAttribute('aria-label', 'Next');
     last = { it, kind, ok: r.ok };
     if (r.ok) {
       correctQ++; inp.classList.add('ok');
