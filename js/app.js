@@ -445,13 +445,13 @@ function srsSession({ title, items, onItemDone, endText }) {
   const render = () => {
     cur = pick();
     if (!cur) {
-      main.innerHTML = `<div class="sess empty"><div class="stamp">済</div><h1>${esc(endText)}</h1><p>${finished} items, ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}% of answers correct.</p><a class="btn pri" href="#home">Back to dashboard</a></div>`;
+      main.innerHTML = `<div class="sess empty"><div class="stamp">済</div><h1>${esc(endText)}</h1>${wrapUp && finished < total ? `<p class="mute">Wrapped up. ${total - finished === 1 ? 'The other item is' : 'The other ' + (total - finished) + ' are'} still waiting for next time.</p>` : ''}<p>${finished} ${finished === 1 ? 'item' : 'items'}, ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}% of answers correct.</p><a class="btn pri" href="#home">Back to dashboard</a></div>`;
       return;
     }
     const { it, kind } = cur, s = it.s;
     state = 'ask';
     main.innerHTML = `<div class="sess">
-      <div class="row small"><a href="#home">Quit</a><span class="sp"></span><span>${finished} / ${total} done · ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}%</span><span class="sp"></span><button class="btn" id="wrap" style="min-height:34px">${wrapUp ? 'Wrapping up' : 'Wrap up'}</button></div>
+      <div class="row small"><a href="#home">Quit</a><span class="sp"></span><span>${finished} / ${total} done · ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}%</span><span class="sp"></span><button class="btn" id="wrap" style="min-height:34px" ${wrapUp ? 'aria-pressed="true"' : ''}>${wrapUp ? 'Wrapping up · ' + active.length + ' left' : 'Wrap up'}</button></div>
       <div class="prog" style="margin-top:8px"><i style="width:${finished / total * 100}%"></i></div>
       <div class="item ${s.object}">${charsHtml(s)}</div>
       <div class="ask ${kind}">${typeName(s.object)} ${kind === 'meaning' ? 'meaning' : 'reading'}</div>
@@ -459,7 +459,12 @@ function srsSession({ title, items, onItemDone, endText }) {
       <div class="row" style="margin-top:10px" id="after"></div><div id="more"></div></div>`;
     const inp = $('#ans');
     if (kind === 'reading') inp.oninput = () => { const v = Kana.toKana(inp.value, false); if (v !== inp.value) inp.value = v; };
-    $('#wrap').onclick = () => { wrapUp = true; waiting = []; $('#wrap').textContent = 'Wrapping up'; };
+    // Wrap up: stop pulling in new items and drop the ones not answered yet; finish only the started ones.
+    $('#wrap').onclick = () => {
+      if (wrapUp) return;
+      wrapUp = true; waiting = []; active = active.filter(x => x.seen);
+      if (state === 'ask' && !cur.it.seen) render(); else $('#wrap').textContent = 'Wrapping up · ' + active.length + ' left';
+    };
     $('#f').onsubmit = e => { e.preventDefault(); state === 'ask' ? submit() : render(); };
     inp.focus();
   };
@@ -468,7 +473,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     if (kind === 'reading') inp.value = Kana.toKana(inp.value, true);
     const r = WK.check(it.s, kind, inp.value);
     if (r.empty || r.invalid || r.other || r.retry) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.retry) toast(r.retry); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Use kana for readings.'); return; }
-    state = 'shown'; inp.readOnly = true; askedQ++; markStudied();
+    state = 'shown'; inp.readOnly = true; askedQ++; markStudied(); it.seen = true;
     last = { it, kind, ok: r.ok };
     if (r.ok) {
       correctQ++; inp.classList.add('ok');
