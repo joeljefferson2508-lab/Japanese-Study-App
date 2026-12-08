@@ -126,6 +126,8 @@
     'Add a Claude API key in': '', 'to get sentences written from your own WaniKani words.': 'でClaude APIキーを追加すると、自分のWaniKaniの単語で例文を作れます。',
     'Tap the speaker or Play to hear it.': 'スピーカーか再生をタップすると聞けます。',
     "The online voice didn't load, so the phone's own voice is used (it's muted when the ringer is off).": 'オンライン音声を読み込めなかったため、端末の音声を使います(マナーモードでは消音になります)。',
+    'Natural voice (Google Cloud key)': '自然な音声(Google Cloudのキー)', 'Natural voice': '自然な音声', 'Natural voice is on.': '自然な音声がオンになりました。',
+    'Woman (Neural2 B)': '女性(Neural2 B)', 'Man (Neural2 C)': '男性(Neural2 C)', 'Man, deeper (Neural2 D)': '男性・低め(Neural2 D)', 'Woman, soft (WaveNet A)': '女性・やわらかい(WaveNet A)',
     'Sections': 'セクション', 'Loading…': '読み込み中…'
   };
   var RX = [
@@ -159,6 +161,7 @@
     [/^15 questions drawn from all (\d+) lessons you've finished\. Ones you miss come back more often\.$/, '完了した$1レッスンから15問出題します。間違えた問題ほどよく出ます。'],
     [/^After: (.+)$/, '$1 の後'],
     [/^(\d+) lines$/, '$1行'],
+    [/^Natural voice: (.*)$/, '自然な音声：$1'],
     [/^Could not write sentences: (.*)$/, '例文を作れませんでした：$1'],
     [/^new words\.$/, '個の新しい言葉を正解。'],
     [/^(\d+) example sentences from words you've reached (\w+) on\. Only sentences that use grammar you've finished are shown, so more unlock as you complete lessons\.$/, function (m, n, st) { return tr(st) + '以上の単語の例文が' + n + '件あります。終えた文法だけを使った文を表示するので、レッスンを進めるほど増えます。'; }],

@@ -78,30 +78,55 @@ const TTS = {
   ok: () => 'speechSynthesis' in window,
   // Phones only allow speech after the first tap, and Safari drops a sentence started right after cancel(),
   // so: unlock on the first touch, and wait a moment after cancelling before speaking again.
-  unlock() { if (TTS.unlocked || !TTS.ok()) return; TTS.unlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ja-JP'; speechSynthesis.speak(u); } catch {} },
+  unlock() { if (TTS.unlocked || !TTS.ok() || TTS.cloudKey() || TTS.online()) return; TTS.unlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ja-JP'; speechSynthesis.speak(u); } catch {} },
   // iPhones mute the built-in voice when the ringer is off, but not normal audio playback. So on iPhone/iPad
   // (or when chosen in Settings) sentences play as audio from an online voice, falling back to the device voice offline.
   ios: /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
   online() { return S.speech === 'online' || (S.speech !== 'device' && TTS.ios); },
-  audio: null,
-  stop() { if (TTS.audio) { TTS.audio.pause(); TTS.audio.onended = TTS.audio.onerror = null; TTS.audio = null; } if (TTS.ok()) speechSynthesis.cancel(); document.querySelectorAll('.say.on,.btn.on').forEach(b => b.classList.remove('on')); },
-  speakOnline(text, btn, rate) {
+  // One audio element, unlocked by the first tap, is reused for everything: iPhones then let it play later
+  // (after a download, or when a quiz question opens) without another tap.
+  el: null,
+  silent: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=',
+  element() { if (!TTS.el) { TTS.el = new Audio(); TTS.el.setAttribute('playsinline', ''); TTS.el.preload = 'auto'; } return TTS.el; },
+  unlockAudio() { if (TTS.audioUnlocked) return; TTS.audioUnlocked = true; const a = TTS.element(); a.src = TTS.silent; a.play().catch(() => { TTS.audioUnlocked = false; }); },
+  stop() { const a = TTS.el; if (a) { a.pause(); a.onended = a.onerror = null; } if (TTS.ok()) speechSynthesis.cancel(); document.querySelectorAll('.say.on,.btn.on').forEach(b => b.classList.remove('on')); },
+  playUrl(url, btn, rate) {
     return new Promise((res, rej) => {
-      if (TTS.audio) TTS.audio.pause();
-      const a = new Audio(); a.setAttribute('playsinline', ''); a.crossOrigin = null; a.src = ('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ja&q=' + encodeURIComponent(text.slice(0, 190)));
-      TTS.audio = a; a.preservesPitch = true; a.playbackRate = Math.min(1.3, Math.max(0.6, rate || +S.rate));
+      const a = TTS.element(); a.pause();
+      a.onended = a.onerror = null;
+      a.src = url; a.preservesPitch = true; a.playbackRate = Math.min(1.3, Math.max(0.6, rate || +S.rate));
       if (btn) btn.classList.add('on');
-      const done = () => { btn && btn.classList.remove('on'); if (TTS.audio === a) TTS.audio = null; res(); };
-      a.onended = done;
+      a.onended = () => { btn && btn.classList.remove('on'); res(); };
       a.onerror = () => { btn && btn.classList.remove('on'); rej(new Error('audio')); };
       a.play().catch(err => { btn && btn.classList.remove('on'); rej(err); });
     });
   },
+  // Natural voice: Google Cloud Text-to-Speech with the learner's own key. Each sentence is recorded once and kept on the device.
+  cloudKey: () => LS.get('gcloud.key', ''),
+  cloudVoice: () => S.cloudVoice || 'ja-JP-Neural2-B',
+  async cloudUrl(text) {
+    const id = 'https://tts.local/' + encodeURIComponent(TTS.cloudVoice() + '|' + text);
+    const cache = 'caches' in window ? await caches.open('jhub-tts') : null;
+    let hit = cache && await cache.match(id);
+    if (!hit) {
+      const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key=' + encodeURIComponent(TTS.cloudKey()), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ input: { text }, voice: { languageCode: 'ja-JP', name: TTS.cloudVoice() }, audioConfig: { audioEncoding: 'MP3' } }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.audioContent) throw new Error((j.error && j.error.message) || 'Google voice error ' + r.status);
+      const bytes = Uint8Array.from(atob(j.audioContent), c => c.charCodeAt(0));
+      hit = new Response(new Blob([bytes], { type: 'audio/mpeg' }), { headers: { 'Content-Type': 'audio/mpeg' } });
+      if (cache) await cache.put(id, hit.clone());
+    }
+    return URL.createObjectURL(await hit.blob());
+  },
+  async speakCloud(text, btn, rate) { if (btn) btn.classList.add('on'); const url = await TTS.cloudUrl(text).catch(e => { btn && btn.classList.remove('on'); throw e; }); try { await TTS.playUrl(url, btn, rate); } finally { URL.revokeObjectURL(url); } },
+  // Record a lesson's sentences ahead of time so they play instantly (and offline)
+  prefetch(list) { if (!TTS.cloudKey()) return; (async () => { for (const t of list) { try { const u = await TTS.cloudUrl(t); URL.revokeObjectURL(u); } catch { return; } } })(); },
+  speakOnline(text, btn, rate) { return TTS.playUrl('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ja&q=' + encodeURIComponent(text.slice(0, 190)), btn, rate); },
   speak(text, btn, rate) {
-    if (TTS.online()) return TTS.speakOnline(text, btn, rate).catch(err => {
-      if (!TTS.onlineWarned) { TTS.onlineWarned = true; toast(err && err.name === 'NotAllowedError' ? 'Tap the speaker or Play to hear it.' : 'The online voice didn\'t load, so the phone\'s own voice is used (it\'s muted when the ringer is off).'); }
-      return TTS.speakDevice(text, btn, rate);
-    });
+    const warn = err => { if (!TTS.onlineWarned) { TTS.onlineWarned = true; toast(err && err.name === 'NotAllowedError' ? 'Tap the speaker or Play to hear it.' : err && err.message && err.message !== 'audio' ? 'Natural voice: ' + err.message : 'The online voice didn\'t load, so the phone\'s own voice is used (it\'s muted when the ringer is off).'); } };
+    if (TTS.cloudKey() && S.speech !== 'device') return TTS.speakCloud(text, btn, rate).catch(err => { warn(err); return TTS.online() ? TTS.speakOnline(text, btn, rate).catch(() => TTS.speakDevice(text, btn, rate)) : TTS.speakDevice(text, btn, rate); });
+    if (TTS.online()) return TTS.speakOnline(text, btn, rate).catch(err => { warn(err); return TTS.speakDevice(text, btn, rate); });
     return TTS.speakDevice(text, btn, rate);
   },
   speakDevice(text, btn, rate) {
@@ -129,7 +154,7 @@ const TTS = {
 };
 TTS.load();
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => TTS.unlock(), { once: true, capture: true }));
+['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => { TTS.unlock(); TTS.unlockAudio(); }, { capture: true }));
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-say]'); if (b) { TTS.speak(b.dataset.say, b); return; }
   const nk = e.target.closest('ruby.nk'); if (nk) { const w = wordMeaning(nk.dataset.w); toast(`${nk.dataset.w}（${nk.dataset.r}）${w.m ? ': ' + w.m : ''}`); }
@@ -316,6 +341,7 @@ routes.lesson = id => {
     ${exList(l.read.lines)}
     <h2>Lesson quiz</h2><p class="small mute">Grammar, reading, listening and writing. Score 75% to finish the lesson.</p><div id="quiz"></div>`;
   if ($('#gen')) genBox(l, i);
+  TTS.prefetch(l.ex.concat(l.read.lines).map(([jp]) => plain(jp)));
   const dr = $('#nwdrill'); if (dr) dr.onclick = () => {
     const ws = nw.filter(w => w.m), extra = sample([...WK.subjects.values()].filter(x => x.object === 'vocabulary'), 12).map(x => x.data.meanings[0].meaning);
     const qs = sample(ws, 8).map(w => { const o = shuffle([w.m, ...sample([...new Set(ws.map(x => x.m).concat(extra))].filter(m => m !== w.m), 3)]); return { q: 'What does this mean?', jp: `{${w.b}|${w.r}}`, o, a: o.indexOf(w.m), plainOpts: true, word: w.b }; });
@@ -702,6 +728,9 @@ routes.settings = () => {
       <div class="field"><label for="ks">Count a kanji as learned from</label><select id="ks"><option value="1">Apprentice 1</option><option value="5">Guru</option><option value="7">Master</option><option value="8">Enlightened</option></select></div>
       <label class="check"><input type="checkbox" id="he"> Blur English until tapped</label></div>
     <div class="card set"><h3>Listening</h3>
+      <div class="field"><label for="gk">Natural voice (Google Cloud key)</label>${LS.get('gcloud.key', '') ? `<div class="row"><span class="sp small">Key saved on this device.</span><button class="btn" id="gkdel" type="button">Remove key</button></div>` : `<form id="gkf" class="row"><input id="gk" class="tok sp" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false"><button class="btn pri">Save</button></form>`}
+        <span class="small faint">With a Google Cloud Text-to-Speech key, every sentence is read by a natural voice, recorded once and kept on this device, and it plays with the ringer off. Make one in the <a href="https://console.cloud.google.com/apis/library/texttospeech.googleapis.com" target="_blank" rel="noopener">Google Cloud console</a> (enable Text-to-Speech, then Credentials › Create API key). This app's use stays inside the free monthly allowance.</span></div>
+      <div class="field"><label for="cv">Natural voice</label><select id="cv"><option value="ja-JP-Neural2-B">Woman (Neural2 B)</option><option value="ja-JP-Neural2-C">Man (Neural2 C)</option><option value="ja-JP-Neural2-D">Man, deeper (Neural2 D)</option><option value="ja-JP-Wavenet-A">Woman, soft (WaveNet A)</option></select></div>
       <div class="field"><label for="sp">Voice source</label><select id="sp"><option value="">Auto (online voice on iPhone and iPad)</option><option value="online">Online voice (plays with the ringer off)</option><option value="device">Device voice (works offline)</option></select><span class="small faint">The online voice sends only the sentence being read to Google's text-to-speech. Without a connection the device voice is used.</span></div>
       <div class="field"><label for="vc">Japanese voice</label><select id="vc"><option value="">Device default</option>${voices.map(v => `<option>${esc(v.name)}</option>`).join('')}</select>${voices.length ? '' : '<span class="small mute">No Japanese voice found on this device. Add one in your system speech settings.</span>'}</div>
       <div class="field"><label for="rt">Speed: <span id="rtv"></span></label><input type="range" id="rt" min="0.6" max="1.3" step="0.05"></div>
@@ -716,7 +745,9 @@ routes.settings = () => {
   main.querySelectorAll('[data-pal]').forEach(b => b.onclick = () => { PREFS.set('pal', b.dataset.pal); main.querySelectorAll('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   [['fui', 'font'], ['fjp', 'jpfont']].forEach(([id, k]) => { const el = $('#' + id); el.value = D[k] || ''; el.onchange = () => PREFS.set(k, el.value); });
   const bind = (id, key, conv = v => v, prop = 'value') => { const el = $('#' + id); el[prop] = S[key]; el.onchange = () => { S[key] = conv(el[prop]); saveS(); if (key === 'knownStage') refreshKnown(); }; };
-  if (S.speech == null) S.speech = ''; bind('sp', 'speech'); bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked');
+  if (S.speech == null) S.speech = ''; if (!S.cloudVoice) S.cloudVoice = 'ja-JP-Neural2-B'; bind('sp', 'speech'); bind('cv', 'cloudVoice');
+  const gkf = $('#gkf'); if (gkf) gkf.onsubmit = async e => { e.preventDefault(); const v = $('#gk').value.trim(); if (!v) return; LS.set('gcloud.key', v); try { await TTS.speakCloud('こんにちは。よろしくお願いします。'); toast('Natural voice is on.'); } catch (err) { toast('Natural voice: ' + err.message); } go(); };
+  const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked');
   const rt = $('#rt'); rt.value = S.rate; $('#rtv').textContent = S.rate + '×'; rt.oninput = () => { S.rate = +rt.value; $('#rtv').textContent = S.rate + '×'; saveS(); };
   $('#test').onclick = e => TTS.speak('今日はいい天気ですね。', e.currentTarget);
   $('#reset').onclick = e => { if (e.currentTarget.dataset.sure) { done = new Set(); saveDone(); LS.del('g.stats'); go(); } else { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = 'Tap again to confirm'; } };
