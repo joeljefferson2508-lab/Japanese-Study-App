@@ -49,7 +49,7 @@ const TTS = {
       if (btn) btn.classList.add('on');
       u.onend = u.onerror = () => { btn && btn.classList.remove('on'); res(); };
       speechSynthesis.speak(u);
-      if (!TTS.voices.length) setTimeout(() => { if (!TTS.voices.length) toast('No Japanese voice found. Add one in your device\'s speech settings.'); }, 600);
+      if (!TTS.voices.length && !TTS.warned) setTimeout(() => { if (!TTS.voices.length && !TTS.warned) { TTS.warned = true; toast('No Japanese voice found. Add one in your device\'s speech settings.'); } }, 600);
     });
   }
 };
@@ -72,49 +72,124 @@ function go() {
   const [name, ...rest] = h.split('-');
   let view = routes[h] ? h : routes[name] ? name : 'home';
   const arg = routes[h] ? '' : rest.join('-');
-  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', review: 'home', lessons: 'home', extra: 'home' }[view] || view)));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search' }[view] || view)));
   main.className = 'furi-' + S.furi;
   routes[view](arg);
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', go);
 
-// ---------- home ----------
+// ---------- study streak ----------
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function markStudied() { const days = LS.get('days', []); const t = today(); if (days[days.length - 1] !== t) { days.push(t); LS.set('days', days.slice(-400)); } }
+function streak() {
+  const days = new Set(LS.get('days', [])); let n = 0; const d = new Date();
+  if (!days.has(today())) d.setDate(d.getDate() - 1);
+  while (days.has(d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate())) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+const searchIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+
+// ---------- home: dashboard ----------
 routes.home = () => {
   const nl = nextLesson();
-  const wk = WK.hasToken();
-  let wkHtml;
-  if (!wk) wkHtml = `<div class="card"><h3>Connect WaniKani</h3><p class="mute">Add your personal API token to do your WaniKani lessons and reviews here, and to hide furigana on kanji you already know.</p><a class="btn pri" href="#settings">Add token</a></div>`;
-  else if (!WK.ready) wkHtml = `<div class="card"><h3>Loading WaniKani…</h3><p class="mute" id="syncmsg">First sync downloads every subject once. Later syncs are quick.</p></div>`;
+  const hr = new Date().getHours();
+  const hello = hr < 11 ? 'おはよう' : hr < 18 ? 'こんにちは' : 'こんばんは';
+  const st = streak();
+  const pct = Math.round(done.size / L.length * 100);
+  const nlUnit = nl ? (UNITS[nl.unit || 1] || ['Unit ' + nl.unit])[0] : '';
+  let wkHtml = '';
+  if (!WK.hasToken()) wkHtml = `<div class="notice"><span class="sp">WaniKani isn't connected, so lessons, reviews and kanji search are off.</span><a class="btn" href="#settings">Connect in Settings</a></div>`;
+  else if (!WK.ready) wkHtml = `<div class="notice"><span class="sp" id="syncmsg">Downloading your WaniKani data for the first time…</span></div>`;
   else {
     const les = WK.lessonQueue().length, rev = WK.reviewQueue().length;
     const fc = WK.forecast(24), max = Math.max(1, ...fc), next = fc.findIndex(n => n > 0);
-    const st = WK.stageCounts(), lp = WK.levelProgress();
-    wkHtml = `<div class="hero">
-      <a class="big les" href="#lessons" data-k="学" aria-disabled="${!les}"><span>Lessons</span><b>${les}</b><small>${les ? 'Start a batch of ' + Math.min(les, +S.batch) : 'All caught up'}</small></a>
-      <a class="big rev" href="#review" data-k="復" aria-disabled="${!rev}"><span>Reviews</span><b>${rev}</b><small>${rev ? 'Start reviewing' : next >= 0 ? 'Next in ' + (next ? next + ' h' : 'under an hour') : 'None in the next day'}</small></a>
-    </div>
-    <div class="grid">
-      <div class="card"><h3>Next 24 hours</h3><div class="bars">${fc.map((n, i) => `<div class="${n ? '' : 'z'}" style="height:${n / max * 100}%" title="${i}h: ${n}"></div>`).join('')}</div><div class="row small mute"><span>now</span><span class="sp"></span><span>${fc.reduce((a, b) => a + b, 0)} coming up</span><span class="sp"></span><span>+24h</span></div></div>
-      <div class="card"><h3>Level ${lp ? lp.level : '?'}</h3>${lp ? `<div class="meter"><i style="width:${lp.total ? lp.passed / lp.total * 100 : 0}%"></i></div><p class="small mute">${lp.passed} of ${lp.total} kanji passed. ${Math.max(0, lp.need - lp.passed)} more to level up.</p>` : ''}
-        <div class="stages">${[['apprentice', 'Appr.'], ['guru', 'Guru'], ['master', 'Master'], ['enlightened', 'Enl.'], ['burned', 'Burned']].map(([k, n]) => `<div><b>${st[k]}</b><span>${n}</span></div>`).join('')}</div></div>
-    </div>
-    <div class="row" style="margin-top:10px"><a class="btn" href="#extra">Extra study: recent items</a><span class="sp"></span><button class="btn" id="resync">Sync now</button><span class="small mute">${WK.lastSync ? 'Synced ' + new Date(WK.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}</span></div>`;
+    const s = WK.stageCounts(), lp = WK.levelProgress();
+    wkHtml = `<div class="tiles">
+        <a class="tile les" href="#lessons" aria-disabled="${!les}"><span class="k">Lessons</span><b>${les}</b><small>${les ? 'Next batch: ' + Math.min(les, +S.batch) : 'All caught up'}</small></a>
+        <a class="tile rev" href="#review" aria-disabled="${!rev}"><span class="k">Reviews</span><b>${rev}</b><small>${rev ? 'Ready now' : next >= 0 ? 'Next in ' + (next ? next + ' h' : 'under an hour') : 'None in the next day'}</small></a>
+      </div>
+      <div class="g2">
+        <div class="card"><div class="row"><h3 class="sp">Coming up</h3><span class="small mute">${fc.reduce((a, b) => a + b, 0)} in 24 h</span></div>
+          <div class="bars" aria-label="Reviews per hour for the next 24 hours">${fc.map((n, i) => `<div class="${n ? '' : 'z'}" style="height:${n / max * 100}%" title="+${i + 1}h: ${n}"></div>`).join('')}</div>
+          <div class="row small faint" style="margin-top:4px"><span>now</span><span class="sp"></span><span>+12h</span><span class="sp"></span><span>+24h</span></div></div>
+        <div class="card"><div class="row"><h3 class="sp">Level ${lp ? lp.level : '?'}</h3>${lp ? `<span class="small mute">${lp.passed} / ${lp.total} kanji</span>` : ''}</div>
+          ${lp ? `<div class="meter ai"><i style="width:${lp.total ? lp.passed / lp.total * 100 : 0}%"></i></div><p class="small mute" style="margin:0">${Math.max(0, lp.need - lp.passed) ? Math.max(0, lp.need - lp.passed) + ' more kanji to level up' : 'Ready to level up'}</p>` : ''}
+          <div class="stages">${[['apprentice', 'Appr.'], ['guru', 'Guru'], ['master', 'Master'], ['enlightened', 'Enl.'], ['burned', 'Burned']].map(([k, n]) => `<div><b>${s[k]}</b><span>${n}</span></div>`).join('')}</div></div>
+      </div>`;
   }
-  const pct = Math.round(done.size / L.length * 100);
-  main.innerHTML = `<h1>${WK.user ? 'おかえり, ' + esc(WK.user.username) : 'Japanese study hub'}</h1>
-    <p class="mute">Grammar, reading, listening, and your WaniKani in one place.</p>
+  main.innerHTML = `<div class="dash-head"><div class="sp"><h1>${hello}${WK.user ? '、' + esc(WK.user.username) : ''}</h1>
+      <div class="row small">${WK.user ? `<span class="pill lv">WaniKani level ${esc(WK.user.level)}</span>` : ''}<span class="pill">${st ? st + '-day streak' : 'Start a streak today'}</span><span class="pill">${done.size} / ${L.length} grammar lessons</span></div></div></div>
+    <a class="searchbar" href="#search">${searchIcon}<span>Search kanji, vocabulary, radicals and grammar</span></a>
     ${wkHtml}
     <h2>Grammar</h2>
-    <div class="card"><div class="row"><div class="sp"><b>${done.size} of ${L.length} lessons done</b><div class="meter" style="margin-top:6px"><i style="width:${pct}%"></i></div></div></div>
-      <p>${nl ? `Up next: <b>${esc(nl.title)}</b>` : 'You have finished every lesson in this unit.'}</p>
-      <div class="row">${nl ? `<a class="btn pri" href="#lesson-${nl.id}">${done.size ? 'Continue' : 'Start lesson 1'}</a>` : ''}<a class="btn" href="#practice" ${done.size ? '' : 'aria-disabled="true"'}>Mixed practice</a></div></div>
+    <div class="card"><div class="row"><div class="sp"><span class="small mute">${esc(nlUnit) || 'All units'}</span><h3 style="margin:2px 0 0">${nl ? ruby(nl.title) : 'Every lesson finished'}</h3>${nl ? `<span class="small mute">${esc(nl.short)}</span>` : ''}</div>
+      ${nl ? `<a class="btn pri" href="#lesson-${nl.id}">${done.size ? 'Continue' : 'Start lesson 1'}</a>` : ''}</div>
+      <div class="meter"><i style="width:${pct}%"></i></div><p class="small mute" style="margin:0">${pct}% of the course finished</p></div>
     <h2>Practice</h2>
-    <div class="grid">
-      <a class="card" href="#reading" style="text-decoration:none;color:inherit"><h3>Reading</h3><p class="mute small">${unlocked().length} passages unlocked from your lessons${WK.ready ? ', plus sentences built from your WaniKani vocabulary' : ''}.</p></a>
-      <a class="card" href="#listen" style="text-decoration:none;color:inherit"><h3>Listening</h3><p class="mute small">Hear a sentence, pick what it means. Only uses grammar you've finished.</p></a>
-    </div>`;
+    <div class="acts">
+      <a class="act" href="#practice"><span class="ic">練</span><span><b>Mixed practice</b><span>${done.size ? '15 questions from ' + done.size + ' lessons' : 'Unlocks after lesson 1'}</span></span></a>
+      <a class="act" href="#reading"><span class="ic">読</span><span><b>Reading</b><span>${unlocked().length} passages${WK.ready ? ' + WaniKani sentences' : ''}</span></span></a>
+      <a class="act" href="#listen"><span class="ic">聴</span><span><b>Listening</b><span>Hear it, pick the meaning</span></span></a>
+      ${WK.ready ? `<a class="act" href="#extra"><span class="ic">復</span><span><b>Extra study</b><span>Drill Apprentice items, no SRS change</span></span></a>` : ''}
+    </div>
+    ${WK.ready ? `<div class="row small faint" style="margin-top:18px"><span>${WK.lastSync ? 'WaniKani synced at ' + new Date(WK.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}</span><button class="btn quiet" id="resync" style="min-height:36px">Sync now</button></div>` : ''}`;
   const rs = $('#resync'); if (rs) rs.onclick = () => doSync(true);
+};
+
+// ---------- search ----------
+let searchState = { q: '', type: 'all' };
+routes.search = () => {
+  main.innerHTML = `<h1>Search</h1>
+    <div class="sbox">${searchIcon}<input id="sq" type="search" placeholder="漢字, かな, romaji or English" value="${esc(searchState.q)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search"></div>
+    <div class="chips" role="group" aria-label="Filter">${[['all', 'All'], ['radical', 'Radicals'], ['kanji', 'Kanji'], ['vocabulary', 'Vocabulary'], ['grammar', 'Grammar']].map(([k, n]) => `<button class="chip" data-t="${k}" aria-pressed="${searchState.type === k}">${n}</button>`).join('')}</div>
+    ${WK.ready ? '' : `<div class="notice"><span class="sp">Connect WaniKani in Settings to search radicals, kanji and vocabulary. Grammar search works now.</span><a class="btn" href="#settings">Settings</a></div>`}
+    <div id="sr"></div>`;
+  const inp = $('#sq'), out = $('#sr');
+  const run = () => {
+    searchState.q = inp.value;
+    const raw = inp.value.trim(); if (!raw) { out.innerHTML = `<p class="mute small">Try 人, ひと, hito, person or "te-form".</p>`; return; }
+    const ql = raw.toLowerCase(), kana = Kana.kataToHira(Kana.toKana(ql, true)), isJp = /[぀-ヿ一-龯]/.test(raw);
+    const res = [];
+    if (WK.ready && searchState.type !== 'grammar') {
+      const asg = new Map([...WK.assignments.values()].map(a => [a.data.subject_id, a]));
+      for (const s of WK.subjects.values()) {
+        if (s.data.hidden_at) continue;
+        const t = s.object === 'kana_vocabulary' ? 'vocabulary' : s.object;
+        if (searchState.type !== 'all' && searchState.type !== t) continue;
+        const d = s.data; let score = 0;
+        const ch = d.characters || '';
+        if (ch && ch === raw) score = 100; else if (ch && isJp && ch.includes(raw)) score = 60 - ch.length;
+        if (!score && d.readings && /^[a-zぁ-ゖ]+$/.test(kana) && !/[a-z]/.test(kana)) { for (const r of d.readings) { const rr = Kana.kataToHira(r.reading); if (rr === kana) score = Math.max(score, 90); else if (rr.startsWith(kana)) score = Math.max(score, 40); } }
+        if (!score && !isJp) for (const m of d.meanings.concat((d.auxiliary_meanings || []).filter(x => x.type === 'whitelist'))) { const mm = m.meaning.toLowerCase(); if (mm === ql) score = Math.max(score, 95); else if (mm.startsWith(ql)) score = Math.max(score, 50); else if (ql.length > 2 && mm.includes(ql)) score = Math.max(score, 30); }
+        if (score) res.push({ s, score: score - d.level / 100, a: asg.get(s.id) });
+      }
+    }
+    const gram = [];
+    if (searchState.type === 'all' || searchState.type === 'grammar') for (const l of L) { const hay = (plain(l.title) + ' ' + l.short + ' ' + l.points.map(plain).join(' ')).toLowerCase(); if (hay.includes(ql) || (isJp && hay.includes(raw))) gram.push(l); }
+    res.sort((x, y) => y.score - x.score);
+    const stageName = a => !a || !a.data.unlocked_at ? 'Locked' : !a.data.started_at ? 'In lessons' : ['', 'Apprentice', 'Apprentice', 'Apprentice', 'Apprentice', 'Guru', 'Guru', 'Master', 'Enlightened', 'Burned'][a.data.srs_stage] || '';
+    const glyph = s => { if (s.data.characters) return `<span class="g ${s.data.characters.length > 2 ? 'long' : ''}" lang="ja">${esc(s.data.characters)}</span>`; const img = (s.data.character_images || []).find(i => i.content_type === 'image/svg+xml'); return `<span class="g">${img && /^https:\/\//.test(img.url) ? `<img src="${esc(img.url)}" alt="">` : '?'}</span>`; };
+    out.innerHTML = (gram.length ? `<h2 style="margin-top:8px">Grammar</h2><div class="results">${gram.slice(0, 12).map(l => `<a class="res grammar" href="#lesson-${l.id}"><span class="g">文</span><span><b>${ruby(l.title)}</b><span>${esc(l.short)}</span></span><span class="small faint">L${L.indexOf(l) + 1}</span></a>`).join('')}</div>` : '')
+      + (res.length ? `<h2 style="margin-top:${gram.length ? 24 : 8}px">WaniKani (${res.length > 60 ? '60 of ' + res.length : res.length})</h2><div class="results">${res.slice(0, 60).map(({ s, a }) => `<a class="res ${s.object}" href="#item-${s.id}">${glyph(s)}<span><b>${esc(s.data.meanings[0].meaning)}</b><span lang="ja">${esc((s.data.readings || []).filter(r => r.primary).map(r => r.reading).join('、'))}</span></span><span class="small faint">L${s.data.level}<br>${stageName(a)}</span></a>`).join('')}</div>` : '')
+      || `<p class="mute">Nothing found for “${esc(raw)}”.</p>`;
+  };
+  let t; inp.oninput = () => { clearTimeout(t); t = setTimeout(run, 120); };
+  main.querySelectorAll('.chip').forEach(c => c.onclick = () => { searchState.type = c.dataset.t; main.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c)); run(); });
+  run(); if (matchMedia('(min-width:900px)').matches) inp.focus();
+};
+
+routes.item = id => {
+  const s = WK.subjects.get(+id);
+  if (!s) { main.innerHTML = `<p><a href="#search">Search</a></p><div class="card empty">This item isn't available. Connect WaniKani in Settings and sync.</div>`; return; }
+  const a = [...WK.assignments.values()].find(x => x.data.subject_id === s.id);
+  const stage = a && a.data.started_at ? ['', 'Apprentice 1', 'Apprentice 2', 'Apprentice 3', 'Apprentice 4', 'Guru 1', 'Guru 2', 'Master', 'Enlightened', 'Burned'][a.data.srs_stage] : a && a.data.unlocked_at ? 'Waiting in lessons' : 'Locked';
+  const used = (s.data.amalgamation_subject_ids || []).map(i => WK.subjects.get(i)).filter(Boolean).slice(0, 24);
+  main.innerHTML = `<div class="sess"><p class="small"><a href="#search">Search</a></p>
+    <div class="item ${s.object}">${charsHtml(s)}<div style="font-size:18px">${esc(s.data.meanings[0].meaning)}</div></div>
+    <div class="row small"><span class="pill">${typeName(s.object)}</span><span class="pill">Level ${s.data.level}</span><span class="pill lv">${stage}</span>${a && a.data.available_at && a.data.srs_stage < 9 && a.data.started_at ? `<span class="pill">Next review ${new Date(a.data.available_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>` : ''}</div>
+    ${itemInfo(s)}
+    ${used.length ? `<h2>Used in</h2><div class="results">${used.map(u => `<a class="res ${u.object}" href="#item-${u.id}"><span class="g ${(u.data.characters || '').length > 2 ? 'long' : ''}" lang="ja">${esc(u.data.characters || '')}</span><span><b>${esc(u.data.meanings[0].meaning)}</b><span lang="ja">${esc((u.data.readings || []).filter(r => r.primary).map(r => r.reading).join('、'))}</span></span><span></span></a>`).join('')}</div>` : ''}</div>`;
 };
 
 async function doSync(force) {
@@ -157,10 +232,10 @@ routes.lesson = id => {
     <h2>Reading: ${esc(l.read.title)}</h2>${l.read.note ? `<p class="small mute">${esc(l.read.note)}</p>` : ''}
     <div class="row" style="margin-bottom:8px"><button class="btn" id="playall">${icon.say} Play the whole passage</button></div>
     ${exList(l.read.lines)}
-    <h2>Check yourself</h2><div id="quiz"></div>`;
+    <h2>Lesson quiz</h2><p class="small mute">Grammar, reading, listening and writing. Score 75% to finish the lesson.</p><div id="quiz"></div>`;
   $('#playall').onclick = async e => { for (const [jp] of l.read.lines) { if (!document.body.contains(e.target)) break; await TTS.speak(plain(jp), e.currentTarget); } };
   // lesson quiz: hand-written questions + meaning questions from this lesson's examples
-  const qs = shuffle(l.quiz).concat(sample(l.ex, 4).map(ex => meaningQ(ex, l.ex)));
+  const qs = lessonQuiz(l);
   runQuiz($('#quiz'), qs, score => {
     const pass = score / qs.length >= 0.75;
     return `<p><b>${score} / ${qs.length}</b> ${pass ? 'Passed. This lesson is now part of your practice pool.' : 'Aim for 75% to finish the lesson.'}</p>
@@ -168,32 +243,104 @@ routes.lesson = id => {
   }, act => { if (act === 'done') { done.add(l.id); saveDone(); toast('Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); });
 };
 
-function meaningQ([jp, en], pool) {
-  const wrong = sample(pool.filter(p => p[1] !== en).map(p => p[1]), 3);
+function meaningQ([jp, en], pool, kind) {
+  const wrong = sample([...new Set(pool.filter(p => p[1] !== en).map(p => p[1]))], 3);
   const o = shuffle([en, ...wrong]);
-  return { q: 'What does this mean?', jp, o, a: o.indexOf(en), plainOpts: true };
+  return { kind: kind || 'read', q: 'What does this mean?', jp, o, a: o.indexOf(en), plainOpts: true };
+}
+// Writing question: English prompt, learner types Japanese.
+const writeQ = ([jp, en], lesson) => ({ kind: 'write', q: en, jp, lesson });
+
+// End-of-lesson quiz: grammar questions, reading, listening and writing.
+function lessonQuiz(l) {
+  const pool = unlocked(l.id).flatMap(x => x.ex);
+  const writable = l.ex.filter(([jp]) => plain(jp).length <= 16 && !/[ァ-ヴ]{3,}/.test(plain(jp)));
+  const [r1, r2, a1, a2] = sample(l.ex, 4);
+  return [
+    ...sample(l.quiz, 3),
+    meaningQ(r1, pool), meaningQ(r2, pool),
+    { ...meaningQ(a1, pool, 'listen'), audioOnly: true }, { ...meaningQ(a2, pool, 'listen'), audioOnly: true },
+    ...sample(writable.length >= 2 ? writable : l.ex, 2).map(ex => writeQ(ex, l))
+  ];
 }
 
-// Generic multiple-choice runner. q.o are ruby strings unless plainOpts.
+// Accept kanji or kana for every ruby segment, optional punctuation, and a dropped leading 私は/僕は.
+const normJp = s => Kana.kataToHira(s.normalize('NFKC')).replace(/[\s。、．，,.!！?？「」『』〜~ー]/g, '');
+function writeMatches(answer, model) {
+  const a = normJp(Kana.toKana(answer, true));
+  if (!a) return false;
+  const reEsc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let pat = '', last = 0; const src = model;
+  src.replace(/\{([^|}]+)\|([^}]+)\}/g, (m, b, r, off) => { pat += reEsc(normJp(src.slice(last, off))) + '(?:' + reEsc(normJp(b)) + '|' + reEsc(normJp(r)) + ')'; last = off + m.length; return m; });
+  pat += reEsc(normJp(src.slice(last)));
+  const full = new RegExp('^' + pat + '$');
+  if (full.test(a)) return true;
+  const dropTopic = pat.replace(/^\(\?:(私|僕|俺)\|[^)]*\)は/, '');
+  return dropTopic !== pat && new RegExp('^' + dropTopic + '$').test(a);
+}
+
+async function aiGrade(q, answer) {
+  const key = LS.get('ai.key', '');
+  if (!key) return null;
+  const mod = await import('./ai.js');
+  const known = unlocked(q.lesson.id).map(x => plain(x.title)).join('; ');
+  return mod.grade({ key, english: q.q, model: plain(q.jp), answer, lesson: plain(q.lesson.title), known });
+}
+
+// Quiz runner: multiple choice (reading, listening, grammar) and written answers.
 function runQuiz(box, qs, endHtml, onAct, opts = {}) {
   let i = 0, score = 0;
+  const label = { read: 'Reading', listen: 'Listening', write: 'Writing' };
+  const finish = right => { if (right) score++; markStudied(); opts.onAnswer && opts.onAnswer(qs[i], right); };
+  const nextBtn = () => { const b = $('#nx', box); b.onclick = () => { delete box.dataset.locked; i++; show(); }; b.focus(); };
   const show = () => {
     if (i >= qs.length) { box.innerHTML = `<div class="card">${endHtml(score)}</div>`; box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => onAct(b.dataset.act)); return; }
     const q = qs[i];
-    box.innerHTML = `<div class="card"><div class="row small mute"><span>Question ${i + 1} of ${qs.length}</span><span class="sp"></span><span>${score} correct</span></div>
-      ${q.audioOnly ? `<div class="row" style="margin:12px 0"><button class="btn pri" id="hear">${icon.say} Play</button><button class="btn" id="slow">Slower</button></div>` : ''}
+    const head = `<div class="row small mute"><span>Question ${i + 1} of ${qs.length}${q.kind ? ' · ' + label[q.kind] : ''}</span><span class="sp"></span><span>${score} correct</span></div><div class="prog" style="margin-top:6px"><i style="width:${i / qs.length * 100}%"></i></div>`;
+    if (q.kind === 'write') {
+      box.innerHTML = `<div class="card">${head}<div class="q">Write this in Japanese:</div><p style="font-size:1.1em">“${esc(q.q)}”</p>
+        <form id="wf" autocomplete="off"><input class="ans" id="wa" lang="ja" placeholder="日本語で (romaji turns into kana)" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"></form>
+        <div class="row" style="margin-top:10px"><span class="small faint sp">Kanji or kana are both fine. You can leave out 私は.</span><button class="btn pri" form="wf">Check</button></div><div class="why" id="why"></div></div>`;
+      const inp = $('#wa', box);
+      inp.oninput = () => { const v = Kana.toKana(inp.value, false); if (v !== inp.value) inp.value = v; };
+      $('#wf', box).onsubmit = async e => {
+        e.preventDefault(); if (box.dataset.locked) return;
+        inp.value = Kana.toKana(inp.value, true);
+        const ans = inp.value.trim(); if (!ans) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); return; }
+        box.dataset.locked = 1; inp.readOnly = true;
+        const why = $('#why', box);
+        const model = `<p class="small mute" style="margin:8px 0 2px">Model answer</p><div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>`;
+        if (writeMatches(ans, q.jp)) { inp.classList.add('ok'); finish(true); why.innerHTML = `<p><b>Correct.</b></p>${model}<button class="btn pri" id="nx">Next</button>`; nextBtn(); return; }
+        let g = null;
+        if (LS.get('ai.key', '')) { why.innerHTML = `<p class="mute">Checking your answer…</p>`; try { g = await aiGrade(q, ans); } catch (err) { why.innerHTML = `<p class="small mute">AI check failed: ${esc(err.message || err)}</p>`; } }
+        if (g && g.acceptable) {
+          inp.classList.add('ok'); finish(true);
+          why.innerHTML = `<p><b>Correct.</b>${g.natural ? '' : ' It works, but a native speaker would more likely say:'}</p>${!g.natural && g.better ? `<div class="row"><div class="jp sp" lang="ja">${esc(g.better)}</div><button class="say" data-say="${esc(g.better)}" aria-label="Listen">${icon.say}</button></div>` : ''}${g.note ? `<p class="small">${esc(g.note)}</p>` : ''}${model}<button class="btn pri" id="nx">Next</button>`;
+          nextBtn(); return;
+        }
+        inp.classList.add('bad'); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
+        why.innerHTML = `<p><b>Not quite.</b>${g && g.note ? ' ' + esc(g.note) : ''}</p>${g && g.better ? `<div class="row"><div class="jp sp" lang="ja">${esc(g.better)}</div><button class="say" data-say="${esc(g.better)}" aria-label="Listen">${icon.say}</button></div>` : ''}${model}
+          ${g ? '' : `<p class="small mute">${LS.get('ai.key', '') ? '' : 'Your answer may still be fine. Add a Claude API key in Settings to have any phrasing checked.'}</p>`}
+          <div class="row">${g ? '' : '<button class="btn" id="ovr">I was right</button>'}<button class="btn pri" id="nx">Next</button></div>`;
+        const ov = $('#ovr', box); if (ov) ov.onclick = () => { score++; opts.onAnswer && opts.onAnswer(q, true); ov.remove(); inp.classList.replace('bad', 'ok'); };
+        finish(false); nextBtn();
+      };
+      inp.focus();
+      return;
+    }
+    box.innerHTML = `<div class="card">${head}
+      ${q.audioOnly ? `<div class="row" style="margin:14px 0 4px"><button class="btn pri" id="hear">${icon.say} Play</button><button class="btn" id="slow">Slower</button></div>` : ''}
       <div class="q">${q.audioOnly ? 'What did you hear?' : ruby(q.q)}</div>
       ${q.jp && !q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>` : ''}
-      <div class="opts">${q.o.map((o, k) => `<button class="opt" data-k="${k}">${q.plainOpts ? esc(o) : `<span class="jp" style="font-size:19px;line-height:1.8">${ruby(o)}</span>`}</button>`).join('')}</div><div class="why" id="why"></div></div>`;
-    if (q.audioOnly) { const play = r => TTS.speak(plain(q.jp), $('#hear'), r); $('#hear').onclick = () => play(); $('#slow').onclick = () => play(0.65); play(); }
+      <div class="opts">${q.o.map((o, k) => `<button class="opt" data-k="${k}">${q.plainOpts ? esc(o) : `<span class="jp" style="font-size:1.1em;line-height:1.8">${ruby(o)}</span>`}</button>`).join('')}</div><div class="why" id="why"></div></div>`;
+    if (q.audioOnly) { const play = r => TTS.speak(plain(q.jp), $('#hear', box), r); $('#hear', box).onclick = () => play(); $('#slow', box).onclick = () => play(0.65); play(); }
     box.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       if (box.dataset.locked) return; box.dataset.locked = 1;
       const k = +b.dataset.k, right = k === q.a;
-      if (right) score++;
-      opts.onAnswer && opts.onAnswer(q, right);
+      finish(right);
       box.querySelectorAll('.opt').forEach((x, j) => { if (j === q.a) x.classList.add('right'); else if (j === k) x.classList.add('wrong'); });
-      $('#why', box).innerHTML = `${q.audioOnly ? `<div class="jp">${ruby(q.jp)}</div>` : ''}${q.why ? `<p>${right ? '' : '<b>Not quite.</b> '}${ruby(q.why)}</p>` : `<p>${right ? 'Correct.' : '<b>Not quite.</b>'}</p>`}<button class="btn pri" id="nx">Next</button>`;
-      $('#nx').onclick = () => { delete box.dataset.locked; i++; show(); }; $('#nx').focus();
+      $('#why', box).innerHTML = `${q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>` : ''}${q.why ? `<p>${right ? '' : '<b>Not quite.</b> '}${ruby(q.why)}</p>` : `<p>${right ? '<b>Correct.</b>' : '<b>Not quite.</b>'}</p>`}<button class="btn pri" id="nx">Next</button>`;
+      nextBtn();
     });
   };
   show();
@@ -252,7 +399,7 @@ routes.listen = () => {
     <div id="quiz"></div>`;
   const cb = $('#wkmix'); if (cb) cb.onchange = () => { LS.set('listen.wk', cb.checked); go(); };
   if (sents.length < 4) { $('#quiz').innerHTML = `<div class="card empty">Finish lesson 1 to unlock listening practice.</div>`; return; }
-  const qs = sample(sents, 10).map(ex => ({ ...meaningQ(ex, sents), audioOnly: true }));
+  const qs = sample(sents, 10).map(ex => ({ ...meaningQ(ex, sents, 'listen'), audioOnly: true }));
   runQuiz($('#quiz'), qs, s => `<p><b>${s} / ${qs.length}</b> understood by ear.</p><button class="btn pri" data-act="again">Another round</button>`, () => go());
 };
 
@@ -321,7 +468,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     if (kind === 'reading') inp.value = Kana.toKana(inp.value, true);
     const r = WK.check(it.s, kind, inp.value);
     if (r.empty || r.invalid || r.other) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Use kana for readings.'); return; }
-    state = 'shown'; inp.readOnly = true; askedQ++;
+    state = 'shown'; inp.readOnly = true; askedQ++; markStudied();
     last = { it, kind, ok: r.ok };
     if (r.ok) {
       correctQ++; inp.classList.add('ok');
@@ -375,38 +522,65 @@ routes.lessons = () => {
   show();
 };
 
+// ---------- display settings (Joel's display menu: theme, text size, contrast, motion) ----------
+const D = Object.assign({ theme: '', text: '', contrast: '', motion: '' }, LS.get('display', {}));
+function applyDisplay() {
+  const R = document.documentElement;
+  R.classList.add('theme-switching');
+  if (D.theme) R.setAttribute('data-theme', D.theme); else R.removeAttribute('data-theme');
+  if (D.text) R.setAttribute('data-text', D.text); else R.removeAttribute('data-text');
+  R.classList.toggle('hc', D.contrast === 'high');
+  R.classList.toggle('reduce-motion', D.motion === 'reduce');
+  const dark = D.theme === 'dark' || (!D.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#1d2025' : '#ffffff';
+  setTimeout(() => R.classList.remove('theme-switching'), 1);
+}
+applyDisplay();
+const DGROUPS = [['theme', 'Theme', [['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]], ['text', 'Text size', [['', 'Standard'], ['1', 'Large'], ['2', 'Larger']]], ['contrast', 'Contrast', [['', 'Standard'], ['high', 'High']]], ['motion', 'Motion', [['', 'Auto'], ['reduce', 'Reduce']]]];
+
 // ---------- settings ----------
 routes.settings = () => {
   const voices = TTS.voices;
+  const hasKey = !!LS.get('ai.key', '');
   main.innerHTML = `<h1>Settings</h1>
-    <div class="card"><h3>WaniKani</h3>
-      <p class="small mute">Create a token at <a href="https://www.wanikani.com/settings/personal_access_tokens" target="_blank" rel="noopener">WaniKani › Settings › API tokens</a>. Tick "assignments:start" and "reviews:create" so lessons and reviews can be submitted. The token is stored only in this browser and only sent to WaniKani.</p>
-      ${WK.hasToken() ? `<p>Connected${WK.user ? ' as <b>' + esc(WK.user.username) + '</b>, level ' + WK.user.level : ''}.</p><div class="row"><button class="btn" id="sync">Sync now</button><button class="btn" id="disc">Disconnect</button></div>`
-      : `<form id="tok" class="row"><input id="tokv" class="sp" style="min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px" placeholder="Paste your API token" autocomplete="off" spellcheck="false" aria-label="API token"><button class="btn pri">Connect</button></form>`}
-      <p class="small mute" id="syncmsg"></p></div>
-    <div class="card" style="margin-top:12px"><h3>Furigana</h3>
+    <div class="card"><h3>Display</h3>
+      <div class="grid">${DGROUPS.map(([k, n, opts]) => `<div class="field" style="margin:6px 0"><span style="font-weight:600;font-size:14px">${n}</span><div class="seg" role="group" aria-label="${n}">${opts.map(([v, t]) => `<button data-d="${k}" data-v="${v}" aria-pressed="${D[k] === v}">${t}</button>`).join('')}</div></div>`).join('')}</div>
+      <p class="small faint" style="margin:4px 0 0">Auto follows your device settings.</p></div>
+    <div class="card set"><h3>WaniKani</h3>
+      ${WK.hasToken() ? `<p>Connected${WK.user ? ' as <b>' + esc(WK.user.username) + '</b>, level ' + esc(WK.user.level) : ''}.</p><div class="row"><button class="btn" id="sync">Sync now</button><button class="btn" id="disc">Disconnect</button></div>`
+      : `<p class="small mute">Create a personal access token at <a href="https://www.wanikani.com/settings/personal_access_tokens" target="_blank" rel="noopener">WaniKani › Settings › API tokens</a>. Tick <b>assignments:start</b> and <b>reviews:create</b> so lessons and reviews are sent back to WaniKani.</p>
+        <form id="tok" class="row"><input id="tokv" class="tok sp" placeholder="Paste your WaniKani API token" autocomplete="off" spellcheck="false" aria-label="WaniKani API token"><button class="btn pri">Connect</button></form>`}
+      <p class="small faint" id="syncmsg" style="margin:8px 0 0">The token stays on this device and is only sent to WaniKani.</p></div>
+    <div class="card set"><h3>Writing answers (optional AI check)</h3>
+      <p class="small mute">Written answers are first checked against built-in answers. With a Claude API key, anything else is checked by Claude, which accepts any correct phrasing and suggests a more natural one when needed. Each check costs well under a cent. Get a key from the <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>.</p>
+      ${hasKey ? `<div class="row"><span class="sp">Key saved on this device.</span><button class="btn" id="aidel">Remove key</button></div>` : `<form id="aik" class="row"><input id="aikv" class="tok sp" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Claude API key"><button class="btn pri">Save</button></form>`}
+      <p class="small faint" style="margin:8px 0 0">The key stays on this device and is only sent to api.anthropic.com.</p></div>
+    <div class="card set"><h3>Furigana</h3>
       <div class="field"><label for="furi">Show furigana</label><select id="furi"><option value="unknown">Only on kanji I haven't learned on WaniKani</option><option value="all">Always</option><option value="none">Never (tap a sentence to show)</option></select></div>
       <div class="field"><label for="ks">Count a kanji as learned from</label><select id="ks"><option value="1">Apprentice 1</option><option value="5">Guru</option><option value="7">Master</option><option value="8">Enlightened</option></select></div>
-      <label class="row"><input type="checkbox" id="he" style="width:22px;height:22px"> Blur English until tapped</label></div>
-    <div class="card" style="margin-top:12px"><h3>Listening</h3>
-      <div class="field"><label for="vc">Japanese voice</label><select id="vc"><option value="">Device default</option>${voices.map(v => `<option>${esc(v.name)}</option>`).join('')}</select>${voices.length ? '' : '<span class="small mute">No Japanese voices found on this device. Install one in your system speech settings.</span>'}</div>
+      <label class="check"><input type="checkbox" id="he"> Blur English until tapped</label></div>
+    <div class="card set"><h3>Listening</h3>
+      <div class="field"><label for="vc">Japanese voice</label><select id="vc"><option value="">Device default</option>${voices.map(v => `<option>${esc(v.name)}</option>`).join('')}</select>${voices.length ? '' : '<span class="small mute">No Japanese voice found on this device. Add one in your system speech settings.</span>'}</div>
       <div class="field"><label for="rt">Speed: <span id="rtv"></span></label><input type="range" id="rt" min="0.6" max="1.3" step="0.05"></div>
       <button class="btn" id="test">${icon.say} Test: 今日はいい天気ですね。</button></div>
-    <div class="card" style="margin-top:12px"><h3>Lessons and reviews</h3>
+    <div class="card set"><h3>Lessons and reviews</h3>
       <div class="field"><label for="bt">Lesson batch size</label><select id="bt">${[3, 5, 7, 10, 15].map(n => `<option>${n}</option>`).join('')}</select></div>
       <div class="field"><label for="or">Review order</label><select id="or"><option value="random">Random</option><option value="level">Lower levels first</option></select></div>
-      <label class="row"><input type="checkbox" id="ap" style="width:22px;height:22px"> Play vocabulary audio after the reading</label></div>
-    <div class="card" style="margin-top:12px"><h3>Grammar progress</h3><p class="small mute">${done.size} lessons marked done.</p><button class="btn" id="reset">Reset grammar progress</button></div>
-    <div class="card" style="margin-top:12px"><h3>Credits</h3><p class="small">Grammar order and scope follow <a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a> (CC BY-NC-SA 3.0). Lesson text, examples and exercises in this app are adapted for personal, non-commercial study. Video links go to <a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>. WaniKani data comes from your own account through the WaniKani API. This app is not affiliated with any of them.</p></div>`;
+      <label class="check"><input type="checkbox" id="ap"> Play vocabulary audio after the reading</label></div>
+    <details class="card set"><summary>Grammar progress</summary><p class="small mute" style="margin-top:10px">${done.size} lessons marked done.</p><button class="btn" id="reset">Reset grammar progress</button></details>
+    <details class="card set"><summary>Credits</summary><p class="small" style="margin-top:10px">Grammar order and scope follow <a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a> (CC BY-NC-SA 3.0). The "core idea" notes draw on concepts taught by <a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>. All lesson text, sentences and exercises are written for this app for personal, non-commercial study. WaniKani data comes from your own account through the WaniKani API. Not affiliated with any of them.</p></details>`;
+  main.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { D[b.dataset.d] = b.dataset.v; LS.set('display', D); applyDisplay(); main.querySelectorAll(`[data-d=${b.dataset.d}]`).forEach(x => x.setAttribute('aria-pressed', x === b)); });
   const bind = (id, key, conv = v => v, prop = 'value') => { const el = $('#' + id); el[prop] = S[key]; el.onchange = () => { S[key] = conv(el[prop]); saveS(); if (key === 'knownStage') refreshKnown(); }; };
   bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked');
   const rt = $('#rt'); rt.value = S.rate; $('#rtv').textContent = S.rate + '×'; rt.oninput = () => { S.rate = +rt.value; $('#rtv').textContent = S.rate + '×'; saveS(); };
   $('#test').onclick = e => TTS.speak('今日はいい天気ですね。', e.currentTarget);
   $('#reset').onclick = e => { if (e.currentTarget.dataset.sure) { done = new Set(); saveDone(); LS.del('g.stats'); go(); } else { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = 'Tap again to confirm'; } };
   const tok = $('#tok');
-  if (tok) tok.onsubmit = async e => { e.preventDefault(); const v = $('#tokv').value.trim(); if (!v) return; WK.setToken(v); try { await WK.sync(m => $('#syncmsg').textContent = m); refreshKnown(); toast('WaniKani connected.'); location.hash = 'home'; } catch (err) { $('#syncmsg').textContent = err.message; } };
+  if (tok) tok.onsubmit = async e => { e.preventDefault(); const v = $('#tokv').value.trim(); if (!v) { $('#tokv').classList.add('shake'); return; } WK.setToken(v); try { await WK.sync(m => $('#syncmsg').textContent = m); refreshKnown(); toast('WaniKani connected.'); location.hash = 'home'; } catch (err) { $('#syncmsg').textContent = err.message; } };
   const sy = $('#sync'); if (sy) sy.onclick = async () => { try { await WK.sync(m => $('#syncmsg').textContent = m); refreshKnown(); $('#syncmsg').textContent = 'Up to date.'; } catch (err) { $('#syncmsg').textContent = err.message; } };
   const dc = $('#disc'); if (dc) dc.onclick = async () => { await WK.disconnect(); refreshKnown(); go(); };
+  const ak = $('#aik'); if (ak) ak.onsubmit = e => { e.preventDefault(); const v = $('#aikv').value.trim(); if (!v) return; LS.set('ai.key', v); toast('Key saved on this device.'); go(); };
+  const ad = $('#aidel'); if (ad) ad.onclick = () => { LS.del('ai.key'); go(); };
 };
 
 // ---------- boot ----------
