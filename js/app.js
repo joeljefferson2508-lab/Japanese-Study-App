@@ -88,7 +88,7 @@ const TTS = {
   speakOnline(text, btn, rate) {
     return new Promise((res, rej) => {
       if (TTS.audio) TTS.audio.pause();
-      const a = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ja&q=' + encodeURIComponent(text.slice(0, 190)));
+      const a = new Audio(); a.setAttribute('playsinline', ''); a.crossOrigin = null; a.src = ('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ja&q=' + encodeURIComponent(text.slice(0, 190)));
       TTS.audio = a; a.preservesPitch = true; a.playbackRate = Math.min(1.3, Math.max(0.6, rate || +S.rate));
       if (btn) btn.classList.add('on');
       const done = () => { btn && btn.classList.remove('on'); if (TTS.audio === a) TTS.audio = null; res(); };
@@ -98,7 +98,10 @@ const TTS = {
     });
   },
   speak(text, btn, rate) {
-    if (TTS.online()) return TTS.speakOnline(text, btn, rate).catch(() => TTS.speakDevice(text, btn, rate));
+    if (TTS.online()) return TTS.speakOnline(text, btn, rate).catch(err => {
+      if (!TTS.onlineWarned) { TTS.onlineWarned = true; toast(err && err.name === 'NotAllowedError' ? 'Tap the speaker or Play to hear it.' : 'The online voice didn\'t load, so the phone\'s own voice is used (it\'s muted when the ringer is off).'); }
+      return TTS.speakDevice(text, btn, rate);
+    });
     return TTS.speakDevice(text, btn, rate);
   },
   speakDevice(text, btn, rate) {

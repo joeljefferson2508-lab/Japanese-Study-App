@@ -124,6 +124,8 @@
     "Get 10 new sentences for this lesson, written by Claude from the kanji and vocabulary you've started on WaniKani. Takes about half a minute and costs a few cents.": 'WaniKaniで始めた漢字と単語を使って、Claudeがこのレッスン用の例文を10個作ります。30秒ほどかかり、数セントの費用がかかります。',
     'Write sentences for me': '例文を作る', 'Write a new set': '新しく作り直す', 'Writing sentences…': '例文を作成中…',
     'Add a Claude API key in': '', 'to get sentences written from your own WaniKani words.': 'でClaude APIキーを追加すると、自分のWaniKaniの単語で例文を作れます。',
+    'Tap the speaker or Play to hear it.': 'スピーカーか再生をタップすると聞けます。',
+    "The online voice didn't load, so the phone's own voice is used (it's muted when the ringer is off).": 'オンライン音声を読み込めなかったため、端末の音声を使います(マナーモードでは消音になります)。',
     'Sections': 'セクション', 'Loading…': '読み込み中…'
   };
   var RX = [
