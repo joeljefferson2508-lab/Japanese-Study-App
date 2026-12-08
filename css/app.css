@@ -164,6 +164,7 @@ ruby rt{font-size:.5em;color:var(--faint)}
 .ask{padding:9px;text-align:center;font-weight:700;border-radius:var(--radius);margin-bottom:8px;font-size:15px}
 .ask.meaning{background:var(--sunk);color:var(--ink)}.ask.reading{background:var(--ink);color:var(--paper)}
 .ans{width:100%;font-size:22px;padding:12px 14px;text-align:center;border-radius:var(--radius);border:1.5px solid var(--line-strong);background:var(--card);transition:border-color var(--fast),background var(--fast)}
+.jpin{font-family:var(--jp)}
 .ansrow{display:flex;gap:8px;align-items:stretch}.ansrow .ans{flex:1}
 .ansrow .go svg{width:22px;height:22px}
 .ansrow .go{flex:none;min-width:64px;min-height:56px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center}

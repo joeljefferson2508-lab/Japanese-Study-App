@@ -32,11 +32,8 @@
       const c = s[i];
       // double consonant -> っ
       if (i + 1 < s.length && c === s[i + 1] && /[bcdfghjkmpqrstvwxyz]/.test(c)) { out += 'っ'; i++; continue; }
-      // "nn" + vowel/y = ん + n-row (konnichiha). While typing, keep a trailing "nn" until the next key.
-      if (c === 'n' && s[i + 1] === 'n') {
-        if (i + 2 < s.length && (vowels.includes(s[i + 2]) || s[i + 2] === 'y')) { out += 'ん'; i++; continue; }
-        if (i + 2 === s.length && !final) { out += 'nn'; i += 2; continue; }
-      }
+      // "nn" = ん straight away, like WaniKani (so こんにちは is typed "konnnichiha")
+      if (c === 'n' && s[i + 1] === 'n') { out += 'ん'; i += 2; continue; }
       // n before a consonant (not y / n / vowel) -> ん
       if (c === 'n' && i + 1 < s.length && !vowels.includes(s[i + 1]) && s[i + 1] !== 'y' && s[i + 1] !== 'n' && s[i + 1] !== "'") { out += 'ん'; i++; continue; }
       let hit = null;
