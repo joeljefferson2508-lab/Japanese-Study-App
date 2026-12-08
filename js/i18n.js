@@ -150,6 +150,7 @@
     [/^(Radical|Kanji|Vocabulary) (meaning|reading)$/, function (m, t, k) { return tr(t) + 'の' + (k === 'meaning' ? '意味' : '読み'); }],
     [/^Wrapped up\. The other item is still waiting for next time\.$/, 'まとめ完了。残りの1個は次回に回ります。'],
     [/^Wrapping up · (\d+) left$/, 'まとめ中 · 残り$1'],
+    [/^Wrapping up: (\d+) items? left$/, 'まとめ中：残り$1個'],
     [/^Wrapped up\. The other (\d+) are still waiting for next time\.$/, 'まとめ完了。残りの$1個は次回に回ります。'],
     [/^(\d+) items?, (\d+)% of answers correct\.$/, '$1個、正答率$2%'],
     [/^(\d+) lessons marked done\.$/, '$1レッスン完了済み。'],

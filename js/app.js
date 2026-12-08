@@ -442,6 +442,8 @@ function srsSession({ title, items, onItemDone, endText }) {
   const total = qItems.length;
   let finished = 0, correctQ = 0, askedQ = 0, active = [], waiting = S.order === 'level' ? qItems.slice().sort((x, y) => x.s.data.level - y.s.data.level) : shuffle(qItems);
   let cur = null, state = 'ask', last = null, wrapUp = false;
+  const wrapNote = () => wrapUp ? `<p class="notice small" style="margin:10px 0 0"><b>Wrapping up: ${active.length} ${active.length === 1 ? 'item' : 'items'} left</b></p>` : '';
+  const refreshWrap = () => { const n = $('#wrapnote'); if (n) n.innerHTML = wrapNote(); };
   const fill = () => { while (active.length < 10 && waiting.length && !wrapUp) active.push(waiting.shift()); };
   const pick = () => {
     fill();
@@ -460,8 +462,9 @@ function srsSession({ title, items, onItemDone, endText }) {
     const { it, kind } = cur, s = it.s;
     state = 'ask';
     main.innerHTML = `<div class="sess">
-      <div class="row small"><a href="#home">Quit</a><span class="sp"></span><span>${finished} / ${total} done · ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}%</span><span class="sp"></span><button class="btn" id="wrap" style="min-height:34px" ${wrapUp ? 'aria-pressed="true"' : ''}>${wrapUp ? 'Wrapping up · ' + active.length + ' left' : 'Wrap up'}</button></div>
+      <div class="row small"><a href="#home">Quit</a><span class="sp"></span><span>${finished} / ${total} done · ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}%</span><span class="sp"></span><button class="btn" id="wrap" style="min-height:34px" ${wrapUp ? 'aria-pressed="true"' : ''}>${wrapUp ? 'Wrapping up' : 'Wrap up'}</button></div>
       <div class="prog" style="margin-top:8px"><i style="width:${finished / total * 100}%"></i></div>
+      <div id="wrapnote">${wrapNote()}</div>
       <div class="item ${s.object}">${charsHtml(s)}</div>
       <div class="ask ${kind}">${typeName(s.object)} ${kind === 'meaning' ? 'meaning' : 'reading'}</div>
       <form id="f" class="ansrow" autocomplete="off"><input class="ans${kind === 'reading' ? ' jpin' : ''}" id="ans" inputmode="text" enterkeyhint="go" placeholder="${kind === 'reading' ? '答え' : 'Your answer'}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Answer"><button class="btn pri go" id="go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
@@ -469,10 +472,11 @@ function srsSession({ title, items, onItemDone, endText }) {
     const inp = $('#ans');
     if (kind === 'reading') inp.oninput = () => { const v = Kana.toKana(inp.value, false); if (v !== inp.value) inp.value = v; };
     // Wrap up: stop pulling in new items and drop the ones not answered yet; finish only the started ones.
+    // The item on screen and any item with one half already answered stay; everything else waits for next time.
     $('#wrap').onclick = () => {
       if (wrapUp) return;
-      wrapUp = true; waiting = []; active = active.filter(x => x.seen);
-      if (state === 'ask' && !cur.it.seen) render(); else $('#wrap').textContent = 'Wrapping up · ' + active.length + ' left';
+      wrapUp = true; waiting = []; active = active.filter(x => x.seen || x === cur.it);
+      $('#wrap').textContent = 'Wrapping up'; $('#wrap').setAttribute('aria-pressed', 'true'); refreshWrap();
     };
     $('#f').onsubmit = e => { e.preventDefault(); state === 'ask' ? submit() : render(); };
     inp.focus();
@@ -484,7 +488,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     if (r.empty || r.invalid || r.other || r.retry) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.retry) toast(r.retry); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Use kana for readings.'); return; }
     state = 'shown'; inp.readOnly = true; askedQ++; markStudied(); it.seen = true; $('#go').setAttribute('aria-label', 'Next');
     last = { it, kind, ok: r.ok };
-    const complete = () => { if (!it.needM && !it.needR && active.includes(it)) { active = active.filter(x => x !== it); finished++; Promise.resolve(onItemDone(it)).catch(e => toast(e.message)); } };
+    const complete = () => { if (!it.needM && !it.needR && active.includes(it)) { active = active.filter(x => x !== it); finished++; refreshWrap(); Promise.resolve(onItemDone(it)).catch(e => toast(e.message)); } };
     const markRight = () => {
       correctQ++;
       if (kind === 'meaning') it.needM = false; else { it.needR = false; if (S.autoplay && it.s.object === 'vocabulary') playAudio(it.s); }
@@ -612,6 +616,12 @@ routes.settings = () => {
   go();
   doSync(false);
   setInterval(() => { if (location.hash === '' || location.hash === '#home') doSync(false); }, 10 * 60000);
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    const hadSW = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+    // a new version took over: reload once so the newest app is what's on screen (not mid-session)
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !document.querySelector('.sess #ans') && !sessionStorage.getItem('swReloaded')) { sessionStorage.setItem('swReloaded', 1); location.reload(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); });
+  }
 })();
 }
