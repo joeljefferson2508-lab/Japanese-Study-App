@@ -123,7 +123,16 @@ const TTS = {
   // Record a lesson's sentences ahead of time so they play instantly (and offline)
   prefetch(list) { if (!TTS.cloudKey()) return; (async () => { for (const t of list) { try { const u = await TTS.cloudUrl(t); URL.revokeObjectURL(u); } catch { return; } } })(); },
   speakOnline(text, btn, rate) { return TTS.playUrl('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ja&q=' + encodeURIComponent(text.slice(0, 190)), btn, rate); },
+  // Recorded audio (audio/*.mp3, made with tools/record_audio.py): the natural voice for every lesson sentence
+  rec: null,
+  loadRec() { if (!TTS.rec) TTS.rec = fetch('audio/index.json').then(r => r.ok ? r.json() : { files: {} }).catch(() => ({ files: {} })); return TTS.rec; },
+  fnv(t) { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(t)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); },
+  async speakRec(text, btn, rate) { const idx = await TTS.loadRec(); const h = TTS.fnv(text); if (!idx.files || !idx.files[h]) return false; await TTS.playUrl('audio/' + h + '.mp3', btn, rate); return true; },
   speak(text, btn, rate) {
+    if (S.speech === 'device') return TTS.speakOther(text, btn, rate);
+    return TTS.speakRec(text, btn, rate).then(ok => ok || TTS.speakOther(text, btn, rate), () => TTS.speakOther(text, btn, rate));
+  },
+  speakOther(text, btn, rate) {
     const warn = err => { if (!TTS.onlineWarned) { TTS.onlineWarned = true; toast(err && err.name === 'NotAllowedError' ? 'Tap the speaker or Play to hear it.' : err && err.message && err.message !== 'audio' ? 'Natural voice: ' + err.message : 'The online voice didn\'t load, so the phone\'s own voice is used (it\'s muted when the ringer is off).'); } };
     if (TTS.cloudKey() && S.speech !== 'device') return TTS.speakCloud(text, btn, rate).catch(err => { warn(err); return TTS.online() ? TTS.speakOnline(text, btn, rate).catch(() => TTS.speakDevice(text, btn, rate)) : TTS.speakDevice(text, btn, rate); });
     if (TTS.online()) return TTS.speakOnline(text, btn, rate).catch(err => { warn(err); return TTS.speakDevice(text, btn, rate); });
@@ -152,7 +161,7 @@ const TTS = {
     });
   }
 };
-TTS.load();
+TTS.load(); TTS.loadRec();
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, () => { TTS.unlock(); TTS.unlockAudio(); }, { capture: true }));
 document.addEventListener('click', e => {
