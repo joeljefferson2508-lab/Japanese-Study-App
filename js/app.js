@@ -33,11 +33,19 @@ function subjectByChars(ch) {
 }
 const isKanji = c => /[一-龯]/.test(c);
 // a word is new if it isn't a WaniKani vocab you've started and it has a kanji you haven't started
-const isNewWord = b => wkOn() && !studyVocab.has(b) && [...b].some(c => isKanji(c) && !studyKanji.has(c));
-const unknownIn = jp => { if (!wkOn()) return []; const out = new Set(); jp.replace(/\{([^|}]+)\|[^}]+\}/g, (_, b) => { if (isNewWord(b)) out.add(b); return ''; }); return [...out]; };
+// Words this app has taught you (new-word box of a finished lesson, or answered right in a quick drill) count as known too.
+let taught = new Set(LS.get('taught', []));
+const teach = words => { words.forEach(w => taught.add(w)); LS.set('taught', [...taught]); };
+const taughtKanji = () => new Set([...taught].join(''));
+const isNewWord = b => wkOn() && !studyVocab.has(b) && !taught.has(b) && [...b].some(c => isKanji(c) && !studyKanji.has(c));
+const unknownIn = jp => { if (!wkOn()) return []; const out = new Set();
+  // sentences without ruby (from WaniKani): every kanji must be one you've started
+  if (!jp.includes('{')) { const tk = taughtKanji(); for (const c of jp) if (isKanji(c) && !studyKanji.has(c) && !tk.has(c)) out.add(c); return [...out]; }
+  jp.replace(/\{([^|}]+)\|[^}]+\}/g, (_, b) => { if (isNewWord(b)) out.add(b); return ''; }); return [...out]; };
 // Sentences built from kanji you know come first; with WaniKani connected, practice prefers ones with at most one new kanji.
 const byKnown = list => wkOn() ? list.map((x, i) => [x, unknownIn(x[0]).length, i]).sort((p, q) => p[1] - q[1] || p[2] - q[2]).map(x => x[0]) : list;
-const preferKnown = (list, min = 4) => { if (!wkOn()) return list; const ok = list.filter(x => unknownIn(x[0]).length <= 1); return ok.length >= min ? ok : byKnown(list).slice(0, Math.max(min, Math.ceil(list.length / 2))); };
+// With WaniKani connected, practice uses only sentences whose words you've all started; if there are too few, the ones with the fewest new words.
+const preferKnown = (list, min = 4) => { if (!wkOn()) return list; const ok = list.filter(x => !unknownIn(x[0]).length); return ok.length >= min ? ok : byKnown(list).slice(0, min); };
 function wordMeaning(b) {
   const v = subjectByChars(b);
   if (v && v.object !== 'kanji') return { m: v.data.meanings[0].meaning, id: v.id };
@@ -102,7 +110,7 @@ const TTS = {
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'ja-JP'; u.rate = rate || +S.rate;
         const v = TTS.voices.find(v => v.name === S.voice) || TTS.voices.find(v => /ja[-_]JP/i.test(v.lang)) || TTS.voices[0]; if (v) u.voice = v;
-        let started = false;
+        let started = false, t = 0;
         if (btn) btn.classList.add('on');
         const end = () => { clearTimeout(t); btn && btn.classList.remove('on'); res(); };
         u.onstart = () => { started = true; };
@@ -110,7 +118,7 @@ const TTS = {
         try { speechSynthesis.resume(); } catch {}
         speechSynthesis.speak(u);
         // nothing started: tell the learner once why (no Japanese voice, or the phone is on silent)
-        const t = setTimeout(() => { if (!started) { end(); if (!TTS.warned) { TTS.warned = true; toast(TTS.voices.length ? 'No sound? Try Settings › Listening › Voice source › Online voice, which plays even with the ringer off.' : 'No Japanese voice found. Add one in your device\'s speech settings (on iPhone: Settings › Accessibility › Spoken Content › Voices › Japanese).'); } } }, 2500);
+        t = setTimeout(() => { if (!started) { end(); if (!TTS.warned) { TTS.warned = true; toast(TTS.voices.length ? 'No sound? Try Settings › Listening › Voice source › Online voice, which plays even with the ringer off.' : 'No Japanese voice found. Add one in your device\'s speech settings (on iPhone: Settings › Accessibility › Spoken Content › Voices › Japanese).'); } } }, 2500);
       };
       busy ? setTimeout(go, 120) : go();
     });
@@ -294,7 +302,7 @@ routes.lesson = id => {
     <div class="row" style="margin-top:12px">${l.tk ? `<a class="btn" href="${tk}" target="_blank" rel="noopener">Tae Kim's chapter</a>` : ''}${l.dolly ? `<a class="btn" href="${yt}" target="_blank" rel="noopener">Related Cure Dolly videos</a>` : ''}</div>
     <h2>Key points</h2><ul class="pts">${l.points.map(p => `<li>${ruby(p)}</li>`).join('')}</ul>
     ${l.table ? `<div class="scroll"><table class="t">${l.table.map((r, ri) => `<tr>${r.map(c => ri ? `<td class="jp" style="font-size:17px;line-height:1.9">${ruby(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div>` : ''}
-    ${nw.length ? `<h2>New words</h2><div class="card newwords"><p class="small mute" style="margin:0 0 10px">These use kanji you haven't started on WaniKani yet. Have a quick look before the examples. In sentences they're underlined; tap one to see its meaning.</p>
+    ${nw.length ? `<h2>New words</h2><div class="card newwords"><p class="small mute" style="margin:0 0 10px">These use kanji you haven't started on WaniKani yet. Have a quick look before the examples. In sentences they're underlined; tap one to see its meaning. Once you finish this lesson (or get one right in the drill), it counts as known everywhere in the app.</p>
       <div class="nw">${nw.map(w => `<${w.id ? `a href="#item-${w.id}"` : 'div'} class="nwi"><span class="jp" lang="ja">${esc(w.b)}</span><span class="r" lang="ja">${esc(w.r)}</span><span class="m">${esc(w.m || '')}</span></${w.id ? 'a' : 'div'}>`).join('')}</div>
       ${nw.filter(w => w.m).length >= 2 ? '<div class="row" style="margin-top:12px"><button class="btn" id="nwdrill">Quick drill</button></div><div id="nwq" style="margin-top:10px"></div>' : ''}</div>` : ''}
     <h2>Examples</h2><p class="small mute">Tap a sentence to show its furigana, tap the English to reveal it, and press the speaker to hear it.${wkOn() ? ' Sentences that use only kanji you know on WaniKani come first.' : ''}</p>
@@ -307,8 +315,8 @@ routes.lesson = id => {
   if ($('#gen')) genBox(l, i);
   const dr = $('#nwdrill'); if (dr) dr.onclick = () => {
     const ws = nw.filter(w => w.m), extra = sample([...WK.subjects.values()].filter(x => x.object === 'vocabulary'), 12).map(x => x.data.meanings[0].meaning);
-    const qs = sample(ws, 8).map(w => { const o = shuffle([w.m, ...sample([...new Set(ws.map(x => x.m).concat(extra))].filter(m => m !== w.m), 3)]); return { q: 'What does this mean?', jp: `{${w.b}|${w.r}}`, o, a: o.indexOf(w.m), plainOpts: true }; });
-    dr.remove(); runQuiz($('#nwq'), qs, sc => `<p><b>${sc} / ${qs.length}</b> new words.</p>`, () => {});
+    const qs = sample(ws, 8).map(w => { const o = shuffle([w.m, ...sample([...new Set(ws.map(x => x.m).concat(extra))].filter(m => m !== w.m), 3)]); return { q: 'What does this mean?', jp: `{${w.b}|${w.r}}`, o, a: o.indexOf(w.m), plainOpts: true, word: w.b }; });
+    dr.remove(); runQuiz($('#nwq'), qs, sc => `<p><b>${sc} / ${qs.length}</b> new words.</p>`, () => {}, { onAnswer: (q, right) => { if (right) teach([q.word]); } });
   };
   $('#playall').onclick = async e => { for (const [jp] of l.read.lines) { if (!document.body.contains(e.target)) break; await TTS.speak(plain(jp), e.currentTarget); } };
   // lesson quiz: hand-written questions + meaning questions from this lesson's examples
@@ -317,7 +325,7 @@ routes.lesson = id => {
     const pass = score / qs.length >= 0.75;
     return `<p><b>${score} / ${qs.length}</b> ${pass ? 'Passed. This lesson is now part of your practice pool.' : 'Aim for 75% to finish the lesson.'}</p>
       <div class="row">${pass || done.has(l.id) ? '' : '<button class="btn" data-act="retry">Try again</button>'}<button class="btn ${pass ? 'shu' : ''}" data-act="done">${done.has(l.id) ? 'Done ✓' : pass ? 'Mark lesson done' : 'Mark done anyway'}</button>${L[i + 1] ? `<a class="btn pri" href="#lesson-${L[i + 1].id}">Next lesson</a>` : ''}</div>`;
-  }, act => { if (act === 'done') { done.add(l.id); saveDone(); toast('Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); });
+  }, act => { if (act === 'done') { done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); toast('Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); });
 };
 
 // Fresh example sentences written by Claude from the learner's WaniKani words (needs a Claude API key).
@@ -334,10 +342,10 @@ function genBox(l, i) {
     btn.disabled = true; btn.textContent = 'Writing sentences…'; $('#genmsg', box).textContent = '';
     try {
       const vocab = [...WK.assignments.values()].filter(a => a.data.srs_stage >= 1).sort((x, y) => y.data.srs_stage - x.data.srs_stage).map(a => WK.subjects.get(a.data.subject_id))
-        .filter(x => x && x.object.includes('vocabulary') && !x.data.hidden_at).slice(0, 900).map(x => x.data.characters + ': ' + ((x.data.readings || []).find(r => r.primary) || { reading: '' }).reading).join(', ');
+        .filter(x => x && x.object.includes('vocabulary') && !x.data.hidden_at).slice(0, 900).map(x => x.data.characters + ': ' + ((x.data.readings || []).find(r => r.primary) || { reading: '' }).reading).concat([...taught]).join(', ');
       const allowed = new Set(L.slice(0, i + 1).map(x => x.id));
       const mod = await import('./ai.js');
-      const out = await mod.generateSentences({ key, lesson: plain(l.title) + ' (' + l.short + ')', points: l.points.map(plain), examples: l.ex.slice(0, 6).map(([jp]) => plain(jp)), grammarSoFar: L.slice(0, i + 1).map(x => plain(x.title) + ' (' + plain(x.short) + ')').join('; '), notYet: [...new Set(Grammar.RULES.filter(r => lessonIdx(r[0]) > i).map(r => r[1]))].join('; '), kanji: [...studyKanji].join(''), vocab });
+      const out = await mod.generateSentences({ key, lesson: plain(l.title) + ' (' + l.short + ')', points: l.points.map(plain), examples: l.ex.slice(0, 6).map(([jp]) => plain(jp)), grammarSoFar: L.slice(0, i + 1).map(x => plain(x.title) + ' (' + plain(x.short) + ')').join('; '), notYet: [...new Set(Grammar.RULES.filter(r => lessonIdx(r[0]) > i).map(r => r[1]))].join('; '), kanji: [...new Set([...studyKanji, ...taughtKanji()])].join(''), vocab });
       // keep sentences that use at most one word outside what you've started, with every kanji marked
       const ok = out.map(x => [String(x.jp || ''), String(x.en || '')]).filter(([jp, en]) => jp && en && !/[一-龯]/.test(jp.replace(/\{[^}]*\}/g, '')) && unknownIn(jp).length <= 1 && Grammar.fits(jp, allowed));
       if (!ok.length) throw new Error('None of the sentences fit your WaniKani words and the grammar you know. Try again.');
@@ -465,7 +473,7 @@ routes.practice = () => {
   if (!pool.length) { main.innerHTML = `<h1>Mixed practice</h1><div class="card empty"><p>Finish your first grammar lesson to unlock practice.</p><a class="btn pri" href="#lesson-${L[0].id}">Start lesson 1</a></div>`; return; }
   const stats = LS.get('g.stats', {});
   // weight questions you've missed more often
-  const allQ = pool.flatMap(l => l.quiz.map((q, k) => ({ ...q, key: l.id + ':' + k })).concat(l.ex.map((ex, k) => [ex, k]).filter(([ex]) => !wkOn() || unknownIn(ex[0]).length <= 1).map(([ex, k]) => ({ ...meaningQ(ex, pool.flatMap(p => p.ex)), key: l.id + ':e' + k }))));
+  const allQ = pool.flatMap(l => l.quiz.map((q, k) => ({ ...q, key: l.id + ':' + k })).concat(l.ex.map((ex, k) => [ex, k]).filter(([ex]) => !wkOn() || !unknownIn(ex[0]).length).map(([ex, k]) => ({ ...meaningQ(ex, pool.flatMap(p => p.ex)), key: l.id + ':e' + k }))));
   const weighted = allQ.map(q => ({ q, w: Math.random() * (1 + ((stats[q.key] || {}).miss || 0) * 1.5) / (1 + ((stats[q.key] || {}).hit || 0) * 0.3) })).sort((a, b) => b.w - a.w).slice(0, 15).map(x => x.q);
   main.innerHTML = `<h1>Mixed practice</h1><p class="mute">15 questions drawn from all ${pool.length} lessons you've finished. Ones you miss come back more often.</p><div id="quiz"></div>`;
   runQuiz($('#quiz'), weighted, s => `<p><b>${s} / ${weighted.length}</b></p><div class="row"><button class="btn pri" data-act="again">Another round</button><a class="btn" href="#grammar">Back to lessons</a></div>`, () => go(),
@@ -476,7 +484,7 @@ routes.practice = () => {
 function wkSentences() {
   if (!WK.ready) return [];
   // only sentences whose grammar you've finished in the grammar course; more unlock as you go
-  return WK.contextSentences(+S.knownStage).filter(x => Grammar.fits(x.jp, done));
+  return WK.contextSentences(+S.knownStage).filter(x => Grammar.fits(x.jp, done) && !unknownIn(x.jp).length);
 }
 routes.reading = () => {
   const pool = unlocked();
@@ -511,7 +519,8 @@ routes.listen = () => {
     ${WK.ready ? `<label class="row small" style="margin-bottom:10px"><input type="checkbox" id="wkmix" ${useWk ? 'checked' : ''} style="width:22px;height:22px"> Mix in sentences from my WaniKani vocabulary</label>` : ''}
     <div id="quiz"></div>`;
   const cb = $('#wkmix'); if (cb) cb.onchange = () => { LS.set('listen.wk', cb.checked); go(); };
-  sents = preferKnown(sents, 10);
+  if (wkOn()) sents = sents.filter(x => !unknownIn(x[0]).length);
+  if (sents.length < 4 && wkOn()) { $('#quiz').innerHTML = `<div class="card empty">Not enough sentences use only words you know yet. Finish more lessons here or learn more on WaniKani, and listening practice fills up.</div>`; return; }
   if (sents.length < 4) { $('#quiz').innerHTML = `<div class="card empty">Finish lesson 1 to unlock listening practice.</div>`; return; }
   const qs = sample(sents, 10).map(ex => ({ ...meaningQ(ex, sents, 'listen'), audioOnly: true }));
   runQuiz($('#quiz'), qs, s => `<p><b>${s} / ${qs.length}</b> understood by ear.</p><button class="btn pri" data-act="again">Another round</button>`, () => go());

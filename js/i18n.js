@@ -113,7 +113,7 @@
     'Speech is not available in this browser.': 'このブラウザでは音声読み上げが使えません。',
     "No Japanese voice found. Add one in your device's speech settings.": '日本語の音声が見つかりません。端末の読み上げ設定で追加してください。',
     'New words': '新しい言葉', 'Quick drill': 'クイック練習',
-    "These use kanji you haven't started on WaniKani yet. Have a quick look before the examples. In sentences they're underlined; tap one to see its meaning.": 'WaniKaniでまだ始めていない漢字を使った言葉です。例文の前にさっと確認しましょう。文中では下線が引かれていて、タップすると意味が出ます。',
+    "These use kanji you haven't started on WaniKani yet. Have a quick look before the examples. In sentences they're underlined; tap one to see its meaning. Once you finish this lesson (or get one right in the drill), it counts as known everywhere in the app.": 'WaniKaniでまだ始めていない漢字を使った言葉です。例文の前にさっと確認しましょう。文中では下線が引かれていて、タップすると意味が出ます。このレッスンを終えるか、練習で正解すると、アプリ全体で「習得済み」として扱われます。',
     "Tap a sentence to show its furigana, tap the English to reveal it, and press the speaker to hear it. Sentences that use only kanji you know on WaniKani come first.": '文をタップするとふりがな、英語をタップすると訳が出ます。スピーカーで音声を再生できます。WaniKaniで知っている漢字だけの文が先に並びます。',
     'Voice source': '音声の種類', 'Auto (online voice on iPhone and iPad)': '自動(iPhone・iPadではオンライン音声)',
     'Online voice (plays with the ringer off)': 'オンライン音声(マナーモードでも再生)', 'Device voice (works offline)': '端末の音声(オフラインで使用可)',
