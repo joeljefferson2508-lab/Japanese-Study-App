@@ -522,37 +522,34 @@ routes.lessons = () => {
   show();
 };
 
-// ---------- display settings (Joel's display menu: theme, text size, contrast, motion) ----------
-const D = Object.assign({ theme: '', text: '', contrast: '', motion: '' }, LS.get('display', {}));
-function applyDisplay() {
-  const R = document.documentElement;
-  R.classList.add('theme-switching');
-  if (D.theme) R.setAttribute('data-theme', D.theme); else R.removeAttribute('data-theme');
-  if (D.text) R.setAttribute('data-text', D.text); else R.removeAttribute('data-text');
-  R.classList.toggle('hc', D.contrast === 'high');
-  R.classList.toggle('reduce-motion', D.motion === 'reduce');
-  const dark = D.theme === 'dark' || (!D.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#1d2025' : '#ffffff';
-  setTimeout(() => R.classList.remove('theme-switching'), 1);
-}
-applyDisplay();
-const DGROUPS = [['theme', 'Theme', [['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]], ['text', 'Text size', [['', 'Standard'], ['1', 'Large'], ['2', 'Larger']]], ['contrast', 'Contrast', [['', 'Standard'], ['high', 'High']]], ['motion', 'Motion', [['', 'Auto'], ['reduce', 'Reduce']]]];
+// ---------- display settings (theme, mode, fonts, language, text size, contrast, motion: js/prefs.js) ----------
+const D = PREFS.D;
+const DGROUPS = [['theme', 'Mode', [['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]], ['text', 'Text size', [['', 'Standard'], ['1', 'Large'], ['2', 'Larger']]], ['contrast', 'Contrast', [['', 'Standard'], ['high', 'High']]], ['motion', 'Motion', [['', 'Auto'], ['reduce', 'Reduce']]]];
+const JA = document.documentElement.lang === 'ja';
+const seg = (k, n, opts) => `<div class="field" style="margin:6px 0"><span style="font-weight:600;font-size:14px">${n}</span><div class="seg" role="group" aria-label="${n}">${opts.map(([v, t]) => `<button data-d="${k}" data-v="${v}" aria-pressed="${(D[k] || '') === v}">${t}</button>`).join('')}</div></div>`;
 
 // ---------- settings ----------
 routes.settings = () => {
   const voices = TTS.voices;
   const hasKey = !!LS.get('ai.key', '');
   main.innerHTML = `<h1>Settings</h1>
-    <div class="card"><h3>Display</h3>
-      <div class="grid">${DGROUPS.map(([k, n, opts]) => `<div class="field" style="margin:6px 0"><span style="font-weight:600;font-size:14px">${n}</span><div class="seg" role="group" aria-label="${n}">${opts.map(([v, t]) => `<button data-d="${k}" data-v="${v}" aria-pressed="${D[k] === v}">${t}</button>`).join('')}</div></div>`).join('')}</div>
+    <div class="card"><h3>Language</h3>
+      <div class="grid">${seg('lang', 'Interface language', [['', 'English'], ['ja', '日本語']])}</div>
+      <p class="small faint" style="margin:4px 0 0">Lesson explanations and English translations stay in English so you can still follow them.</p></div>
+    <div class="card set"><h3>Theme</h3>
+      <div class="swatches" role="group" aria-label="Theme">${PREFS.THEMES.map(([id, en, ja, c]) => `<button class="swatch" data-pal="${id}" aria-pressed="${(D.pal || '') === id}"><span class="dots">${c.map(x => `<i style="background:${x}"></i>`).join('')}</span><span>${en}</span>${document.documentElement.lang === 'ja' ? '' : `<small lang="ja">${ja}</small>`}</button>`).join('')}</div>
+      <div class="grid" style="margin-top:8px">${DGROUPS.map(g => seg(...g)).join('')}</div>
       <p class="small faint" style="margin:4px 0 0">Auto follows your device settings.</p></div>
+    <div class="card set"><h3>Fonts</h3>
+      <div class="field"><label for="fui">Interface font</label><select id="fui">${PREFS.FONTS.ui.map(([id, n]) => `<option value="${id}">${n}</option>`).join('')}</select></div>
+      <div class="field"><label for="fjp">Japanese font</label><select id="fjp">${PREFS.FONTS.jp.map(([id, n]) => `<option value="${id}">${n}</option>`).join('')}</select><p class="jp fontpre" lang="ja">日本語を毎日勉強しています。漢字、ひらがな、カタカナ。</p></div></div>
     <div class="card set"><h3>WaniKani</h3>
-      ${WK.hasToken() ? `<p>Connected${WK.user ? ' as <b>' + esc(WK.user.username) + '</b>, level ' + esc(WK.user.level) : ''}.</p><div class="row"><button class="btn" id="sync">Sync now</button><button class="btn" id="disc">Disconnect</button></div>`
-      : `<p class="small mute">Create a personal access token at <a href="https://www.wanikani.com/settings/personal_access_tokens" target="_blank" rel="noopener">WaniKani › Settings › API tokens</a>. Tick <b>assignments:start</b> and <b>reviews:create</b> so lessons and reviews are sent back to WaniKani.</p>
+      ${WK.hasToken() ? `<p>${JA ? (WK.user ? '<b>' + esc(WK.user.username) + '</b> として接続中(レベル' + esc(WK.user.level) + ')。' : '接続中。') : 'Connected' + (WK.user ? ' as <b>' + esc(WK.user.username) + '</b>, level ' + esc(WK.user.level) : '') + '.'}</p><div class="row"><button class="btn" id="sync">Sync now</button><button class="btn" id="disc">Disconnect</button></div>`
+      : `<p class="small mute">${JA ? '<a href="https://www.wanikani.com/settings/personal_access_tokens" target="_blank" rel="noopener">WaniKani › Settings › API tokens</a> で個人用アクセストークンを作成してください。レッスンと復習の結果をWaniKaniに送るため、<b>assignments:start</b> と <b>reviews:create</b> にチェックを入れてください。' : 'Create a personal access token at <a href="https://www.wanikani.com/settings/personal_access_tokens" target="_blank" rel="noopener">WaniKani › Settings › API tokens</a>. Tick <b>assignments:start</b> and <b>reviews:create</b> so lessons and reviews are sent back to WaniKani.'}</p>
         <form id="tok" class="row"><input id="tokv" class="tok sp" placeholder="Paste your WaniKani API token" autocomplete="off" spellcheck="false" aria-label="WaniKani API token"><button class="btn pri">Connect</button></form>`}
       <p class="small faint" id="syncmsg" style="margin:8px 0 0">The token stays on this device and is only sent to WaniKani.</p></div>
     <div class="card set"><h3>Writing answers (optional AI check)</h3>
-      <p class="small mute">Written answers are first checked against built-in answers. With a Claude API key, anything else is checked by Claude, which accepts any correct phrasing and suggests a more natural one when needed. Each check costs well under a cent. Get a key from the <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>.</p>
+      <p class="small mute">${JA ? '作文の答えは、まず内蔵の解答と照合します。Claude APIキーがあれば、それ以外の答えもClaudeが確認し、正しい言い方ならどれでも正解にして、より自然な言い方があれば提案します。1回のチェックは1セント未満です。キーは<a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>で取得できます。' : 'Written answers are first checked against built-in answers. With a Claude API key, anything else is checked by Claude, which accepts any correct phrasing and suggests a more natural one when needed. Each check costs well under a cent. Get a key from the <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>.'}</p>
       ${hasKey ? `<div class="row"><span class="sp">Key saved on this device.</span><button class="btn" id="aidel">Remove key</button></div>` : `<form id="aik" class="row"><input id="aikv" class="tok sp" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Claude API key"><button class="btn pri">Save</button></form>`}
       <p class="small faint" style="margin:8px 0 0">The key stays on this device and is only sent to api.anthropic.com.</p></div>
     <div class="card set"><h3>Furigana</h3>
@@ -568,8 +565,10 @@ routes.settings = () => {
       <div class="field"><label for="or">Review order</label><select id="or"><option value="random">Random</option><option value="level">Lower levels first</option></select></div>
       <label class="check"><input type="checkbox" id="ap"> Play vocabulary audio after the reading</label></div>
     <details class="card set"><summary>Grammar progress</summary><p class="small mute" style="margin-top:10px">${done.size} lessons marked done.</p><button class="btn" id="reset">Reset grammar progress</button></details>
-    <details class="card set"><summary>Credits</summary><p class="small" style="margin-top:10px">Grammar order and scope follow <a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a> (CC BY-NC-SA 3.0). The "core idea" notes draw on concepts taught by <a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>. All lesson text, sentences and exercises are written for this app for personal, non-commercial study. WaniKani data comes from your own account through the WaniKani API. Not affiliated with any of them.</p></details>`;
-  main.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { D[b.dataset.d] = b.dataset.v; LS.set('display', D); applyDisplay(); main.querySelectorAll(`[data-d=${b.dataset.d}]`).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    <details class="card set"><summary>Credits</summary><p class="small" style="margin-top:10px">${JA ? `文法の順序と範囲は<a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a>(CC BY-NC-SA 3.0)に従っています。「核心」のメモは<a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>の考え方をもとにしています。レッスンの文章・例文・練習問題はすべて、個人の非営利学習用にこのアプリのために書かれたものです。WaniKaniのデータはWaniKani APIを通じてあなたのアカウントから取得しています。いずれの団体とも提携していません。` : `Grammar order and scope follow <a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a> (CC BY-NC-SA 3.0). The "core idea" notes draw on concepts taught by <a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>. All lesson text, sentences and exercises are written for this app for personal, non-commercial study. WaniKani data comes from your own account through the WaniKani API. Not affiliated with any of them.`}</p></details>`;
+  main.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const k = b.dataset.d; if (k === 'lang' && (D.lang || '') !== b.dataset.v) { PREFS.set('lang', b.dataset.v); location.reload(); return; } PREFS.set(k, b.dataset.v); main.querySelectorAll(`[data-d=${k}]`).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  main.querySelectorAll('[data-pal]').forEach(b => b.onclick = () => { PREFS.set('pal', b.dataset.pal); main.querySelectorAll('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  [['fui', 'font'], ['fjp', 'jpfont']].forEach(([id, k]) => { const el = $('#' + id); el.value = D[k] || ''; el.onchange = () => PREFS.set(k, el.value); });
   const bind = (id, key, conv = v => v, prop = 'value') => { const el = $('#' + id); el[prop] = S[key]; el.onchange = () => { S[key] = conv(el[prop]); saveS(); if (key === 'knownStage') refreshKnown(); }; };
   bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked');
   const rt = $('#rt'); rt.value = S.rate; $('#rtv').textContent = S.rate + '×'; rt.oninput = () => { S.rate = +rt.value; $('#rtv').textContent = S.rate + '×'; saveS(); };

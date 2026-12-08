@@ -208,3 +208,27 @@ details.card[open] summary::after{transform:rotate(45deg)}
 @media(max-width:600px){.g2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.chips{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
 @media(min-width:900px){nav.tabs{align-self:start}}
+
+/* colour themes (Settings › Display › Theme). Each one swaps the ground and the two accents, in light and dark.
+   Same rules as the default: flat tones and hairlines only, no gradients. */
+:root[data-mode=light][data-pal=sakura]{--paper:#faf4f4;--card:#fffdfd;--sunk:#f3e9ea;--ink:#2d2326;--soft:#6a5b60;--ai:#a8456a;--ai-soft:#f6e6ec;--shu:#c46a55;--shu-soft:#f8ebe6}
+:root[data-mode=dark][data-pal=sakura]{--paper:#1b1517;--card:#231c1f;--sunk:#2c2327;--ink:#efe4e6;--ai:#e59ab5;--ai-soft:#3a2530;--ai-ink:#1b1517;--shu:#e8a08c;--shu-soft:#3b2722}
+:root[data-mode=light][data-pal=matcha]{--paper:#f3f4ec;--card:#fdfdf8;--sunk:#e9ebdf;--ink:#24291f;--soft:#5c6354;--ai:#4c7a3d;--ai-soft:#e5eedd;--shu:#b5673a;--shu-soft:#f5e9df}
+:root[data-mode=dark][data-pal=matcha]{--paper:#151913;--card:#1c211a;--sunk:#252b22;--ink:#e5e9df;--ai:#9ccb85;--ai-soft:#24321f;--ai-ink:#151913;--shu:#e0a07a;--shu-soft:#372820}
+:root[data-mode=light][data-pal=umi]{--paper:#f1f5f6;--card:#fcfeff;--sunk:#e5ecee;--ink:#1f2a2f;--soft:#56656c;--ai:#1f6a85;--ai-soft:#e0eef3;--shu:#d0703f;--shu-soft:#f7e9df}
+:root[data-mode=dark][data-pal=umi]{--paper:#12181b;--card:#182125;--sunk:#202b30;--ink:#e1eaed;--ai:#7cc3dc;--ai-soft:#1d3139;--ai-ink:#12181b;--shu:#eba27c;--shu-soft:#3a2820}
+:root[data-mode=light][data-pal=hojicha]{--paper:#f6f0e6;--card:#fffbf4;--sunk:#ede4d6;--ink:#2e261e;--soft:#675a4b;--ai:#7d5530;--ai-soft:#f1e5d6;--shu:#b0503a;--shu-soft:#f5e3dc}
+:root[data-mode=dark][data-pal=hojicha]{--paper:#1a1612;--card:#221d18;--sunk:#2b251f;--ink:#ece3d6;--ai:#d9ad7f;--ai-soft:#3a2d20;--ai-ink:#1a1612;--shu:#e39a85;--shu-soft:#3b2620}
+:root[data-mode=light][data-pal=fuji]{--paper:#f5f3f8;--card:#fdfcff;--sunk:#ebe7f1;--ink:#26222e;--soft:#5f5969;--ai:#6a4f9e;--ai-soft:#ece6f6;--shu:#c0577a;--shu-soft:#f7e5ec}
+:root[data-mode=dark][data-pal=fuji]{--paper:#17151c;--card:#1e1b25;--sunk:#27232f;--ink:#e8e4ef;--ai:#b9a2e8;--ai-soft:#2d2640;--ai-ink:#17151c;--shu:#e795b0;--shu-soft:#3a2330}
+:root[data-mode=light][data-pal=sumi]{--paper:#f4f4f2;--card:#fff;--sunk:#eaeae7;--ink:#1c1c1c;--soft:#555;--ai:#2a2a2a;--ai-soft:#e8e8e5;--shu:#b23a3a;--shu-soft:#f6e4e4}
+:root[data-mode=dark][data-pal=sumi]{--paper:#121212;--card:#1a1a1a;--sunk:#232323;--ink:#ececea;--ai:#e6e6e3;--ai-soft:#2c2c2c;--ai-ink:#121212;--shu:#e88b8b;--shu-soft:#3a2124}
+
+/* theme and font pickers */
+.swatches{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.swatch{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--card);cursor:pointer;text-align:left;font-weight:600;font-size:14px;transition:border-color var(--fast),transform var(--fast)}
+.swatch:active{transform:scale(.97)}
+.swatch[aria-pressed=true]{border-color:var(--ai);outline:1px solid var(--ai);outline-offset:-2px}
+.swatch .dots{display:flex;gap:4px}.swatch .dots i{width:18px;height:18px;border-radius:50%;border:1px solid rgb(0 0 0/.12)}
+.swatch small{font-weight:500;color:var(--soft)}
+.fontpre{font-size:15px;color:var(--soft);margin:6px 0 0}
