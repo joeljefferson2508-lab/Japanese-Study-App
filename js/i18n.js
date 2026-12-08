@@ -112,6 +112,9 @@
     'WaniKani is rate limiting. Try again in a minute.': 'WaniKaniのアクセス制限中です。1分後にもう一度お試しください。',
     'Speech is not available in this browser.': 'このブラウザでは音声読み上げが使えません。',
     "No Japanese voice found. Add one in your device's speech settings.": '日本語の音声が見つかりません。端末の読み上げ設定で追加してください。',
+    'New words': '新しい言葉', 'Quick drill': 'クイック練習',
+    "These use kanji you haven't started on WaniKani yet. Have a quick look before the examples. In sentences they're underlined; tap one to see its meaning.": 'WaniKaniでまだ始めていない漢字を使った言葉です。例文の前にさっと確認しましょう。文中では下線が引かれていて、タップすると意味が出ます。',
+    "Tap a sentence to show its furigana, tap the English to reveal it, and press the speaker to hear it. Sentences that use only kanji you know on WaniKani come first.": '文をタップするとふりがな、英語をタップすると訳が出ます。スピーカーで音声を再生できます。WaniKaniで知っている漢字だけの文が先に並びます。',
     'Sections': 'セクション', 'Loading…': '読み込み中…'
   };
   var RX = [
@@ -145,6 +148,7 @@
     [/^15 questions drawn from all (\d+) lessons you've finished\. Ones you miss come back more often\.$/, '完了した$1レッスンから15問出題します。間違えた問題ほどよく出ます。'],
     [/^After: (.+)$/, '$1 の後'],
     [/^(\d+) lines$/, '$1行'],
+    [/^new words\.$/, '個の新しい言葉を正解。'],
     [/^(\d+) example sentences from words you've reached (\w+) on\. They can include grammar beyond your lessons\.$/, function (m, n, st) { return tr(st) + '以上の単語の例文が' + n + '件あります。レッスンで習っていない文法を含むことがあります。'; }],
     [/^(\d+) \/ (\d+) done · (\d+)%$/, '$1 / $2 完了 · $3%'],
     [/^(Radical|Kanji|Vocabulary) (meaning|reading)$/, function (m, t, k) { return tr(t) + 'の' + (k === 'meaning' ? '意味' : '読み'); }],

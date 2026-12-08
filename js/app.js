@@ -23,13 +23,42 @@ let toastT; function toast(msg) { let t = document.querySelector('.toast'); if (
 
 // ---------- furigana ----------
 let knownKanji = new Set();
-function refreshKnown() { knownKanji = WK.ready ? WK.known(+S.knownStage).kanji : new Set(); }
+// studyKanji: every kanji started on WaniKani (learning or learned). Lessons lean on these and pre-teach the rest.
+let studyKanji = new Set(), studyVocab = new Set(), charIndex = null;
+function refreshKnown() { knownKanji = WK.ready ? WK.known(+S.knownStage).kanji : new Set(); const kn = WK.ready ? WK.known(1) : { kanji: new Set(), vocab: new Set() }; studyKanji = kn.kanji; studyVocab = kn.vocab; charIndex = null; }
+const wkOn = () => WK.ready && studyKanji.size > 0;
+function subjectByChars(ch) {
+  if (!charIndex) { charIndex = new Map(); for (const x of WK.subjects.values()) { const c = x.data.characters; if (!c || x.data.hidden_at || x.object === 'radical') continue; const prev = charIndex.get(c); if (!prev || (prev.object === 'kanji' && x.object !== 'kanji')) charIndex.set(c, x); } }
+  return charIndex.get(ch);
+}
+const isKanji = c => /[一-龯]/.test(c);
+// a word is new if it isn't a WaniKani vocab you've started and it has a kanji you haven't started
+const isNewWord = b => wkOn() && !studyVocab.has(b) && [...b].some(c => isKanji(c) && !studyKanji.has(c));
+const unknownIn = jp => { if (!wkOn()) return []; const out = new Set(); jp.replace(/\{([^|}]+)\|[^}]+\}/g, (_, b) => { if (isNewWord(b)) out.add(b); return ''; }); return [...out]; };
+// Sentences built from kanji you know come first; with WaniKani connected, practice prefers ones with at most one new kanji.
+const byKnown = list => wkOn() ? list.map((x, i) => [x, unknownIn(x[0]).length, i]).sort((p, q) => p[1] - q[1] || p[2] - q[2]).map(x => x[0]) : list;
+const preferKnown = (list, min = 4) => { if (!wkOn()) return list; const ok = list.filter(x => unknownIn(x[0]).length <= 1); return ok.length >= min ? ok : byKnown(list).slice(0, Math.max(min, Math.ceil(list.length / 2))); };
+function wordMeaning(b) {
+  const v = subjectByChars(b);
+  if (v && v.object !== 'kanji') return { m: v.data.meanings[0].meaning, id: v.id };
+  const parts = [...b].filter(isKanji).map(c => { const k = subjectByChars(c); return k ? c + ' ' + k.data.meanings[0].meaning.toLowerCase() : null; }).filter(Boolean);
+  const k = [...b].filter(isKanji).map(subjectByChars).find(Boolean);
+  return { m: v ? v.data.meanings[0].meaning : parts.join(' + '), id: k ? k.id : null };
+}
+// Words in a lesson that use kanji not started on WaniKani yet
+function newWords(l) {
+  if (!wkOn()) return [];
+  const seen = new Map();
+  for (const [jp] of l.ex.concat(l.read.lines)) jp.replace(/\{([^|}]+)\|([^}]+)\}/g, (_, b, r) => { if (!seen.has(b) && isNewWord(b)) seen.set(b, { b, r, ...wordMeaning(b) }); return ''; });
+  return [...seen.values()];
+}
 function ruby(src) {
   // {base|reading} -> <ruby>; mark as known if every kanji in base is known on WaniKani
   return esc(src).replace(/\{([^|}]+)\|([^}]+)\}/g, (_, b, r) => {
     const k = [...b].filter(ch => /[一-龯々]/.test(ch));
     const known = k.length && k.every(ch => knownKanji.has(ch));
-    return `<ruby class="${known ? 'k' : ''}">${b}<rt>${r}</rt></ruby>`;
+    const fresh = isNewWord(b);
+    return `<ruby class="${known ? 'k' : ''}${fresh ? ' nk' : ''}"${fresh ? ` data-w="${b}" data-r="${r}"` : ''}>${b}<rt>${r}</rt></ruby>`;
   });
 }
 const plain = src => src.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
@@ -56,6 +85,7 @@ const TTS = {
 TTS.load();
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-say]'); if (b) { TTS.speak(b.dataset.say, b); return; }
+  const nk = e.target.closest('ruby.nk'); if (nk) { const w = wordMeaning(nk.dataset.w); toast(`${nk.dataset.w}（${nk.dataset.r}）${w.m ? ': ' + w.m : ''}`); }
   const en = e.target.closest('.hide-en .en'); if (en) en.classList.toggle('show');
   const jp = e.target.closest('.jp'); if (jp) jp.classList.toggle('reveal');
 });
@@ -220,6 +250,7 @@ routes.lesson = id => {
   const tk = 'https://guidetojapanese.org/learn/grammar/' + l.tk;
   const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(l.dolly);
   const prevDone = L.slice(0, i).every(x => done.has(x.id));
+  const nw = newWords(l);
   main.innerHTML = `<p class="small"><a href="#grammar">Grammar</a> · Lesson ${i + 1} of ${L.length}</p>
     <h1>${ruby(l.title)}</h1>
     ${prevDone ? '' : `<p class="card small">Earlier lessons aren't marked done yet. You can still study this one; its examples use their grammar.</p>`}
@@ -227,12 +258,20 @@ routes.lesson = id => {
     <div class="row" style="margin-top:12px">${l.tk ? `<a class="btn" href="${tk}" target="_blank" rel="noopener">Tae Kim's chapter</a>` : ''}${l.dolly ? `<a class="btn" href="${yt}" target="_blank" rel="noopener">Related Cure Dolly videos</a>` : ''}</div>
     <h2>Key points</h2><ul class="pts">${l.points.map(p => `<li>${ruby(p)}</li>`).join('')}</ul>
     ${l.table ? `<div class="scroll"><table class="t">${l.table.map((r, ri) => `<tr>${r.map(c => ri ? `<td class="jp" style="font-size:17px;line-height:1.9">${ruby(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div>` : ''}
-    <h2>Examples</h2><p class="small mute">Tap a sentence to show its furigana, tap the English to reveal it, and press the speaker to hear it.</p>
-    ${exList(l.ex)}
+    ${nw.length ? `<h2>New words</h2><div class="card newwords"><p class="small mute" style="margin:0 0 10px">These use kanji you haven't started on WaniKani yet. Have a quick look before the examples. In sentences they're underlined; tap one to see its meaning.</p>
+      <div class="nw">${nw.map(w => `<${w.id ? `a href="#item-${w.id}"` : 'div'} class="nwi"><span class="jp" lang="ja">${esc(w.b)}</span><span class="r" lang="ja">${esc(w.r)}</span><span class="m">${esc(w.m || '')}</span></${w.id ? 'a' : 'div'}>`).join('')}</div>
+      ${nw.filter(w => w.m).length >= 2 ? '<div class="row" style="margin-top:12px"><button class="btn" id="nwdrill">Quick drill</button></div><div id="nwq" style="margin-top:10px"></div>' : ''}</div>` : ''}
+    <h2>Examples</h2><p class="small mute">Tap a sentence to show its furigana, tap the English to reveal it, and press the speaker to hear it.${wkOn() ? ' Sentences that use only kanji you know on WaniKani come first.' : ''}</p>
+    ${exList(byKnown(l.ex))}
     <h2>Reading: ${esc(l.read.title)}</h2>${l.read.note ? `<p class="small mute">${esc(l.read.note)}</p>` : ''}
     <div class="row" style="margin-bottom:8px"><button class="btn" id="playall">${icon.say} Play the whole passage</button></div>
     ${exList(l.read.lines)}
     <h2>Lesson quiz</h2><p class="small mute">Grammar, reading, listening and writing. Score 75% to finish the lesson.</p><div id="quiz"></div>`;
+  const dr = $('#nwdrill'); if (dr) dr.onclick = () => {
+    const ws = nw.filter(w => w.m), extra = sample([...WK.subjects.values()].filter(x => x.object === 'vocabulary'), 12).map(x => x.data.meanings[0].meaning);
+    const qs = sample(ws, 8).map(w => { const o = shuffle([w.m, ...sample([...new Set(ws.map(x => x.m).concat(extra))].filter(m => m !== w.m), 3)]); return { q: 'What does this mean?', jp: `{${w.b}|${w.r}}`, o, a: o.indexOf(w.m), plainOpts: true }; });
+    dr.remove(); runQuiz($('#nwq'), qs, sc => `<p><b>${sc} / ${qs.length}</b> new words.</p>`, () => {});
+  };
   $('#playall').onclick = async e => { for (const [jp] of l.read.lines) { if (!document.body.contains(e.target)) break; await TTS.speak(plain(jp), e.currentTarget); } };
   // lesson quiz: hand-written questions + meaning questions from this lesson's examples
   const qs = lessonQuiz(l);
@@ -254,13 +293,14 @@ const writeQ = ([jp, en], lesson) => ({ kind: 'write', q: en, jp, lesson });
 // End-of-lesson quiz: grammar questions, reading, listening and writing.
 function lessonQuiz(l) {
   const pool = unlocked(l.id).flatMap(x => x.ex);
-  const writable = l.ex.filter(([jp]) => plain(jp).length <= 16 && !/[ァ-ヴ]{3,}/.test(plain(jp)));
-  const [r1, r2, a1, a2] = sample(l.ex, 4);
+  const exs = preferKnown(l.ex);
+  const writable = exs.filter(([jp]) => plain(jp).length <= 16 && !/[ァ-ヴ]{3,}/.test(plain(jp)));
+  const [r1, r2, a1, a2] = sample(exs, 4);
   return [
     ...sample(l.quiz, 3),
     meaningQ(r1, pool), meaningQ(r2, pool),
     { ...meaningQ(a1, pool, 'listen'), audioOnly: true }, { ...meaningQ(a2, pool, 'listen'), audioOnly: true },
-    ...sample(writable.length >= 2 ? writable : l.ex, 2).map(ex => writeQ(ex, l))
+    ...sample(writable.length >= 2 ? writable : exs, 2).map(ex => writeQ(ex, l))
   ];
 }
 
@@ -360,7 +400,7 @@ routes.practice = () => {
   if (!pool.length) { main.innerHTML = `<h1>Mixed practice</h1><div class="card empty"><p>Finish your first grammar lesson to unlock practice.</p><a class="btn pri" href="#lesson-${L[0].id}">Start lesson 1</a></div>`; return; }
   const stats = LS.get('g.stats', {});
   // weight questions you've missed more often
-  const allQ = pool.flatMap(l => l.quiz.map((q, k) => ({ ...q, key: l.id + ':' + k })).concat(l.ex.map((ex, k) => ({ ...meaningQ(ex, pool.flatMap(p => p.ex)), key: l.id + ':e' + k }))));
+  const allQ = pool.flatMap(l => l.quiz.map((q, k) => ({ ...q, key: l.id + ':' + k })).concat(l.ex.map((ex, k) => [ex, k]).filter(([ex]) => !wkOn() || unknownIn(ex[0]).length <= 1).map(([ex, k]) => ({ ...meaningQ(ex, pool.flatMap(p => p.ex)), key: l.id + ':e' + k }))));
   const weighted = allQ.map(q => ({ q, w: Math.random() * (1 + ((stats[q.key] || {}).miss || 0) * 1.5) / (1 + ((stats[q.key] || {}).hit || 0) * 0.3) })).sort((a, b) => b.w - a.w).slice(0, 15).map(x => x.q);
   main.innerHTML = `<h1>Mixed practice</h1><p class="mute">15 questions drawn from all ${pool.length} lessons you've finished. Ones you miss come back more often.</p><div id="quiz"></div>`;
   runQuiz($('#quiz'), weighted, s => `<p><b>${s} / ${weighted.length}</b></p><div class="row"><button class="btn pri" data-act="again">Another round</button><a class="btn" href="#grammar">Back to lessons</a></div>`, () => go(),
@@ -406,6 +446,7 @@ routes.listen = () => {
     ${WK.ready ? `<label class="row small" style="margin-bottom:10px"><input type="checkbox" id="wkmix" ${useWk ? 'checked' : ''} style="width:22px;height:22px"> Mix in sentences from my WaniKani vocabulary</label>` : ''}
     <div id="quiz"></div>`;
   const cb = $('#wkmix'); if (cb) cb.onchange = () => { LS.set('listen.wk', cb.checked); go(); };
+  sents = preferKnown(sents, 10);
   if (sents.length < 4) { $('#quiz').innerHTML = `<div class="card empty">Finish lesson 1 to unlock listening practice.</div>`; return; }
   const qs = sample(sents, 10).map(ex => ({ ...meaningQ(ex, sents, 'listen'), audioOnly: true }));
   runQuiz($('#quiz'), qs, s => `<p><b>${s} / ${qs.length}</b> understood by ear.</p><button class="btn pri" data-act="again">Another round</button>`, () => go());
