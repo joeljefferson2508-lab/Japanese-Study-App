@@ -135,7 +135,7 @@ window.LESSONS.push(
     "Never put だ before か at the end of a question: 「{学生|がくせい}ですか」 or 「{学生|がくせい}？」, not 学生だか.",
     "Buried questions: put か after a plain clause to make it a noun. 「{何|なに}を{食|た}べたか{分|わ}からない」 = (I) don't know what (I) ate. Use かどうか for yes/no: 「{行|い}くかどうか」 = whether (I'll) go. A noun takes no だ before か.",
     "Question word + か = some-: {何|なに}か (something), {誰|だれ}か (someone), どこか (somewhere), いつか (sometime).",
-    "Question word + も with a negative = no-: {何|なに}も{ない} (nothing), {誰|だれ}もいない (nobody). Question word + でも = any-: {何|なん}でも (anything), {誰|だれ}でも (anyone)."
+    "Question word + も with a negative = no-: {何|なに}もない (nothing), {誰|だれ}もいない (nobody). Question word + でも = any-: {何|なん}でも (anything), {誰|だれ}でも (anyone)."
   ],
   ex: [
     ["{田中|たなか}さんは{学生|がくせい}ですか。", "Is Tanaka-san a student?"],

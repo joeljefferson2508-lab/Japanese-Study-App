@@ -203,7 +203,7 @@ async function doSync(force) {
 }
 
 // ---------- grammar ----------
-const UNITS = { 1: ['Unit 1: Foundations', 'Sentence core, particles, adjectives, verbs, tense, clauses'], 2: ['Unit 2: Essential grammar', 'Polite speech, questions, the て-form, potential, conditionals, giving and receiving'], 3: ['Unit 3: Special expressions', 'Causative and receptive, keigo, こと/もの/わけ, hearsay and comparisons'], 4: ['Unit 4: Advanced', 'Deeper particles, nuance, and reading native text'] };
+const UNITS = { 1: ['Unit 1: Foundations', 'Sentence core, particles, adjectives, verbs, tense, clauses'], 2: ['Unit 2: Essential grammar', 'Polite speech, questions, the て-form, potential, conditionals, giving and receiving'], 3: ['Unit 3: Special expressions', 'Causative and receptive, keigo, こと/もの/わけ, hearsay and comparisons'], 4: ['Unit 4: Advanced and native reading', 'Formal style, advanced patterns, 気 expressions, deeper particles, and native text'] };
 routes.grammar = () => {
   const nl = nextLesson();
   const units = [...new Set(L.map(l => l.unit || 1))];
