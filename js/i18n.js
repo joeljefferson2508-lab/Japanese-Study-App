@@ -229,6 +229,7 @@
     'if the reading is right too': '読みも正解なら',
     'once the meaning is right': '意味が正解したら',
     'once the reading is right': '読みが正解したら',
+    "Made fresh each morning from where you are: reviews first, then your weakest areas, then every skill. Tasks tick off on their own as you do them. Times are estimates that adjust to your own pace as you study.": '毎朝、今の状況から作られます。まず復習、次に苦手なところ、そしてすべてのスキル。終えたタスクは自動でチェックされます。時間は目安で、勉強するほどあなたのペースに合わせて変わります。',
     'Language': '言語', 'Interface language': '表示言語', 'Fonts': 'フォント', 'Interface font': 'UIフォント', 'Japanese font': '日本語フォント',
     'Lesson explanations and English translations stay in English so you can still follow them.': 'レッスンの説明と英訳は、理解しやすいよう英語のままです。',
     'Notebook': 'ノート', 'Sakura': '桜', 'Matcha': '抹茶', 'Ocean': '海', 'Hojicha': 'ほうじ茶', 'Wisteria': '藤', 'Sumi ink': '墨',
@@ -272,6 +273,9 @@
     'Sections': 'セクション', 'Loading…': '読み込み中…'
   };
   var RX = [
+    [/^Answer with the highlighted (onyomi|kunyomi|nanori) reading(.*)$/, (m, t, rest) => 'ハイライトされた' + ({ onyomi: '音読み', kunyomi: '訓読み', nanori: '名乗り' })[t] + 'で答えてください' + (/other accepted/.test(rest) ? '(ほかの正解の読みでも可)' : '') + '。' + (/Faded/.test(rest) ? '薄い読みは復習では正解になりません。' : '')],
+    [/^Answer with the highlighted reading(.*)$/, (m, rest) => 'ハイライトされた読みで答えてください' + (/other accepted/.test(rest) ? '(ほかの正解の読みでも可)' : '') + '。' + (/Faded/.test(rest) ? '薄い読みは復習では正解になりません。' : '')],
+    [/^(\d+) of (\d+) done · about (.+) left$/, '$2件中$1件完了・残り約$3'], [/^~(\d+) min$/, '約$1分'], [/^~(\d+) h (.*)$/, '約$1時間$2'],
     [/^Typo accepted\. The spelling is: (.+)$/, 'タイプミスとして正解にしました。正しいつづり：$1'],
     [/^Fix: (.+)$/, '直す：$1'], [/^Habit to fix: (.+)$/, '直したいくせ：$1'], [/^Fix a habit: (.+)$/, 'くせを直す：$1'], [/^Pattern noticed: (.+)\. There's a drill for it in What to work on\.$/, 'パターンを見つけました：$1。「取り組むべきこと」に練習があります。'],
     [/^Try: (.*)$/, '例：$1'],
@@ -345,7 +349,7 @@
   function on() { return document.documentElement.lang === 'ja'; }
   function textNode(n) {
     var raw = n.nodeValue; if (!raw || !/[A-Za-z]/.test(raw)) return;
-    var p = n.parentElement; if (!p || p.closest(SKIP)) return;
+    var p = n.parentElement; if (!p || (p.closest(SKIP) && !p.closest('.trx'))) return;
     var key = raw.trim().replace(/\s+/g, ' '); if (!key) return;
     var t = tr(key); if (t == null) return;
     // keep a space beside Latin text and symbols; Japanese needs none

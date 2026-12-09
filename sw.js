@@ -1,5 +1,5 @@
 // Offline cache for the app shell. WaniKani API calls always go to the network.
-const V = 'jhub-v33';
+const V = 'jhub-v35';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/wk.js', 'js/kana.js', 'js/ai.js', 'js/prefs.js', 'js/i18n.js', 'js/grammar.js', 'js/sync.js', 'data/lessons.js', 'data/unit2a.js', 'data/unit2b.js', 'data/unit3a.js', 'data/unit3b.js', 'data/unit4a.js', 'data/unit4b.js', 'data/stories.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'jhub-tts').map(k => caches.delete(k))))); self.clients.claim(); });

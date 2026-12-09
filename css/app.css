@@ -284,3 +284,7 @@ a.nwi:hover{border-color:var(--line-strong)}
 
 .srsl{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin:-4px 0 10px;font-weight:600}
 .srsl.up{color:var(--ai)}.srsl.down{color:var(--shu)}
+
+.rd.want{background:var(--ai-soft);color:var(--ai);font-weight:700;padding:1px 8px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--ai)}
+.rd.faint{opacity:.45}
+.info .trx{display:block;line-height:1.5;margin-top:6px;font-family:var(--ui, inherit)}

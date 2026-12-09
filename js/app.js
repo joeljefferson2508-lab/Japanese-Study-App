@@ -777,8 +777,11 @@ routes.speak = () => {
 
 // ---------- what to work on ----------
 const SKILL = { grammar: ['Grammar', '#practice'], read: ['Reading', '#reading'], listen: ['Listening', '#listen'], write: ['Writing', '#practice'], speak: ['Speaking', '#speak'] };
+// Your pace: seconds per answer for each kind of practice (gaps over 3 minutes are breaks and ignored)
+function pace(k, ms) { const p = LS.get('pace', {}), now = Date.now(), last = (p._t || {})[k]; p._t = { ...(p._t || {}), [k]: now }; const gap = ms != null ? ms : last ? now - last : null; if (gap && gap > 1500 && gap < 180000) p[k] = (p[k] || []).concat(Math.round(gap / 1000)).slice(-30); LS.set('pace', p); }
+const secsPer = (k, dflt) => { const a = (LS.get('pace', {})[k] || []).slice().sort((x, y) => x - y); return a.length >= 5 ? a[Math.floor(a.length / 2)] : dflt; };
 function track(q, right) {
-  const k = q.kind || 'grammar'; if (!SKILL[k]) return;
+  const k = q.kind || 'grammar'; if (!SKILL[k]) return; pace(k);
   const sk = LS.get('skill', {}), s = sk[k] || (sk[k] = { log: [] });
   s.log = (s.log || []).concat(right ? 1 : 0).slice(-50); LS.set('skill', sk); bump(k);
   const lid = q.lid || (q.key && q.key.split(':')[0]) || q.lessonId || (q.lesson && q.lesson.id);
@@ -988,6 +991,29 @@ function taskDone(task) {
     default: return (d[task.id] || 0) >= task.need;
   }
 }
+// Minutes left on a task, from your measured pace (or sensible defaults until there's enough data)
+function taskMins(task) {
+  if (taskDone(task)) return 0;
+  const d = daylog(), left = n => Math.max(0, n - (d[task.id] || 0));
+  let sec;
+  switch (task.id) {
+    case 'wkrev': sec = (WK.ready ? WK.reviewQueue().length : 0) * 2 * secsPer('wk', 9); break;
+    case 'wkles': sec = task.need * (60 + 2 * secsPer('wk', 9)); break;
+    case 'greview': sec = left(task.need) * secsPer('grammar', 15); break;
+    case 'lesson': sec = 20 * 60; break;
+    case 'weak': sec = left(task.need) * secsPer('grammar', 15); break;
+    case 'habit': sec = left(task.need) * secsPer('grammar', 15); break;
+    case 'leech': sec = Math.min(20, WK.ready ? WK.leeches(20).length : 10) * 2 * secsPer('wk', 9); break;
+    case 'read': sec = task.href.startsWith('#story') ? (() => { const st = STORIES.find(x => '#story-' + x.id === task.href); return st ? storyLines(st).length * 12 + 6 * secsPer('read', 20) : 600; })() : left(task.need) * secsPer('read', 20); break;
+    case 'listen': sec = left(task.need) * secsPer('listen', 20); break;
+    case 'speak': sec = left(task.need) * secsPer('speak', 35); break;
+    case 'write': sec = left(task.need) * secsPer('write', 45); break;
+    case 'chat': sec = left(task.need) * 50; break;
+    default: sec = 300;
+  }
+  return Math.max(1, Math.round(sec / 60));
+}
+const fmtMin = m => m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60 ? m % 60 + ' min' : '') : m + ' min';
 const taskProg = task => { if (taskDone(task)) return ''; const d = daylog(), v = { habit: d.habit, greview: d.greview, weak: d.weak, read: d.read, listen: d.listen, speak: d.speak, write: d.write, chat: d.chat }[task.id]; return task.need > 1 && v != null ? Math.min(v, task.need) + ' / ' + task.need : ''; };
 function goalStreak() { const g = LS.get('goaldays', []); let n = 0; const d = new Date(); if (!g.includes(today())) d.setDate(d.getDate() - 1); for (;;) { const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!g.includes(k)) break; n++; d.setDate(d.getDate() - 1); } return n; }
 function planStatus() {
@@ -996,14 +1022,14 @@ function planStatus() {
   return { p, dn, all };
 }
 const planCard = (compact) => { const { p, dn, all } = planStatus(); const next = p.tasks.find(x => !taskDone(x));
-  return `<div class="card plan"><div class="row"><div class="sp"><span class="small mute">Today's plan · ${GOALS[p.goal][0]}</span><h3 style="margin:2px 0 0">${all ? 'Done for today. お疲れさま！' : next ? esc(next.t) : 'Nothing planned'}</h3>${!all && next ? `<span class="small mute">${esc(next.why)}</span>` : ''}</div>${!all && next ? `<a class="btn pri" href="${next.href}">Go</a>` : ''}</div>
-    <div class="meter"><i style="width:${p.tasks.length ? dn / p.tasks.length * 100 : 0}%"></i></div><div class="row small mute"><span class="sp">${dn} of ${p.tasks.length} done</span>${goalStreak() ? `<span>${goalStreak()}-day plan streak</span>` : ''}${compact ? '<a href="#today">See the whole plan</a>' : '<button class="btn quiet" id="replan" style="min-height:32px">Refresh plan</button>'}</div></div>`; };
+  return `<div class="card plan"><div class="row"><div class="sp"><span class="small mute">Today's plan · ${GOALS[p.goal][0]}</span><h3 style="margin:2px 0 0">${all ? 'Done for today. お疲れさま！' : next ? esc(next.t) : 'Nothing planned'}</h3>${!all && next ? `<span class="small mute">${esc(next.why)} (~${fmtMin(taskMins(next))})</span>` : ''}</div>${!all && next ? `<a class="btn pri" href="${next.href}">Go</a>` : ''}</div>
+    <div class="meter"><i style="width:${p.tasks.length ? dn / p.tasks.length * 100 : 0}%"></i></div><div class="row small mute"><span class="sp">${dn} of ${p.tasks.length} done${all ? '' : ` · about ${fmtMin(p.tasks.reduce((a, t) => a + taskMins(t), 0))} left`}</span>${goalStreak() ? `<span>${goalStreak()}-day plan streak</span>` : ''}${compact ? '<a href="#today">See the whole plan</a>' : '<button class="btn quiet" id="replan" style="min-height:32px">Refresh plan</button>'}</div></div>`; };
 routes.today = () => {
   const { p } = planStatus();
-  main.innerHTML = `<h1>Today's plan</h1><p class="mute">Made fresh each morning from where you are: reviews first, then your weakest areas, then every skill. Tasks tick off on their own as you do them.</p>
+  main.innerHTML = `<h1>Today's plan</h1><p class="mute">Made fresh each morning from where you are: reviews first, then your weakest areas, then every skill. Tasks tick off on their own as you do them. Times are estimates that adjust to your own pace as you study.</p>
     ${planCard(false)}
     <p class="small mute">Did something outside the app, like WaniKani reviews on their site? Tap <b>Refresh plan</b> to sync and update it, or tap a task's circle to tick it off yourself.</p>
-    <ol class="lessons plan-list">${p.tasks.map(x => { const ok = taskDone(x); return `<li class="${ok ? 'done' : ''}"><a href="${x.href}"><span class="num" data-tick="${x.id}" role="button" aria-label="${ok ? 'Mark not done' : 'Mark done'}">${ok ? '✓' : x.icon}</span><span><b>${esc(x.t)}</b>${x.focus ? ' <span class="pill focus">Focus</span>' : ''}<br><span class="small mute">${esc(x.why)}</span></span><span class="small mute">${taskProg(x)}</span></a></li>`; }).join('')}</ol>
+    <ol class="lessons plan-list">${p.tasks.map(x => { const ok = taskDone(x); return `<li class="${ok ? 'done' : ''}"><a href="${x.href}"><span class="num" data-tick="${x.id}" role="button" aria-label="${ok ? 'Mark not done' : 'Mark done'}">${ok ? '✓' : x.icon}</span><span><b>${esc(x.t)}</b>${x.focus ? ' <span class="pill focus">Focus</span>' : ''}<br><span class="small mute">${esc(x.why)}</span></span><span class="small mute" style="text-align:right">${ok ? '' : '~' + fmtMin(taskMins(x))}${taskProg(x) ? '<br>' + taskProg(x) : ''}</span></a></li>`; }).join('')}</ol>
     <div class="card set" style="margin-top:14px"><div class="field" style="margin:0"><span style="font-weight:600;font-size:14px">How much each day</span><div class="seg" role="group">${Object.entries(GOALS).map(([k, [nm]]) => `<button data-goal="${k}" aria-pressed="${(S.goal || 'heavy') === k}">${nm}</button>`).join('')}</div></div></div>`;
   main.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = b.dataset.goal; saveS(); LS.del('plan'); go(); });
   main.querySelectorAll('[data-tick]').forEach(el => el.onclick = e => { e.preventDefault(); e.stopPropagation(); const d = daylog(), m = new Set(d.manual || []), id = el.dataset.tick; m.has(id) ? m.delete(id) : m.add(id); d.manual = [...m]; LS.set('daylog', d); go(); });
@@ -1208,7 +1234,10 @@ function itemInfo(s) {
   const audio = (d.pronunciation_audios || []).find(a => a.content_type === 'audio/mpeg');
   return `<div class="info card">
     <h3>Meaning</h3><p>${esc(d.meanings.map(m => m.meaning).join(', '))}</p>
-    ${d.readings ? `<h3>Reading</h3><p class="jp" style="font-size:19px">${d.readings.map(r => `<span${r.primary ? ' style="font-weight:700"' : ''}>${esc(r.reading)}</span>${r.type ? ` <span class="small mute">${esc(r.type)}</span>` : ''}`).join('、 ')}${audio && /^https:\/\//.test(audio.url) ? ` <button class="say" data-audio="${esc(audio.url)}" aria-label="Play recording">${icon.say}</button>` : ''}</p>` : ''}
+    ${d.readings ? `<h3>Reading</h3><p class="jp" style="font-size:19px">${(() => { const multi = d.readings.length > 1 && d.readings.some(r => !r.accepted_answer || !r.primary);
+      return d.readings.slice().sort((x, y) => (y.accepted_answer ? 2 : 0) + (y.primary ? 1 : 0) - (x.accepted_answer ? 2 : 0) - (x.primary ? 1 : 0)).map(r => multi && r.primary && r.accepted_answer ? `<span class="rd want">${esc(r.reading)}</span>` : `<span class="rd${r.accepted_answer ? '' : ' faint'}"${r.primary ? ' style="font-weight:700"' : ''}>${esc(r.reading)}</span>`).join('、 ')
+        + (multi ? `<br><span class="small trx">${s.object === 'kanji' ? `Answer with the highlighted ${esc((d.readings.find(r => r.primary) || {}).type || '')} reading` : 'Answer with the highlighted reading'}${d.readings.filter(r => r.accepted_answer).length > 1 ? ' (the other accepted readings are also fine)' : ''}.${d.readings.some(r => !r.accepted_answer) ? ' Faded readings are not accepted in reviews.' : ''}</span>` : '')
+        + (s.object === 'kanji' ? `<br><span class="small mute">${['onyomi', 'kunyomi', 'nanori'].map(t => { const rs = d.readings.filter(r => r.type === t); return rs.length ? t + ': ' + rs.map(r => esc(r.reading)).join('、') : ''; }).filter(Boolean).join(' · ')}</span>` : ''); })()}${audio && /^https:\/\//.test(audio.url) ? ` <button class="say" data-audio="${esc(audio.url)}" aria-label="Play recording">${icon.say}</button>` : ''}</p>` : ''}
     ${s.object !== 'kanji' && S.pitch !== false ? `<p class="paline">${(d.readings || [{ reading: '', primary: true }]).filter(r => r.primary).map(r => pa(d.characters, r.reading)).join(' ')}</p>` : ''}
     ${comps.length ? `<h3>Made of</h3><p>${comps.map(c => `<span class="pill">${esc(c.data.characters || '')} ${esc(c.data.meanings[0].meaning)}</span>`).join(' ')}</p>` : ''}
     <h3>Meaning mnemonic</h3><p class="mn">${mnemonic(d.meaning_mnemonic)}</p>${d.meaning_hint ? `<p class="mn small mute">${mnemonic(d.meaning_hint)}</p>` : ''}
@@ -1285,7 +1314,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     if (kind === 'reading') inp.value = Kana.toKana(inp.value, true);
     const r = WK.check(it.s, kind, inp.value);
     if (r.empty || r.invalid || r.other || r.retry) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.retry) toast(r.retry); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Use kana for readings.'); return; }
-    state = 'shown'; inp.readOnly = true; askedQ++; markStudied(); it.seen = true; $('#go').setAttribute('aria-label', 'Next');
+    state = 'shown'; inp.readOnly = true; askedQ++; markStudied(); pace('wk'); it.seen = true; $('#go').setAttribute('aria-label', 'Next');
     last = { it, kind, ok: r.ok };
     savePartial();
     const complete = () => { savePartial(); if (!it.needM && !it.needR && active.includes(it)) { active = active.filter(x => x !== it); finished++; refreshWrap(); Promise.resolve(onItemDone(it)).catch(e => toast(e.message)); } };
