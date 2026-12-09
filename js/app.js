@@ -454,13 +454,72 @@ async function doSync(force) {
 
 // ---------- grammar ----------
 const UNITS = { 1: ['Unit 1: Foundations', 'Sentence core, particles, adjectives, verbs, tense, clauses'], 2: ['Unit 2: Essential grammar', 'Polite speech, questions, the て-form, potential, conditionals, giving and receiving'], 3: ['Unit 3: Special expressions', 'Causative and receptive, keigo, こと/もの/わけ, hearsay and comparisons'], 4: ['Unit 4: Advanced and native reading', 'Formal style, advanced patterns, 気 expressions, deeper particles, and native text'] };
+// ---------- checkpoint tests ----------
+// After every 6 lessons (and at the end), a longer test of everything so far. Pass with 80%.
+const CKPTS = [6, 12, 18, 24, 30, 36, 42, 48, 54, L.length].filter((k, i, a) => k <= L.length && a.indexOf(k) === i);
+const ckptOpen = k => L.slice(0, k).every(l => done.has(l.id));
+const ckptRes = () => LS.get('ckpt', {});
+function dueCheckpoint() { const r = ckptRes(); const k = CKPTS.filter(ckptOpen).find(k => !(r[k] && r[k].passed)); return k ? { k } : null; }
+function ckptRow(i) {
+  const k = i; if (!CKPTS.includes(k) || !k) return '';
+  const r = ckptRes()[k], open = ckptOpen(k);
+  return `<li class="${r && r.passed ? 'done' : open ? 'next' : ''} ckpt"><a href="#checkpoint-${k}"><span class="num">試</span><span><b>Checkpoint test: lessons 1–${k}</b><br><span class="small mute">${r ? `Best ${r.best}%${r.passed ? ', passed' : ', 80% to pass'}` : open ? 'Ready: grammar, vocabulary, reading, listening and speaking' : `Unlocks after lesson ${k}`}</span></span></a></li>`;
+}
+// Known words to test: kana words taught so far, plus WaniKani vocabulary you've started
+function ckptWords(k) {
+  const out = new Map(), ids = new Set(L.slice(0, k).map(l => l.id));
+  STORIES.forEach(st => { if (lessonIdx(st.after) < k) ids.add('story:' + st.id); });
+  for (const id of ids) for (const [w, m] of (window.KANA_VOCAB || {})[id] || []) out.set(w, m.split(/[;(]/)[0].trim());
+  if (WK.ready) for (const w of studyVocab) { const v = subjectByChars(w); if (v && v.object !== 'kanji') out.set(w, v.data.meanings[0].meaning); }
+  return [...out].map(([w, m]) => ({ w, m }));
+}
+function ckptQuiz(k) {
+  const cov = L.slice(0, k), recent = cov.slice(-6), earlier = cov.slice(0, -6);
+  const tagQ = (q, l) => ({ ...q, lid: l.id });
+  const gq = (ls, n) => sample(ls.flatMap(l => l.quiz.map(q => tagQ(q, l))), n);
+  const lines = preferKnown(cov.flatMap(l => l.ex.concat(l.read.lines).map(x => [x[0], x[1], l.id])), 12);
+  const pool = cov.flatMap(l => l.ex);
+  const pick = sample(lines, 10), withL = (q, x) => ({ ...q, lid: x[2] });
+  const words = ckptWords(k), vq = sample(words, 6).map(({ w, m }) => { const o = shuffle([m, ...sample([...new Set(words.map(x => x.m).filter(x => x !== m))], 3)]); return { kind: 'vocab', q: 'What does this word mean?', jp: w, o, a: o.indexOf(m), plainOpts: true, noSay: false }; });
+  const writable = pick.filter(([jp]) => plain(jp).length <= 16);
+  return shuffle([
+    ...gq(recent, earlier.length ? 5 : 8), ...gq(earlier, earlier.length ? 3 : 0),
+    ...vq,
+    ...pick.slice(0, 4).map(x => withL(meaningQ(x, pool), x)),
+    ...pick.slice(4, 8).map(x => withL({ ...meaningQ(x, pool, 'listen'), audioOnly: true }, x)),
+    ...sample(writable.length >= 2 ? writable : pick, 2).map(x => withL(writeQ(x, L[lessonIdx(x[2])]), x)),
+    ...(S.speakQ !== false ? sample(speakable(lines), 3).map(x => ({ kind: 'speak', q: x[1], jp: x[0], retry: true, lid: x[2] })) : [])
+  ]);
+}
+routes.checkpoints = () => {
+  main.innerHTML = `<h1>Checkpoint tests</h1><p class="mute">After every few lessons, a longer test of everything you've learned so far: grammar, vocabulary, reading, listening, writing and speaking. Score 80% to pass. Missed questions feed into What to work on.</p><ol class="lessons">${CKPTS.map(k => ckptRow(k)).join('')}</ol>`;
+};
+routes.checkpoint = arg => {
+  const k = +arg; if (!CKPTS.includes(k)) return routes.checkpoints();
+  if (!ckptOpen(k)) { const nl = nextLesson(); main.innerHTML = `<p class="small"><a href="#checkpoints">Checkpoint tests</a></p><h1>Checkpoint: lessons 1–${k}</h1><div class="card empty"><p>This test unlocks when lessons 1 to ${k} are done.</p>${nl ? `<a class="btn pri" href="#lesson-${nl.id}">Continue the course</a>` : ''}</div>`; return; }
+  const r = ckptRes()[k];
+  main.innerHTML = `<p class="small"><a href="#checkpoints">Checkpoint tests</a></p><h1>Checkpoint: lessons 1–${k}</h1><p class="mute">Everything so far, mixed together: grammar, vocabulary, reading, listening, writing${S.speakQ !== false ? ' and speaking' : ''}. Score 80% to pass.${r ? ` Your best: ${r.best}%.` : ''} You can leave and come back; it picks up where you stopped.</p><div id="quiz"></div>`;
+  const key = 'quiz.ckpt.' + k, rq = resumable(key, () => ckptQuiz(k)), qs = rq.qs;
+  const tally = LS.get(key + '.tally', {});
+  runQuiz($('#quiz'), qs, (score, total = qs.length) => {
+    const pct = Math.round(score / Math.max(1, total) * 100), pass = pct >= 80, res = ckptRes(), prev = res[k];
+    res[k] = { best: Math.max(pct, prev ? prev.best : 0), passed: pass || !!(prev && prev.passed), last: pct, at: Date.now() }; LS.set('ckpt', res); LS.del(key + '.tally'); bump('ckpt');
+    const names = { grammar: 'Grammar', vocab: 'Vocabulary', read: 'Reading', listen: 'Listening', write: 'Writing', speak: 'Speaking' };
+    const rows = Object.keys(names).filter(x => tally[x]).map(x => { const [rt, n] = tally[x], a = rt / n; return `<tr><td>${names[x]}</td><td><div class="meter" style="margin:0;min-width:120px"><i style="width:${a * 100}%;${a < 0.7 ? 'background:var(--bad)' : ''}"></i></div></td><td class="small">${rt} / ${n}</td></tr>`; }).join('');
+    return `<div class="stamp">${pass ? '合' : '試'}</div><p><b>${pct}%</b> (${score} / ${total}). ${pass ? 'Passed. Well done!' : 'Not quite 80% yet. Review what you missed, then try again another day.'}</p>
+      <table class="t" style="margin:10px 0">${rows}</table>
+      <div class="row"><a class="btn${pass ? '' : ' pri'}" href="#focus">What to work on</a><button class="btn" data-act="again">Take it again</button></div>`;
+  }, act => { if (act === 'again') { LS.del(key); go(); } }, { saveKey: key, state: rq.state, onAnswer: (q, right) => { const kk = q.kind || 'grammar', t = LS.get(key + '.tally', {}); t[kk] = t[kk] || [0, 0]; t[kk][1]++; if (right) t[kk][0]++; LS.set(key + '.tally', t); Object.assign(tally, t); } });
+};
+
 routes.grammar = () => {
   const nl = nextLesson();
   const units = [...new Set(L.map(l => l.unit || 1))];
   main.innerHTML = `<h1>Grammar</h1>
     <p class="mute">Covers Tae Kim's Guide to Learning Japanese in order, with the core ideas Cure Dolly teaches built into every lesson. Examples, readings and practice only use grammar from lessons you've already covered, so each lesson builds on the last.</p>
     ${units.map(u => { const ls = L.filter(l => (l.unit || 1) === u); const d = ls.filter(l => done.has(l.id)).length; return `<h2>${esc((UNITS[u] || ['Unit ' + u])[0])}</h2><p class="small mute">${esc((UNITS[u] || ['', ''])[1])} · ${d} of ${ls.length} done</p>
-    <ol class="lessons">${ls.map(l => { const i = L.indexOf(l); return `<li class="${done.has(l.id) ? 'done' : nl && nl.id === l.id ? 'next' : ''}"><a href="#lesson-${l.id}"><span class="num">${done.has(l.id) ? '済' : i + 1}</span><span><b>${ruby(l.title)}</b><br><span class="small mute">${esc(l.short)}</span></span><span class="small mute">${l.ex.length} ex.</span></a></li>`; }).join('')}</ol>`; }).join('')}
+    <ol class="lessons">${ls.map(l => { const i = L.indexOf(l); return ckptRow(i) + `<li class="${done.has(l.id) ? 'done' : nl && nl.id === l.id ? 'next' : ''}"><a href="#lesson-${l.id}"><span class="num">${done.has(l.id) ? '済' : i + 1}</span><span><b>${ruby(l.title)}</b><br><span class="small mute">${esc(l.short)}</span></span><span class="small mute">${l.ex.length} ex.</span></a></li>`; }).join('')}</ol>`; }).join('')}
+    <ol class="lessons" style="margin-top:8px">${ckptRow(L.length)}</ol>
     <div class="row" style="margin-top:16px"><a class="btn pri" href="#practice">Mixed practice (${unlocked().length} lessons)</a></div>`;
 };
 
@@ -604,7 +663,7 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
   const st = opts.state;
   if (st) { qs = st.queue.map(qDe); i = st.i; score = st.score; skipped = st.skipped || 0; }
   const save = () => { if (opts.saveKey) LS.set(opts.saveKey, { orig: qs0.map(qSer), queue: qs.map(qSer), i, score, skipped }); };
-  const label = { read: 'Reading', listen: 'Listening', write: 'Writing', speak: 'Speaking' };
+  const label = { read: 'Reading', listen: 'Listening', write: 'Writing', speak: 'Speaking', vocab: 'Vocabulary' };
   const finish = right => { if (right) score++; markStudied(); track(qs[i], right); opts.onAnswer && opts.onAnswer(qs[i], right); };
   // after a wrong answer: "Mark as right" counts it as correct; "Retry later" takes the miss back and asks it again at the end
   const wrongActs = (q, onRight) => {
@@ -978,7 +1037,7 @@ routes.speak = () => {
 };
 
 // ---------- what to work on ----------
-const SKILL = { grammar: ['Grammar', '#practice'], read: ['Reading', '#reading'], listen: ['Listening', '#listen'], write: ['Writing', '#practice'], speak: ['Speaking', '#speak'] };
+const SKILL = { vocab: ['Vocabulary', '#checkpoints'], grammar: ['Grammar', '#practice'], read: ['Reading', '#reading'], listen: ['Listening', '#listen'], write: ['Writing', '#practice'], speak: ['Speaking', '#speak'] };
 // Your pace: seconds per answer for each kind of practice (gaps over 3 minutes are breaks and ignored)
 function pace(k, ms) { const p = LS.get('pace', {}), now = Date.now(), last = (p._t || {})[k]; p._t = { ...(p._t || {}), [k]: now }; const gap = ms != null ? ms : last ? now - last : null; if (gap && gap > 1500 && gap < 180000) p[k] = (p[k] || []).concat(Math.round(gap / 1000)).slice(-30); LS.set('pace', p); }
 const secsPer = (k, dflt) => { const a = (LS.get('pace', {})[k] || []).slice().sort((x, y) => x - y); return a.length >= 5 ? a[Math.floor(a.length / 2)] : dflt; };
@@ -1164,6 +1223,7 @@ function buildPlan() {
     const rev = WK.reviewQueue().length; if (rev) t.push({ id: 'wkrev', icon: '復', t: `Clear your WaniKani reviews (${rev})`, why: 'Reviews first keeps everything else easy.', href: '#review' });
     if (WK.lessonQueue().length) t.push({ id: 'wkles', icon: '新', t: `Learn ${S.batch} new WaniKani items`, why: 'New kanji and words feed every other part of the app.', href: '#lessons', need: +S.batch });
   }
+  const cp = dueCheckpoint(); if (cp) t.push({ id: 'ckpt', icon: '試', t: `Checkpoint test: lessons 1–${cp.k}`, why: 'Checks everything so far: grammar, vocabulary, reading, listening and speaking.', href: '#checkpoint-' + cp.k, need: 1, focus: true });
   const gd = dueCards().length; if (gd) t.push({ id: 'greview', icon: '文', t: `Grammar reviews (${Math.min(gd, 20)})`, why: 'Keeps the grammar you\'ve learned from fading.', href: '#greview', need: Math.min(gd, 20) });
   const nl = nextLesson(); if (nl && k >= 1) t.push({ id: 'lesson', icon: '課', t: `New lesson: ${plain(nl.title)}`, why: nl.short || '', href: '#lesson-' + nl.id, need: 1 });
   const wl = weakLessons().filter(x => done.has(x.l.id)); if (wl.length) t.push({ id: 'weak', icon: '弱', t: `Weak grammar: ${plain(wl[0].l.title)}${wl.length > 1 ? ` and ${wl.length - 1} more` : ''}`, why: `You've been getting ${Math.round(wl[0].a * 100)}% right on it lately.`, href: '#practice-weak', need: 15, focus: true });
@@ -1233,6 +1293,7 @@ function taskMins(task) {
     case 'speak': sec = left(task.need) * secsPer('speak', 35); break;
     case 'write': sec = left(task.need) * secsPer('write', 45); break;
     case 'chat': sec = left(task.need) * 50; break;
+    case 'ckpt': sec = 28 * 22; break;
     default: sec = 300;
   }
   return Math.max(1, Math.round(sec / 60));
