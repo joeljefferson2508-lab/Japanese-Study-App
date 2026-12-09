@@ -61,7 +61,7 @@
   // ---- where the encrypted file lives ----
   // Sync codes starting "c-" use the app's own small sync server (no account needed; tools/sync-worker).
   // Other codes are a GitHub Gist id, saved with the person's own GitHub token.
-  const SERVER = raw.get('sync.server', '') || 'REPLACE_WITH_WORKER_URL';
+  const SERVER = raw.get('sync.server', '') || 'https://japanese-study-sync.jstudy-sync.workers.dev';
   const hasServer = () => /^https?:\/\//.test(SERVER);
   const isCf = id => /^c-/.test(id);
   async function writeKey(id, pass) { const h = await crypto.subtle.digest('SHA-256', enc.encode('jhub-sync|' + id + '|' + pass)); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }

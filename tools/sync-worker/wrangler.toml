@@ -5,4 +5,4 @@ compatibility_date = "2026-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "japanese-study-sync"
-database_id = "REPLACE_AFTER_CREATE"
+database_id = "eeaf0524-208c-4bc5-bb0e-75e7b0cbf6a7"
