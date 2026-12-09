@@ -69,8 +69,8 @@
         '<p class="small mute" style="margin:0 0 8px">' + t('Checks your speaking on this ' + (desktop ? 'computer' : 'device') + ' with the Whisper speech model: free, private, and it works offline. It\'s downloaded once.',
           'Whisper音声モデルで、' + (desktop ? 'このパソコン' : 'この端末') + '上で発音をチェックします。無料・非公開で、オフラインでも使えます。ダウンロードは一度だけです。') + '</p>' +
         '<div class="field"><label for="wsz">' + t('Accuracy', '精度') + '</label><select id="wsz">' +
-        '<option value="base"' + (sz === 'base' ? ' selected' : '') + '>' + t('Standard (about 80 MB, faster)', '標準(約80MB・速い)') + '</option>' +
-        '<option value="small"' + (sz === 'small' ? ' selected' : '') + '>' + t('Better (about 250 MB, best on a computer)', '高精度(約250MB・パソコン向け)') + '</option></select></div>' +
+        '<option value="base"' + (sz === 'base' ? ' selected' : '') + '>' + t('Standard (about 150 MB, faster)', '標準(約150MB・速い)') + '</option>' +
+        '<option value="small"' + (sz === 'small' ? ' selected' : '') + '>' + t('Better (about 400 MB, slower)', '高精度(約400MB・遅め)') + '</option></select></div>' +
         '<p class="small" id="wstat"></p>' +
         '<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn pri" id="wgo" type="button">' + t('Set up speech checker', '発音チェッカーを準備') + '</button>' +
         '<button class="btn" id="wdel" type="button">' + t('Remove', '削除') + '</button></div>';

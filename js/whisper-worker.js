@@ -9,7 +9,7 @@ async function setup() {
   let adapter = null;
   try { adapter = navigator.gpu ? await navigator.gpu.requestAdapter() : null; } catch (e) {}
   if (!adapter) return { device: 'wasm', dtype: 'q8' };
-  return { device: 'webgpu', dtype: { encoder_model: adapter.features.has('shader-f16') ? 'fp16' : 'fp32', decoder_model_merged: 'q4' } };
+  return { device: 'webgpu', dtype: { encoder_model: adapter.features.has('shader-f16') ? 'fp16' : 'fp32', decoder_model_merged: 'q8' } };
 }
 function load(model, progress) {
   if (asr && loadedModel === model) return Promise.resolve(asr);

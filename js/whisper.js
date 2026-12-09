@@ -21,7 +21,7 @@
     MODELS: MODELS,
     failed: false,
     supported: function () { return typeof Worker !== 'undefined' && 'caches' in window && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !!(window.AudioContext || window.webkitAudioContext); },
-    size: function () { return localStorage.getItem('whisper.size') || (window.jhubDesktop ? 'small' : 'base'); },
+    size: function () { return localStorage.getItem('whisper.size') || 'base'; },
     model: function () { return MODELS[Whisper.size()] || MODELS.base; },
     installed: function () { return !Whisper.failed && localStorage.getItem('whisper.ok') === Whisper.model(); },
     installing: null,
