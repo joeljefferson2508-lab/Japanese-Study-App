@@ -729,7 +729,8 @@ routes.story = id => {
 // Speech recognition (Chrome, Edge, Safari) checks what you said; where it isn't available, you record yourself,
 // compare with the model, and mark it.
 const Speech = {
-  SR: window.SpeechRecognition || window.webkitSpeechRecognition,
+  // The Windows desktop app has no speech service behind recognition, so it records and compares instead
+  SR: window.jhubDesktop ? null : window.SpeechRecognition || window.webkitSpeechRecognition,
   broken: false,
   can: () => !!Speech.SR && !Speech.broken,
   canRecord: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder),
@@ -1600,8 +1601,10 @@ routes.settings = () => {
       <div class="field"><label for="bt">Lesson batch size</label><select id="bt">${[3, 5, 7, 10, 15].map(n => `<option>${n}</option>`).join('')}</select></div>
       <div class="field"><label for="or">Review order</label><select id="or"><option value="random">Random</option><option value="level">Lower levels first</option></select></div>
       <label class="check"><input type="checkbox" id="ap"> Play vocabulary audio after the reading</label></div>
+    ${window.Offline ? Offline.card() : ''}
     <details class="card set"><summary>Grammar progress</summary><p class="small mute" style="margin-top:10px">${done.size} lessons marked done.</p><button class="btn" id="reset">Reset grammar progress</button></details>
     <details class="card set"><summary>Credits</summary><p class="small" style="margin-top:10px">${JA ? `文法の順序と範囲は<a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a>(CC BY-NC-SA 3.0)に従っています。「核心」のメモは<a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>の考え方をもとにしています。レッスンの文章・例文・練習問題はすべて、個人の非営利学習用にこのアプリのために書かれたものです。WaniKaniのデータはWaniKani APIを通じてあなたのアカウントから取得しています。ピッチアクセントのデータは<a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a>(CC BY-SA 4.0)によります。いずれの団体とも提携していません。` : `Grammar order and scope follow <a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a> (CC BY-NC-SA 3.0). The "core idea" notes draw on concepts taught by <a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>. All lesson text, sentences and exercises are written for this app for personal, non-commercial study. WaniKani data comes from your own account through the WaniKani API. Pitch accent data from <a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a> (CC BY-SA 4.0). Sync QR codes: qrcode-generator by Kazuhiko Arase (MIT). Not affiliated with any of them.`}</p></details>`;
+  if (window.Offline) Offline.bind(main);
   const busy = (btn, on) => { btn.disabled = on; };
   const ss = $('#syncsimple'); if (ss) ss.onclick = async () => { busy(ss, true); $('#syncstat').textContent = 'Setting up…'; try { await Sync.createSimple(); toast('Sync is on.'); go(); } catch (err) { busy(ss, false); $('#syncstat').textContent = err.message; } };
   const sn = $('#syncnew'); if (sn) sn.onsubmit = async e => { e.preventDefault(); const b = sn.querySelector('button'); busy(b, true); $('#syncstat').textContent = 'Setting up…'; try { await Sync.create($('#sgt').value, $('#sgp').value); toast('Sync is on.'); go(); } catch (err) { $('#syncstat').textContent = err.message; busy(b, false); } };
@@ -1650,6 +1653,7 @@ routes.settings = () => {
   go();
   if (S.pitch !== false) setTimeout(() => Pitch.load(), 1500);
   doSync(false);
+  if (window.Offline) Offline.boot();
   setInterval(() => { if (location.hash === '' || location.hash === '#home') doSync(false); }, 10 * 60000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const hadSW = !!navigator.serviceWorker.controller;

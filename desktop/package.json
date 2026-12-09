@@ -1,0 +1,31 @@
+{
+  "name": "japanese-study-hub",
+  "productName": "Japanese Study Hub",
+  "version": "1.0.0",
+  "description": "Japanese Study Hub for Windows",
+  "author": "joeljefferson2508-lab",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never",
+    "release": "electron-builder --win nsis --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.joeljefferson2508lab.japanesestudyhub",
+    "productName": "Japanese Study Hub",
+    "files": ["main.js", "preload.js", "offline.html", "package.json"],
+    "directories": { "buildResources": "build", "output": "dist" },
+    "win": { "target": "nsis", "icon": "build/icon.png", "artifactName": "Japanese-Study-Hub-Setup-${version}.${ext}" },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Japanese Study Hub" },
+    "publish": [{ "provider": "github", "owner": "joeljefferson2508-lab", "repo": "Japanese-Study-App", "releaseType": "release" }]
+  }
+}
