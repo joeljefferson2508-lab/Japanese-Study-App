@@ -113,6 +113,78 @@ function ruby(src) {
 }
 const plain = src => src.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
 
+// ---------- interactive lesson pieces ----------
+// Split marked-up text into units (one {kanji|reading} group or one character), each with its position in the plain text.
+function units(src) { const out = []; let at = 0; src.replace(/\{[^|}]+\|[^}]+\}|[\s\S]/g, m => { const len = m[0] === '{' && m.includes('|') ? m.slice(1, m.indexOf('|')).length : m.length; out.push({ m, at, len }); at += len; return ''; }); return out; }
+// Render marked-up text with spans over plain-text ranges [{s, e, open, close}] (a unit belongs to the range its start falls in).
+function rubyRanges(src, ranges) {
+  let html = '', cur = null;
+  for (const u of units(src)) {
+    const r = ranges.find(x => u.at >= x.s && u.at < x.e) || null;
+    if (r !== cur) { if (cur) html += cur.close; if (r) html += r.open; cur = r; }
+    html += ruby(u.m);
+  }
+  return html + (cur ? cur.close : '');
+}
+// This lesson's grammar inside a sentence (pattern rules from js/grammar.js)
+function spotRanges(jp, lid) {
+  const t = plain(jp).replace(new RegExp(Grammar.WORDS.source, 'g'), m => '　'.repeat(m.length)), out = [];
+  for (const [id, , re] of Grammar.RULES) if (id === lid) { const g = new RegExp(re.source, 'g'); let m; while ((m = g.exec(t))) { if (!m[0].length) { g.lastIndex++; continue; } out.push([m.index, m.index + m[0].length]); } }
+  return out.sort((a, b) => a[0] - b[0]);
+}
+// Parts of a sentence from data/sentparts.js: [{s, e, tag, chunk}]
+const SPARTS = window.SENT_PARTS || {};
+function sentParts(jp) {
+  const code = SPARTS[plain(jp)]; if (!code) return null;
+  const out = []; let i = 0;
+  code.replace(/(\d+)([a-zA-Z])/g, (_, n, g) => { out.push({ s: i, e: i + +n, tag: g.toLowerCase(), chunk: g !== g.toLowerCase() || !out.length }); i += +n; return ''; });
+  return out;
+}
+const PART_NAME = { n: 'word', v: 'verb / adjective (the engine)', p: 'particle', a: 'ending', s: '' };
+// A lesson example: grammar of this lesson marked, and parts tagged for the "Sentence parts" view
+function lessonJp(jp, lid) {
+  const parts = sentParts(jp), spots = lid ? spotRanges(jp, lid) : [];
+  const inSpot = i => spots.some(([a, b]) => i >= a && i < b);
+  if (!parts) return spots.length ? rubyRanges(jp, spots.map(([s, e]) => ({ s, e, open: '<mark class="gp">', close: '</mark>' }))) : ruby(jp);
+  // split parts further at spotlight edges so both can show at once
+  const cuts = new Set(); parts.forEach(p => { cuts.add(p.s); cuts.add(p.e); }); spots.forEach(([a, b]) => { cuts.add(a); cuts.add(b); });
+  const pts = [...cuts].sort((a, b) => a - b), ranges = [];
+  for (let k = 0; k < pts.length - 1; k++) { const s0 = pts[k], p = parts.find(x => s0 >= x.s && s0 < x.e); if (!p) continue; const sp = inSpot(s0); ranges.push({ s: s0, e: pts[k + 1], open: `<span class="pt pt-${p.tag}${sp ? ' gp' : ''}"${PART_NAME[p.tag] ? ` title="${PART_NAME[p.tag]}"` : ''}>`, close: '</span>' }); }
+  return rubyRanges(jp, ranges);
+}
+// "Build the sentence": tap the pieces in order
+function builderGame(box, list, { onDone } = {}) {
+  const items = sample(list.filter(([jp]) => { const p = sentParts(jp); if (!p) return false; const n = p.filter(x => x.chunk && x.tag !== 's').length; return n >= 3 && n <= 7; }), 5);
+  if (!items.length) { box.remove(); return; }
+  let i = 0, right = 0;
+  const chunksOf = jp => { const ps = sentParts(jp), us = units(jp), out = []; for (const p of ps) { if (p.chunk && p.tag !== 's' || !out.length) out.push({ s: p.s, e: p.e }); else out[out.length - 1].e = p.e; } return out.map((c, k) => ({ k, html: us.filter(u => u.at >= c.s && u.at < c.e).map(u => ruby(u.m)).join(''), text: plain(jp).slice(c.s, c.e) })); };
+  const show = () => {
+    if (i >= items.length) { box.innerHTML = `<p><b>${right} / ${items.length}</b> built on the first try.</p><button class="btn" id="bgagain">Another five</button>`; $('#bgagain', box).onclick = () => builderGame(box, list, { onDone }); onDone && onDone(right, items.length); return; }
+    const [jp, en] = items[i], ch = chunksOf(jp); let order = shuffle(ch.map(c => c.k)); if (order.every((k, n) => k === n) && ch.length > 1) order = order.reverse();
+    let placed = [], tries = 0;
+    box.innerHTML = `<div class="small mute">Sentence ${i + 1} of ${items.length}</div><p style="margin:6px 0 10px"><b>${esc(en)}</b></p>
+      <div class="bg-line jp" lang="ja" aria-label="Your sentence"></div><div class="bg-pool jp" lang="ja"></div>
+      <div class="row" style="margin-top:10px"><button class="btn pri" id="bgchk" disabled>Check</button><button class="btn quiet" id="bgclr">Clear</button><span class="sp"></span><span class="small" id="bgmsg"></span></div>`;
+    const line = $('.bg-line', box), pool = $('.bg-pool', box), msg = $('#bgmsg', box);
+    const draw = () => {
+      line.innerHTML = placed.map(k => `<button class="bgt on" data-k="${k}">${ch[k].html}</button>`).join('') || '<span class="small faint">Tap the pieces below in order.</span>';
+      pool.innerHTML = order.filter(k => !placed.includes(k)).map(k => `<button class="bgt" data-k="${k}">${ch[k].html}</button>`).join('');
+      $('#bgchk', box).disabled = placed.length !== ch.length;
+      line.querySelectorAll(".bgt").forEach(t => t.onclick = () => { placed = placed.filter(k => k !== +t.dataset.k); draw(); });
+      pool.querySelectorAll(".bgt").forEach(t => t.onclick = () => { placed.push(+t.dataset.k); draw(); });
+    };
+    draw();
+    $('#bgclr', box).onclick = () => { placed = []; msg.textContent = ''; draw(); };
+    $('#bgchk', box).onclick = () => {
+      // right if it reads the same as the model (pieces that look alike can swap)
+      const ok = placed.map(k => ch[k].text).join('') === plain(jp); tries++;
+      if (ok) { if (tries === 1) right++; line.classList.add('ok'); msg.innerHTML = '<b>Right.</b>'; TTS.speak(plain(jp)); $('#bgchk', box).outerHTML = '<button class="btn pri" id="bgnx">Next</button>'; $('#bgclr', box).remove(); $('#bgnx', box).onclick = () => { i++; show(); }; line.querySelectorAll(".bgt").forEach(t => t.onclick = null); }
+      else { line.classList.remove('shake'); void line.offsetWidth; line.classList.add('shake'); msg.innerHTML = tries >= 2 ? `Answer: <span class="jp" lang="ja">${ruby(jp)}</span>` : 'Not quite. Tap a piece to take it back.'; }
+    };
+  };
+  show();
+}
+
 // ---------- speech ----------
 const TTS = {
   voices: [],
@@ -213,7 +285,7 @@ document.addEventListener('click', e => {
   const jp = e.target.closest('.jp'); if (jp) jp.classList.toggle('reveal');
 });
 const sayBtn = jp => `<button class="say" data-say="${esc(plain(jp))}" aria-label="Listen">${icon.say}</button>`;
-const exList = list => `<ul class="ex ${S.hideEn ? 'hide-en' : ''}">${list.map(([jp, en]) => `<li>${sayBtn(jp)}<div><div class="jp">${ruby(jp)}</div><div class="en">${esc(en)}</div></div>${mineBtn(jp, en)}</li>`).join('')}</ul>`;
+const exList = (list, lid) => `<ul class="ex ${S.hideEn ? 'hide-en' : ''}">${list.map(([jp, en]) => `<li>${sayBtn(jp)}<div><div class="jp">${lid ? lessonJp(jp, lid) : ruby(jp)}</div><div class="en">${esc(en)}</div></div>${mineBtn(jp, en)}</li>`).join('')}</ul>`;
 
 // ---------- router ----------
 const routes = {};
@@ -394,15 +466,21 @@ routes.lesson = id => {
     ${nw.length ? `<h2>New words</h2><div class="card newwords"><p class="small mute" style="margin:0 0 10px">Words this lesson uses that you haven't learned yet. Have a quick look before the examples. Kanji words are underlined in sentences; tap one to see its meaning. Once you finish this lesson (or get one right in the drill), it counts as known everywhere in the app.</p>
       <div class="nw">${nw.map(w => `<${w.id ? `a href="#item-${w.id}"` : 'div'} class="nwi"><span class="jp" lang="ja">${esc(w.b)}</span>${w.r ? `<span class="r" lang="ja">${esc(w.r)}</span>` : ''}${pa(w.b, w.r || w.b)}<span class="m">${esc(w.m || '')}</span></${w.id ? 'a' : 'div'}>`).join('')}</div>
       ${nw.filter(w => w.m).length >= 2 ? '<div class="row" style="margin-top:12px"><button class="btn" id="nwdrill">Quick drill</button></div><div id="nwq" style="margin-top:10px"></div>' : ''}</div>` : ''}
-    <h2>Examples</h2><p class="small mute">Tap a sentence to show its furigana, tap the English to reveal it, and press the speaker to hear it.${wkOn() ? ' Sentences that use only kanji you know on WaniKani come first.' : ''}</p>
-    ${exList(byKnown(l.ex))}
+    ${window.DIAGRAMS && DIAGRAMS[l.id] ? `<h2>See it</h2><div class="card diagram" id="diagram"></div>` : ''}
+    <h2>Examples</h2><p class="small mute">Tap a sentence to show its furigana, tap the English to reveal it, and press the speaker to hear it.${spotRanges(l.ex.map(x => x[0]).join(''), l.id).length ? ' <mark class="gp">Highlighted</mark>: this lesson\'s grammar.' : ''}${wkOn() ? ' Sentences that use only kanji you know on WaniKani come first.' : ''}</p>
+    <div class="row" style="margin-bottom:8px"><button class="btn" id="partsbtn" aria-pressed="${S.parts ? 'true' : 'false'}">Sentence parts</button><span class="small mute parts-key" ${S.parts ? '' : 'hidden'}><span class="pt pt-n">word</span> <span class="pt pt-p">particle</span> <span class="pt pt-v">verb / adjective</span> <span class="pt pt-a">ending</span></span></div>
+    <div class="${S.parts ? 'showparts' : ''}" id="exwrap">${exList(byKnown(l.ex), l.id)}</div>
+    <h2>Build it yourself</h2><p class="small mute">Put the pieces in order to make the Japanese for each English sentence.</p><div class="card" id="bg"></div>
     ${wkOn() ? `<h2>Your WaniKani sentences</h2><div class="card" id="gen"></div>` : ''}
     <h2>Reading: ${esc(l.read.title)}</h2>${l.read.note ? `<p class="small mute">${esc(l.read.note)}</p>` : ''}
     <div class="row" style="margin-bottom:8px"><button class="btn" id="playall">${icon.say} Play the whole passage</button><button class="btn" id="shadow">Shadow it</button></div>
-    ${exList(l.read.lines)}
+    <div class="${S.parts ? 'showparts' : ''}" id="rdwrap">${exList(l.read.lines, l.id)}</div>
     <h2>Lesson quiz</h2><p class="small mute">Grammar, reading, listening and writing. Score 75% to finish the lesson.</p><div id="quiz"></div>`;
   if ($('#gen')) genBox(l, i);
   TTS.prefetch(l.ex.concat(l.read.lines).map(([jp]) => plain(jp)));
+  const pb = $('#partsbtn'); if (pb) pb.onclick = () => { S.parts = !S.parts; saveS(); pb.setAttribute('aria-pressed', S.parts); $('.parts-key').hidden = !S.parts; ['#exwrap', '#rdwrap'].forEach(x => $(x).classList.toggle('showparts', S.parts)); };
+  builderGame($('#bg'), preferKnown(l.ex.concat(l.read.lines), 5));
+  if ($('#diagram')) { try { DIAGRAMS[l.id]($('#diagram'), { ruby, esc, say: (t, b) => TTS.speak(t, b), sayBtn, plain }); } catch (e) { $('#diagram').closest('.card').previousElementSibling.remove(); $('#diagram').remove(); } }
   const dr = $('#nwdrill'); if (dr) dr.onclick = () => {
     const ws = nw.filter(w => w.m), extra = sample([...WK.subjects.values()].filter(x => x.object === 'vocabulary'), 12).map(x => x.data.meanings[0].meaning);
     const qs = sample(ws, 8).map(w => { const o = shuffle([w.m, ...sample([...new Set(ws.map(x => x.m).concat(extra))].filter(m => m !== w.m), 3)]); return { q: 'What does this mean?', jp: w.r ? `{${w.b}|${w.r}}` : w.b, o, a: o.indexOf(w.m), plainOpts: true, word: w.b }; });

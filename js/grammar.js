@@ -54,5 +54,5 @@
   function fits(s, known) { return needs(s).every(n => known.has(n.id)); }
   // Highest lesson index a sentence needs (-1 if none)
   function level(s) { return needs(s).reduce((m, n) => Math.max(m, pos(n.id)), -1); }
-  window.Grammar = { RULES, needs, fits, level };
+  window.Grammar = { RULES, WORDS, needs, fits, level };
 })();
