@@ -407,7 +407,7 @@ function genBox(l, i) {
   const box = $('#gen'), key = aiKey(), list = genFor(l);
   const body = list.length
     ? `<p class="small mute" style="margin:0 0 8px">Written for you from kanji and words you've started on WaniKani, using only grammar up to this lesson. They're also used in this lesson's quiz.</p>${exList(list)}<div class="row" style="margin-top:10px"><button class="btn" id="genb">Write a new set</button></div>`
-    : key && keyKind(key) !== 'ok' ? `<p class="small" style="margin:0">The key saved in <a href="#settings">Settings</a> isn't a Claude API key. Remove it there and paste one from platform.claude.com › API keys (it starts with sk-ant-api).</p>`
+    : key && keyKind(key) !== 'ok' ? `<p class="small" style="margin:0">The key saved in <a href="#settings">Settings</a> doesn't look complete. Remove it there and paste a new one from platform.claude.com/settings/keys.</p>`
     : key ? `<p class="small mute" style="margin:0 0 10px">Get 10 new sentences for this lesson, written by Claude from the kanji and vocabulary you've started on WaniKani. Takes about half a minute and costs a few cents.</p><button class="btn pri" id="genb">Write sentences for me</button>`
     : `<p class="small mute" style="margin:0">Add a Claude API key in <a href="#settings">Settings</a> to get sentences written from your own WaniKani words.</p>`;
   box.innerHTML = body + '<p class="small" id="genmsg" style="margin:8px 0 0"></p>';
@@ -1120,7 +1120,7 @@ const SCENARIOS = [['free', 'Free chat', 'a relaxed chat about daily life, hobbi
 let chatBusy = false;
 routes.chat = () => {
   const key = aiKey();
-  if (keyKind(key) !== 'ok') { main.innerHTML = `<h1>Conversation</h1><div class="card empty"><p>The conversation partner uses Claude with your own API key. Add a key that starts with sk-ant-api in Settings.</p><a class="btn pri" href="#settings">Open Settings</a></div>`; return; }
+  if (keyKind(key) !== 'ok') { main.innerHTML = `<h1>Conversation</h1><div class="card empty"><p>The conversation partner uses Claude with your own API key. Add a key from platform.claude.com/settings/keys in Settings.</p><a class="btn pri" href="#settings">Open Settings</a></div>`; return; }
   if (!done.size) { main.innerHTML = `<h1>Conversation</h1><div class="card empty"><p>Finish lesson 1 first, so there's grammar to talk with.</p><a class="btn pri" href="#lesson-${L[0].id}">Start lesson 1</a></div>`; return; }
   const log = LS.get('chat.log', { sc: 'free', msgs: [] });
   main.innerHTML = `<h1>Conversation</h1><p class="mute">Chat with Claude using only grammar you've learned and words you know. Your mistakes get a gentle fix. Each reply costs well under a cent.</p>
@@ -1524,7 +1524,7 @@ routes.settings = () => {
     const hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
     // a new version took over: reload once so the newest app is what's on screen (not mid-session)
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !document.querySelector('.sess #ans') && !sessionStorage.getItem('swReloaded')) { sessionStorage.setItem('swReloaded', 1); location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !document.querySelector('.sess #ans') && Date.now() - (+sessionStorage.getItem('swReloaded') || 0) > 60000) { sessionStorage.setItem('swReloaded', Date.now()); location.reload(); } });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); });
   }
 })();
