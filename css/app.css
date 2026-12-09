@@ -281,3 +281,6 @@ a.nwi:hover{border-color:var(--line-strong)}
 .bub .jp{font-size:1.1em;line-height:1.9}
 .bub .ok{color:var(--ai);margin-top:2px}.bub .fix{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
 .bub .say,.bub .mine{flex:none}
+
+.srsl{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin:-4px 0 10px;font-weight:600}
+.srsl.up{color:var(--ai)}.srsl.down{color:var(--shu)}

@@ -1220,7 +1220,18 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-audi
 function playAudio(s) { const a = (s.data.pronunciation_audios || []).find(a => a.content_type === 'audio/mpeg'); if (a && /^https:\/\//.test(a.url)) new Audio(a.url).play().catch(() => {}); }
 
 // Shared quiz engine for reviews, lesson quizzes and extra study.
+// WaniKani's SRS rule: right moves up one stage; wrong drops by ceil(misses / 2), twice as far from Guru and above.
+const STG = ['Lesson', 'Apprentice 1', 'Apprentice 2', 'Apprentice 3', 'Apprentice 4', 'Guru 1', 'Guru 2', 'Master', 'Enlightened', 'Burned'];
+const srsNext = (stage, wrong) => !wrong ? Math.min(9, stage + 1) : Math.max(1, stage - Math.ceil(wrong / 2) * (stage >= 5 ? 2 : 1));
 function srsSession({ title, items, onItemDone, endText }) {
+  const moves = title === 'Reviews'; // only real reviews change the SRS level
+  const updSrs = it => {
+    const el = $('#srsl'); if (!el) return;
+    const cur = it.a.data.srs_stage, wrong = it.wm + it.wr, nx = srsNext(cur, wrong), left = it.needM ? 'meaning' : it.needR ? 'reading' : '';
+    if (!moves) { el.innerHTML = `<span class="pill">${STG[cur]}</span>`; return; }
+    el.className = 'srsl ' + (nx > cur ? 'up' : nx < cur ? 'down' : '');
+    el.innerHTML = `<span class="pill">${STG[cur]}</span> ${nx > cur ? '↑' : nx < cur ? '↓' : '→'} <span class="pill">${STG[nx]}</span>${left ? ` <span class="small mute">${wrong ? 'once' : 'if'} the ${left} is right${wrong ? '' : ' too'}</span>` : ''}`;
+  };
   // half-answered items (meaning done, reading not yet, and misses) are remembered if you leave and come back
   const pkey = 'srs.partial.' + title, partial = LS.get(pkey, {});
   const savePartial = () => { const o = {}; for (const x of qItems) if (x.seen && (x.needM || x.needR)) o[x.a.id] = { needM: x.needM, needR: x.needR, wm: x.wm, wr: x.wr }; LS.set(pkey, o); };
@@ -1253,6 +1264,7 @@ function srsSession({ title, items, onItemDone, endText }) {
       <div class="prog" style="margin-top:8px"><i style="width:${finished / total * 100}%"></i></div>
       <div id="wrapnote">${wrapNote()}</div>
       <div class="item ${s.object}">${charsHtml(s)}</div>
+      <div class="srsl" id="srsl"><span class="pill">${STG[it.a.data.srs_stage] || ''}</span></div>
       <div class="ask ${kind}">${typeName(s.object)} ${kind === 'meaning' ? 'meaning' : 'reading'}</div>
       <form id="f" class="ansrow" autocomplete="off"><input class="ans${kind === 'reading' ? ' jpin' : ''}" id="ans" inputmode="text" enterkeyhint="go" placeholder="${kind === 'reading' ? '答え' : 'Your answer'}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Answer"><button class="btn pri go" id="go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
       <div class="row" style="margin-top:10px" id="after"></div><div id="more"></div></div>`;
@@ -1286,15 +1298,16 @@ function srsSession({ title, items, onItemDone, endText }) {
       if (r.close) toast('Typo accepted. The spelling is: ' + it.s.data.meanings[0].meaning);
     } else { inp.classList.add('bad'); if (kind === 'meaning') it.wm++; else it.wr++; }
     $('#after').innerHTML = `${r.ok ? '' : '<button class="btn" id="mright" type="button">Mark as right</button><button class="btn" id="undo" type="button">Retry now</button><button class="btn" id="later" type="button">Retry later</button>'}<button class="btn" id="info" type="button">Item info</button><span class="sp"></span><button class="btn pri" id="next" type="button">Next</button>`;
+    updSrs(it);
     $('#next').onclick = () => render();
     $('#info').onclick = () => { $('#more').innerHTML = itemInfo(it.s); };
     if (!r.ok) {
       $('#more').innerHTML = itemInfo(it.s);
       const unwrong = () => { if (kind === 'meaning') it.wm--; else it.wr--; };
       // Mark as right: count it as correct, like an override
-      $('#mright').onclick = () => { unwrong(); markRight(); inp.classList.replace('bad', 'ok'); ['mright', 'undo', 'later'].forEach(id => $('#' + id).remove()); complete(); };
+      $('#mright').onclick = () => { unwrong(); markRight(); inp.classList.replace('bad', 'ok'); ['mright', 'undo', 'later'].forEach(id => $('#' + id).remove()); complete(); updSrs(it); };
       // Retry now: forget this answer and type again
-      $('#undo').onclick = () => { unwrong(); askedQ--; state = 'ask'; inp.readOnly = false; inp.classList.remove('bad'); inp.value = ''; $('#after').innerHTML = ''; $('#more').innerHTML = ''; $('#go').setAttribute('aria-label', 'Submit'); inp.focus(); };
+      $('#undo').onclick = () => { unwrong(); $('#srsl').className = 'srsl'; $('#srsl').innerHTML = `<span class="pill">${STG[it.a.data.srs_stage]}</span>`; askedQ--; state = 'ask'; inp.readOnly = false; inp.classList.remove('bad'); inp.value = ''; $('#after').innerHTML = ''; $('#more').innerHTML = ''; $('#go').setAttribute('aria-label', 'Submit'); inp.focus(); };
       // Retry later: forget this answer; the question comes back later in the session
       $('#later').onclick = () => { unwrong(); askedQ--; render(); };
     }
