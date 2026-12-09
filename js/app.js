@@ -60,7 +60,13 @@ let taught = new Set(LS.get('taught', []));
 const teach = words => { words.forEach(w => taught.add(w)); LS.set('taught', [...taught]); };
 const taughtKanji = () => new Set([...taught].join(''));
 const isNewWord = b => wkOn() && !studyVocab.has(b) && !taught.has(b) && [...b].some(c => isKanji(c) && !studyKanji.has(c));
+// Word-level check (data/sentwords.js): a word is known if you've started it as WaniKani vocab or the app taught it.
+// Words WaniKani doesn't teach as vocab count as known once all their kanji are started.
+const SW = window.SENT_WORDS || {};
+const wordKnown = w => studyVocab.has(w) || taught.has(w) || (() => { const v = subjectByChars(w); return !(v && v.object !== 'kanji') && [...w].filter(isKanji).every(c => studyKanji.has(c)); })();
+const sentWords = jp => SW[plain(jp)];
 const unknownIn = jp => { if (!wkOn()) return []; const out = new Set();
+  const sw = sentWords(jp); if (sw) { for (const [w] of sw) if (!wordKnown(w)) out.add(w); return [...out]; }
   // sentences without ruby (from WaniKani): every kanji must be one you've started
   if (!jp.includes('{')) { const tk = taughtKanji(); for (const c of jp) if (isKanji(c) && !studyKanji.has(c) && !tk.has(c)) out.add(c); return [...out]; }
   jp.replace(/\{([^|}]+)\|[^}]+\}/g, (_, b) => { if (isNewWord(b)) out.add(b); return ''; }); return [...out]; };
@@ -85,10 +91,14 @@ function kanaWords(unitId, before) {
   for (const id of ids) for (const [b, m] of KV[id] || []) if (!taught.has(b) && !seen.has(b)) { seen.add(b); out.push({ b, r: '', m, kana: true }); }
   return out;
 }
+// every sentence a lesson shows or asks about: examples, reading, quiz questions and options
+const lessonSentences = l => { const out = []; const walk = o => { if (typeof o === 'string') { if (o.includes('{')) out.push(o); } else if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') for (const k in o) if (!['points', 'core', 'why', 'table', 'title', 'short'].includes(k)) walk(o[k]); }; walk([l.ex, l.read, l.quiz, l.drill, l.ex2]); return out; };
+function addWordsFrom(seen, list) { for (const jp of list) for (const [b, r] of sentWords(jp) || []) if (!seen.has(b) && !wordKnown(b)) seen.set(b, { b, r: r || b, ...wordMeaning(b) }); }
 function newWords(l) {
   const kw = kanaWords(l.id, lessonIdx(l.id));
   if (!wkOn()) return kw;
   const seen = new Map(kw.map(w => [w.b, w]));
+  addWordsFrom(seen, lessonSentences(l));
   for (const [jp] of l.ex.concat(l.read.lines)) jp.replace(/\{([^|}]+)\|([^}]+)\}/g, (_, b, r) => { if (!seen.has(b) && isNewWord(b)) seen.set(b, { b, r, ...wordMeaning(b) }); return ''; });
   return [...seen.values()];
 }
@@ -659,6 +669,7 @@ function storyWords(st) {
   const kw = kanaWords('story:' + st.id);
   if (!wkOn()) return kw;
   const seen = new Map(kw.map(w => [w.b, w]));
+  addWordsFrom(seen, storyLines(st).map(x => x[0]).concat(st.q.flatMap(q => [q.q, ...q.o])));
   for (const [jp] of storyLines(st)) jp.replace(/\{([^|}]+)\|([^}]+)\}/g, (_, b, r) => { if (!seen.has(b) && isNewWord(b)) seen.set(b, { b, r, ...wordMeaning(b) }); return ''; });
   return [...seen.values()];
 }
