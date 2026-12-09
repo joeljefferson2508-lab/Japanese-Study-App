@@ -609,7 +609,7 @@ routes.reading = () => {
   main.innerHTML = `<h1>Reading</h1><p class="mute">Passages unlock as you finish lessons. Each one only uses grammar you've already covered.</p>
     <div class="row"><h2 class="sp">Stories</h2><a class="small" href="#stories">All stories</a></div>${storiesList()}
     <h2>Lesson passages</h2>
-    ${pool.length ? `<ol class="lessons">${pool.map(l => `<li class="done"><a href="#read-${l.id}"><span class="num">読</span><span><b>${esc(l.read.title)}</b><br><span class="small mute">After: ${esc(l.title)}</span></span><span class="small mute">${l.read.lines.length} lines</span></a></li>`).join('')}</ol>` : `<div class="card">Finish lesson 1 to unlock your first passage.</div>`}
+    ${pool.length ? `<ol class="lessons">${pool.map(l => `<li class="done"><a href="#read-${l.id}"><span class="num">読</span><span><b>${esc(l.read.title)}</b><br><span class="small mute">After: ${esc(l.title)}</span></span><span class="small mute">${passagesRead.has(l.id) ? '✓ read' : l.read.lines.length + ' lines'}</span></a></li>`).join('')}</ol>` : `<div class="card">Finish lesson 1 to unlock your first passage.</div>`}
     <h2>From your WaniKani vocabulary</h2>
     ${WK.ready ? `<div class="card"><p>${wkN} example sentences from words you've reached ${['', '', '', '', '', 'Guru', 'Master', 'Master', 'Enlightened', 'Burned'][S.knownStage] || 'Guru'} on. Only sentences that use grammar you've finished are shown, so more unlock as you complete lessons.</p><a class="btn pri" href="#read-wk" ${wkN ? '' : 'aria-disabled="true"'}>Read 10 sentences</a></div>` : `<div class="card"><p class="mute">Connect WaniKani in Settings to read sentences built around the vocabulary you've learned.</p></div>`}`;
 };
@@ -618,13 +618,16 @@ routes.read = id => {
     const list = sample(wkSentences(), 10);
     main.innerHTML = `<p class="small"><a href="#reading">Reading</a></p><h1>WaniKani sentences</h1><p class="mute">Each sentence comes from a vocabulary word you know. The word is shown on the right.</p>
       <ul class="ex ${S.hideEn ? 'hide-en' : ''}">${list.map(s => `<li><button class="say" data-say="${esc(s.jp)}" aria-label="Listen">${icon.say}</button><div><div class="row"><div class="jp sp">${esc(s.jp)}</div><span class="pill">${esc(s.word)}</span></div><div class="en">${esc(s.en)}</div></div>${mineBtn(s.jp, s.en)}</li>`).join('')}</ul>
-      <div class="row" style="margin-top:14px"><button class="btn pri" id="more10">10 more</button></div>`;
+      <div class="row" style="margin-top:14px"><button class="btn pri" id="rdone">I've read them</button><button class="btn" id="more10">10 more</button></div><div id="rnext"></div>`;
     $('#more10').onclick = () => go();
+    $('#rdone').onclick = e => { e.currentTarget.disabled = true; bump('wkread'); bump('read', list.length); toast('Reading done.'); $('#rnext').innerHTML = nextPlanHtml(); };
     return;
   }
   const l = L.find(x => x.id === id); if (!l) return routes.reading();
   main.innerHTML = `<p class="small"><a href="#reading">Reading</a></p><h1>${esc(l.read.title)}</h1>${l.read.note ? `<p class="small mute">${esc(l.read.note)}</p>` : ''}
-    <div class="row" style="margin-bottom:10px"><button class="btn pri" id="playall">${icon.say} Play all</button><span class="small mute">Tap a line for furigana, tap the English to reveal it.</span></div>${exList(l.read.lines)}`;
+    <div class="row" style="margin-bottom:10px"><button class="btn pri" id="playall">${icon.say} Play all</button><span class="small mute">Tap a line for furigana, tap the English to reveal it.</span></div>${exList(l.read.lines)}
+    <div class="row" style="margin-top:14px"><button class="btn pri" id="rdone">${passagesRead.has(l.id) ? 'Read it again: done' : 'I\'ve read it'}</button>${(() => { const nx = unlocked().find(x => x.id !== l.id && !passagesRead.has(x.id)); return nx ? `<a class="btn" href="#read-${nx.id}">Next passage</a>` : ''; })()}</div><div id="rnext"></div>`;
+  $('#rdone').onclick = e => { e.currentTarget.disabled = true; const first = !passagesRead.has(l.id); passagesRead.add(l.id); LS.set('passages.read', [...passagesRead]); bump('passage'); bump('read', l.read.lines.length); toast(first ? 'Passage marked as read.' : 'Nice, read again.'); $('#rnext').innerHTML = nextPlanHtml(); };
   $('#playall').onclick = async e => { const b = e.currentTarget; for (const [jp] of l.read.lines) { if (!document.body.contains(b)) break; await TTS.speak(plain(jp), b); } };
 };
 
@@ -651,6 +654,7 @@ const storyLines = st => st.paras.flat();
 const storyOpen = st => L.slice(0, lessonIdx(st.after) + 1).every(l => done.has(l.id));
 const storyLeft = st => L.slice(0, lessonIdx(st.after) + 1).filter(l => !done.has(l.id)).length;
 let storiesRead = new Set(LS.get('stories.read', []));
+let passagesRead = new Set(LS.get('passages.read', []));
 function storyWords(st) {
   const kw = kanaWords('story:' + st.id);
   if (!wkOn()) return kw;
@@ -1036,14 +1040,18 @@ function buildPlan() {
   if (done.size) {
     const st = STORIES.find(x => storyOpen(x) && !storiesRead.has(x.id));
     const skill = (key, icon, title, href, need, why) => t.push({ id: key, icon, t: title, why: weakSkill === key ? `Your weakest skill lately (${Math.round(skills[0].a * 100)}% right), so a longer set today.` : why, href, need: weakSkill === key && need > 1 ? need * 2 : need, focus: weakSkill === key });
-    skill('read', '読', st ? `Read a story: ${st.en}` : 'Reading', st ? '#story-' + st.id : '#reading', st ? 1 : 10, st ? 'Longer text builds reading speed.' : 'Short passages and sentences from your lessons.');
+    // reading: an unread story, else an unread lesson passage, else WaniKani sentences; nothing if there's nothing to read
+    const ps = unlocked().find(l => !passagesRead.has(l.id)), wkr = WK.ready && wkSentences().length >= 10;
+    if (st) skill('read', '読', `Read a story: ${st.en}`, '#story-' + st.id, 1, 'Longer text builds reading speed.');
+    else if (ps) skill('read', '読', `Read: ${ps.read.title}`, '#read-' + ps.id, 1, 'A short passage that uses the grammar of a lesson you\'ve finished.');
+    else if (wkr) skill('read', '読', 'Read 10 WaniKani sentences', '#read-wk', 1, 'Example sentences from words you know.');
     skill('listen', '聴', 'Listening practice', '#listen', 10, 'Catch sentences by ear.');
     skill('speak', '話', 'Speaking practice', '#speak', 10, 'Say sentences out loud; shadowing builds rhythm.');
     skill('write', '書', 'Writing practice', '#write', 8, 'Build sentences yourself.');
     if (LS.get('ai.key', '') && k >= 1) t.push({ id: 'chat', icon: '会', t: 'Conversation with Claude', why: 'A short chat using only grammar and words you know.', href: '#chat', need: k > 1 ? 8 : 5 });
   }
   t.sort((a, b) => (b.focus ? 1 : 0) - (a.focus ? 1 : 0));
-  return { d: today(), v: 2, goal: S.goal || 'heavy', tasks: t };
+  return { d: today(), v: 3, goal: S.goal || 'heavy', tasks: t };
 }
 // The plan is rebuilt when the day changes, and also when what it was built from changes (lessons finished on
 // another device, WaniKani data arriving after it was made): tasks already finished stay ticked.
@@ -1056,7 +1064,8 @@ function rebuildPlan(old) {
 }
 function plan() {
   let p = LS.get('plan', null);
-  if (!p || p.d !== today() || p.goal !== (S.goal || 'heavy') || p.v !== 2) p = rebuildPlan(null);
+  if (!p || p.d !== today() || p.goal !== (S.goal || 'heavy')) p = rebuildPlan(null);
+  else if (p.v !== 3) p = rebuildPlan(p);
   else if (p.sig !== planSig()) p = rebuildPlan(p);
   return p;
 }
@@ -1070,7 +1079,7 @@ function taskDone(task) {
     case 'lesson': return (d.lesson || 0) >= 1;
     case 'weak': return (d.weak || 0) >= task.need;
     case 'leech': return (d.leech || 0) >= 1;
-    case 'read': return task.href.startsWith('#story') ? (d.story || 0) >= 1 || storiesRead.has(task.href.slice(7)) : (d.read || 0) >= task.need;
+    case 'read': return task.href.startsWith('#story') ? (d.story || 0) >= 1 || storiesRead.has(task.href.slice(7)) : task.href === '#read-wk' ? (d.wkread || 0) >= 1 : task.href.startsWith('#read-') ? passagesRead.has(task.href.slice(6)) || (d.passage || 0) >= 1 : (d.read || 0) >= task.need;
     default: return (d[task.id] || 0) >= task.need;
   }
 }
@@ -1087,7 +1096,7 @@ function taskMins(task) {
     case 'weak': sec = left(task.need) * secsPer('grammar', 15); break;
     case 'habit': sec = left(task.need) * secsPer('grammar', 15); break;
     case 'leech': sec = Math.min(20, WK.ready ? WK.leeches(20).length : 10) * 2 * secsPer('wk', 9); break;
-    case 'read': sec = task.href.startsWith('#story') ? (() => { const st = STORIES.find(x => '#story-' + x.id === task.href); return st ? storyLines(st).length * 12 + 6 * secsPer('read', 20) : 600; })() : left(task.need) * secsPer('read', 20); break;
+    case 'read': sec = task.href === '#read-wk' ? 10 * 15 : task.href.startsWith('#read-') ? (() => { const l = L.find(x => '#read-' + x.id === task.href); return l ? l.read.lines.length * 15 + 30 : 180; })() : task.href.startsWith('#story') ? (() => { const st = STORIES.find(x => '#story-' + x.id === task.href); return st ? storyLines(st).length * 12 + 6 * secsPer('read', 20) : 600; })() : left(task.need) * secsPer('read', 20); break;
     case 'listen': sec = left(task.need) * secsPer('listen', 20); break;
     case 'speak': sec = left(task.need) * secsPer('speak', 35); break;
     case 'write': sec = left(task.need) * secsPer('write', 45); break;
