@@ -753,7 +753,8 @@ routes.practice = arg => {
   // weight questions you've missed more often
   const allQ = pool.flatMap(l => l.quiz.map((q, k) => ({ ...q, key: l.id + ':' + k })).concat(l.ex.map((ex, k) => [ex, k]).filter(([ex]) => !wkOn() || !unknownIn(ex[0]).length).map(([ex, k]) => ({ ...meaningQ(ex, pool.flatMap(p => p.ex)), key: l.id + ':e' + k }))));
   const pkey = weak ? 'quiz.practice.weak' : 'quiz.practice';
-  const rq = resumable(pkey, () => allQ.map(q => ({ q, w: Math.random() * (1 + ((stats[q.key] || {}).miss || 0) * 1.5) / (1 + ((stats[q.key] || {}).hit || 0) * 0.3) })).sort((a, b) => b.w - a.w).slice(0, 15).map(x => x.q)), weighted = rq.qs;
+  const fresh = q => { if (Math.random() < 0.7) { const l = L[lessonIdx(q.key.split(':')[0])]; if (q.kind === 'read' || /:e\d+$/.test(q.key)) { const vp = variantSentences(); if (vp.length > 8) { const x = vp[Math.floor(Math.random() * vp.length)]; return { ...meaningQ(x, vp), key: q.key }; } } else { const v = l && variantQ(l); if (v) return { ...v, key: q.key }; } } return q; };
+  const rq = resumable(pkey, () => allQ.map(q => ({ q, w: Math.random() * (1 + ((stats[q.key] || {}).miss || 0) * 1.5) / (1 + ((stats[q.key] || {}).hit || 0) * 0.3) })).sort((a, b) => b.w - a.w).slice(0, 15).map(x => fresh(x.q))), weighted = rq.qs;
   main.innerHTML = weak ? `<h1>Weak grammar</h1><p class="mute">${weak.length ? `15 questions from the ${weak.length} lesson${weak.length === 1 ? '' : 's'} you've been missing most: ${weak.map(l => esc(plain(l.title))).join(', ')}.` : 'No weak lessons right now, so here is a mixed round.'}</p><div id="quiz"></div>` : `<h1>Mixed practice</h1><p class="mute">15 questions drawn from all ${pool.length} lessons you've finished. Ones you miss come back more often.</p><div id="quiz"></div>`;
   runQuiz($('#quiz'), weighted, s => `<p><b>${s} / ${weighted.length}</b></p><div class="row"><button class="btn pri" data-act="again">Another round</button><a class="btn" href="#grammar">Back to lessons</a></div>`, () => go(),
     { saveKey: pkey, state: rq.state, onAnswer: (q, right) => { if (weak) bump('weak'); const st = stats[q.key] || (stats[q.key] = { hit: 0, miss: 0 }); right ? st.hit++ : st.miss++; LS.set('g.stats', stats); } });
@@ -1150,6 +1151,67 @@ function seedCards() {
 }
 const dueCards = (now = Date.now()) => Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due <= now && cardOk(id)).map(([id]) => id);
 const cardOk = id => id.startsWith('m:') ? mined.some(m => m.id === id) : (([, lid, k]) => { const l = L[lessonIdx(lid)]; return l && l.quiz[k]; })(id.split(':'));
+// ---------- fresh versions of grammar questions ----------
+// Same kind of question, a different sentence each time: the lesson's grammar is blanked out of a sentence you can read
+// (lesson examples, stories you've opened, your WaniKani sentences, Claude sentences), and you pick the piece that fits.
+let vpoolCache = null;
+function variantSentences() {
+  if (vpoolCache && vpoolCache.sig === done.size + '|' + (WK.ready ? 1 : 0)) return vpoolCache.list;
+  const seen = new Set(), list = [];
+  const add = (jp, en) => { const k = plain(jp); if (!en || seen.has(k) || k.length > 40) return; seen.add(k); list.push([jp, en]); };
+  unlocked().forEach(l => { l.ex.concat(l.read.lines, genFor(l)).forEach(([jp, en]) => add(jp, en)); });
+  STORIES.filter(storyOpen).forEach(st => storyLines(st).forEach(([jp, en]) => add(jp, en)));
+  wkSentences().forEach(x => add(x.jp, x.en));
+  const ok = list.filter(([jp]) => Grammar.fits(jp, done) && !unknownIn(jp).length);
+  vpoolCache = { sig: done.size + '|' + (WK.ready ? 1 : 0), list: ok };
+  return ok;
+}
+// Cut plain-text range [a, b) out of a marked-up sentence (whole {kanji|reading} groups only)
+function blankOut(jp, a, b) {
+  const us = units(jp); let out = '', put = false;
+  for (const u of us) { if (u.at >= a && u.at < b) { if (!put) { out += '（　）'; put = true; } } else out += u.m; }
+  return out;
+}
+const PARTICLE_LESSONS = new Set(['state-of-being', 'particles-wa-mo-ga', 'verb-particles', 'transitive', 'noun-particles', 'double-particles', 'relative-clauses', 'questions']);
+// The grammar match widened to whole word parts: the particles and endings around it, never the verb or noun itself
+function grammarPiece(jp, a, b) {
+  const ps = sentParts(jp); if (!ps) return null;
+  const inside = ps.filter(p => p.e > a && p.s < b); if (!inside.length || inside.some(p => p.tag === 'n' || p.tag === 'v' || p.tag === 's')) return null;
+  let i0 = ps.indexOf(inside[0]), i1 = ps.indexOf(inside[inside.length - 1]);
+  while (i1 + 1 < ps.length && ps[i1 + 1].tag === 'a' && !ps[i1 + 1].chunk) i1++;
+  const s0 = ps[i0].s, e0 = ps[i1].e, t = plain(jp).slice(s0, e0);
+  return t.length <= 7 ? { a: s0, b: e0, t } : null;
+}
+function variantQ(l) {
+  const pool = variantSentences().filter(([jp]) => sentParts(jp)); if (!pool.length) return null;
+  const tryN = 30;
+  if (Grammar.RULES.some(r => r[0] === l.id)) {
+    // the same kind of piece from other finished lessons' grammar, as wrong options
+    const others = [], seenP = new Set();
+    for (const [jp] of sample(pool, 150)) for (const r of Grammar.RULES) if (r[0] !== l.id && done.has(r[0])) for (const [a, b] of spotRanges(jp, r[0])) { const g = grammarPiece(jp, a, b); if (g && !seenP.has(g.t)) { seenP.add(g.t); others.push(g.t); } }
+    for (let t = 0; t < tryN; t++) {
+      const [jp, en] = pool[Math.floor(Math.random() * pool.length)], rs = spotRanges(jp, l.id); if (!rs.length) continue;
+      const g = grammarPiece(jp, ...rs[Math.floor(Math.random() * rs.length)]); if (!g) continue;
+      const { a, b, t: piece } = g;
+      const wrong = sample(others.filter(x => x !== piece && !x.includes(piece) && !piece.includes(x)), 3); if (wrong.length < 2) continue;
+      const o = shuffle([piece, ...wrong]);
+      return { q: `"${en}"  Which fits?`, jp: blankOut(jp, a, b), o, a: o.indexOf(piece), plainOpts: false, lid: l.id, why: `<span class="jp" lang="ja">${ruby(jp)}</span> ${sayBtn(jp)}`, whyHtml: true, variant: true };
+    }
+  }
+  if (PARTICLE_LESSONS.has(l.id)) {
+    const set = ['は', 'が', 'を', 'に', 'で', 'へ', 'と', 'も', 'の', 'から', 'まで', 'や'];
+    for (let t = 0; t < tryN; t++) {
+      const [jp, en] = pool[Math.floor(Math.random() * pool.length)], ps = sentParts(jp); if (!ps) continue;
+      const cands = ps.filter(p => p.tag === 'p' && set.includes(plain(jp).slice(p.s, p.e)) && p.s > 0); if (!cands.length) continue;
+      const p = cands[Math.floor(Math.random() * cands.length)], piece = plain(jp).slice(p.s, p.e);
+      // leave out particles that could also be right in the blank (は/が/も, に/へ)
+      const near = { は: 'がも', が: 'はも', も: 'はが', に: 'へ', へ: 'に' }[piece] || '';
+      const o = shuffle([piece, ...sample(set.filter(x => x !== piece && !near.includes(x)).slice(0, 9), 3)]);
+      return { q: `"${en}"  Which particle fits?`, jp: blankOut(jp, p.s, p.e), o, a: o.indexOf(piece), plainOpts: false, lid: l.id, why: `<span class="jp" lang="ja">${ruby(jp)}</span> ${sayBtn(jp)}`, whyHtml: true, variant: true };
+    }
+  }
+  return null;
+}
 function cardQ(id) {
   if (id.startsWith('m:')) {
     const m = mined.find(x => x.id === id), pool = mined.map(x => [x.jp, x.en]).concat(unlocked().flatMap(l => l.ex));
@@ -1157,7 +1219,9 @@ function cardQ(id) {
     return { ...meaningQ([m.jp, m.en], pool, listen ? 'listen' : 'read'), audioOnly: listen, cid: id };
   }
   const [, lid, k] = id.split(':'), l = L[lessonIdx(lid)];
-  return { ...l.quiz[+k], lid, cid: id };
+  // usually a fresh sentence with the same grammar; now and then the original question
+  const v = Math.random() < 0.75 ? variantQ(l) : null;
+  return v ? { ...v, cid: id } : { ...l.quiz[+k], lid, cid: id };
 }
 function gAnswer(id, right) {
   const c = gsrs[id] || { s: 0 };
