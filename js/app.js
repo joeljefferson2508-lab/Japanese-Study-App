@@ -952,6 +952,7 @@ function buildPlan() {
 function plan() { let p = LS.get('plan', null); if (!p || p.d !== today() || p.goal !== (S.goal || 'heavy')) { p = buildPlan(); LS.set('plan', p); } return p; }
 function taskDone(task) {
   const d = daylog();
+  if ((d.manual || []).includes(task.id)) return true;
   switch (task.id) {
     case 'wkrev': return WK.ready && !WK.reviewQueue().length;
     case 'wkles': { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const n = [...WK.assignments.values()].filter(a => a.data.started_at && Date.parse(a.data.started_at) >= t0).length; return n >= task.need || !WK.lessonQueue().length; }
@@ -972,14 +973,17 @@ function planStatus() {
 }
 const planCard = (compact) => { const { p, dn, all } = planStatus(); const next = p.tasks.find(x => !taskDone(x));
   return `<div class="card plan"><div class="row"><div class="sp"><span class="small mute">Today's plan · ${GOALS[p.goal][0]}</span><h3 style="margin:2px 0 0">${all ? 'Done for today. お疲れさま！' : next ? esc(next.t) : 'Nothing planned'}</h3>${!all && next ? `<span class="small mute">${esc(next.why)}</span>` : ''}</div>${!all && next ? `<a class="btn pri" href="${next.href}">Go</a>` : ''}</div>
-    <div class="meter"><i style="width:${p.tasks.length ? dn / p.tasks.length * 100 : 0}%"></i></div><div class="row small mute"><span class="sp">${dn} of ${p.tasks.length} done</span>${goalStreak() ? `<span>${goalStreak()}-day plan streak</span>` : ''}${compact ? '<a href="#today">See the whole plan</a>' : ''}</div></div>`; };
+    <div class="meter"><i style="width:${p.tasks.length ? dn / p.tasks.length * 100 : 0}%"></i></div><div class="row small mute"><span class="sp">${dn} of ${p.tasks.length} done</span>${goalStreak() ? `<span>${goalStreak()}-day plan streak</span>` : ''}${compact ? '<a href="#today">See the whole plan</a>' : '<button class="btn quiet" id="replan" style="min-height:32px">Refresh plan</button>'}</div></div>`; };
 routes.today = () => {
   const { p } = planStatus();
   main.innerHTML = `<h1>Today's plan</h1><p class="mute">Made fresh each morning from where you are: reviews first, then your weakest areas, then every skill. Tasks tick off on their own as you do them.</p>
     ${planCard(false)}
-    <ol class="lessons plan-list">${p.tasks.map(x => { const ok = taskDone(x); return `<li class="${ok ? 'done' : ''}"><a href="${x.href}"><span class="num">${ok ? '✓' : x.icon}</span><span><b>${esc(x.t)}</b>${x.focus ? ' <span class="pill focus">Focus</span>' : ''}<br><span class="small mute">${esc(x.why)}</span></span><span class="small mute">${taskProg(x)}</span></a></li>`; }).join('')}</ol>
+    <p class="small mute">Did something outside the app, like WaniKani reviews on their site? Tap <b>Refresh plan</b> to sync and update it, or tap a task's circle to tick it off yourself.</p>
+    <ol class="lessons plan-list">${p.tasks.map(x => { const ok = taskDone(x); return `<li class="${ok ? 'done' : ''}"><a href="${x.href}"><span class="num" data-tick="${x.id}" role="button" aria-label="${ok ? 'Mark not done' : 'Mark done'}">${ok ? '✓' : x.icon}</span><span><b>${esc(x.t)}</b>${x.focus ? ' <span class="pill focus">Focus</span>' : ''}<br><span class="small mute">${esc(x.why)}</span></span><span class="small mute">${taskProg(x)}</span></a></li>`; }).join('')}</ol>
     <div class="card set" style="margin-top:14px"><div class="field" style="margin:0"><span style="font-weight:600;font-size:14px">How much each day</span><div class="seg" role="group">${Object.entries(GOALS).map(([k, [nm]]) => `<button data-goal="${k}" aria-pressed="${(S.goal || 'heavy') === k}">${nm}</button>`).join('')}</div></div></div>`;
   main.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = b.dataset.goal; saveS(); LS.del('plan'); go(); });
+  main.querySelectorAll('[data-tick]').forEach(el => el.onclick = e => { e.preventDefault(); e.stopPropagation(); const d = daylog(), m = new Set(d.manual || []), id = el.dataset.tick; m.has(id) ? m.delete(id) : m.add(id); d.manual = [...m]; LS.set('daylog', d); go(); });
+  $('#replan').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Refreshing…'; try { if (WK.hasToken()) await WK.sync(); refreshKnown(); } catch (err) { toast(err.message); } const old = plan(); const keep = new Set(old.tasks.filter(taskDone).map(t => t.id)); const fresh = buildPlan(); fresh.tasks.forEach(t => { if (keep.has(t.id)) { const d = daylog(); d.manual = [...new Set([...(d.manual || []), t.id])]; LS.set('daylog', d); } }); LS.set('plan', fresh); toast('Plan refreshed.'); go(); };
 };
 
 // ---------- shadowing ----------

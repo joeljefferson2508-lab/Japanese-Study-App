@@ -206,6 +206,7 @@
     'Show pitch accent on vocabulary': '単語のピッチアクセントを表示',
     'Open Settings': '設定を開く',
     "Chat with Claude using only grammar you've learned and words you know. Your mistakes get a gentle fix. Each reply costs well under a cent.": '習った文法と知っている単語だけでClaudeと会話します。間違いはやさしく直してくれます。1回の返信は1セント未満です。',
+    'Refresh plan': 'プランを更新', 'Refreshing…': '更新中…', 'Plan refreshed.': 'プランを更新しました。',
     'Language': '言語', 'Interface language': '表示言語', 'Fonts': 'フォント', 'Interface font': 'UIフォント', 'Japanese font': '日本語フォント',
     'Lesson explanations and English translations stay in English so you can still follow them.': 'レッスンの説明と英訳は、理解しやすいよう英語のままです。',
     'Notebook': 'ノート', 'Sakura': '桜', 'Matcha': '抹茶', 'Ocean': '海', 'Hojicha': 'ほうじ茶', 'Wisteria': '藤', 'Sumi ink': '墨',
