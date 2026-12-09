@@ -172,12 +172,21 @@
 
   // ---- answer checking ----
   const norm = s => s.toLowerCase().normalize('NFKC').replace(/[\s\-.'’,!?()]/g, '');
+  // edit distance where swapping two neighbouring letters counts as one typo
   function lev(a, b) {
     const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
-    let prev = Array.from({ length: n + 1 }, (_, i) => i);
-    for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
-    return prev[n];
+    const d = Array.from({ length: m + 1 }, (_, i) => { const r = new Array(n + 1).fill(0); r[0] = i; return r; });
+    for (let j = 0; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[m][n];
   }
+  // forgiving form of a meaning: no "to " / "a " / "the " in front, no trailing plural s
+  const loose = s => norm(s.toLowerCase().replace(/^\s*(to|a|an|the)\s+/, '')).replace(/(?<=..)(es|s)$/, '');
+  // how many typos a meaning of this length tolerates (a little more forgiving than WaniKani)
+  const tolFor = len => len <= 2 ? 0 : len <= 4 ? 1 : len <= 7 ? 2 : len <= 12 ? 3 : Math.floor(len / 4);
   // returns {ok, close, other} other = valid but not-accepted reading (ask again, no penalty)
   W.check = function (subject, kind, answer) {
     const d = subject.data;
@@ -190,7 +199,14 @@
       const bad = (d.auxiliary_meanings || []).filter(m => m.type === 'blacklist').map(m => norm(m.meaning));
       if (bad.includes(a)) return { ok: false };
       for (const g of good) if (norm(g) === a) return { ok: true };
-      for (const g of good) { const n = norm(g); const tol = n.length <= 3 ? 0 : n.length <= 5 ? 1 : n.length <= 7 ? 2 : Math.floor(n.length / 4); if (lev(a, n) <= tol) return { ok: true, close: true }; }
+      const la = loose(answer);
+      for (const g of good) if (loose(g) === la) return { ok: true };
+      // typos: compare loosely, and don't accept something that is exactly another word's blacklisted meaning
+      // a real word with its own meaning elsewhere on WaniKani (cat for car) is a different answer, not a typo
+      if (!W._meanings || W._meanings.size0 !== W.subjects.size) { W._meanings = new Set(); W._meanings.size0 = W.subjects.size; for (const x of W.subjects.values()) for (const mm of x.data.meanings || []) W._meanings.add(loose(mm.meaning)); }
+      if (W._meanings.has(la)) return { ok: false };
+      const sorted = x => [...x].sort().join('');
+      for (const g of good) { const n = loose(g); const d = lev(la, n); if (n.length <= 3 ? d === 1 && sorted(la) === sorted(n) : d <= tolFor(n.length)) return { ok: true, close: true }; }
       return { ok: false };
     }
     // typed the meaning instead of the reading: try again

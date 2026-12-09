@@ -262,6 +262,7 @@
     'Sections': 'セクション', 'Loading…': '読み込み中…'
   };
   var RX = [
+    [/^Typo accepted\. The spelling is: (.+)$/, 'タイプミスとして正解にしました。正しいつづり：$1'],
     [/^Fix: (.+)$/, '直す：$1'], [/^Habit to fix: (.+)$/, '直したいくせ：$1'], [/^Fix a habit: (.+)$/, 'くせを直す：$1'], [/^Pattern noticed: (.+)\. There's a drill for it in What to work on\.$/, 'パターンを見つけました：$1。「取り組むべきこと」に練習があります。'],
     [/^Try: (.*)$/, '例：$1'],
     [/^Today's plan · (.+)$/, '今日のプラン・$1'], [/^(\d+) of (\d+) done$/, '$2件中$1件完了'], [/^(\d+)-day plan streak$/, 'プラン$1日連続'], [/^(\d+) due now$/, '今$1件'], [/^Grammar reviews \((\d+)\)$/, '文法の復習($1)'],

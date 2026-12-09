@@ -1283,7 +1283,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     };
     if (r.ok) {
       inp.classList.add('ok'); markRight();
-      if (r.close) toast('Close enough. Check the spelling.');
+      if (r.close) toast('Typo accepted. The spelling is: ' + it.s.data.meanings[0].meaning);
     } else { inp.classList.add('bad'); if (kind === 'meaning') it.wm++; else it.wr++; }
     $('#after').innerHTML = `${r.ok ? '' : '<button class="btn" id="mright" type="button">Mark as right</button><button class="btn" id="undo" type="button">Retry now</button><button class="btn" id="later" type="button">Retry later</button>'}<button class="btn" id="info" type="button">Item info</button><span class="sp"></span><button class="btn pri" id="next" type="button">Next</button>`;
     $('#next').onclick = () => render();
