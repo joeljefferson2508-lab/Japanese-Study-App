@@ -291,3 +291,4 @@ a.nwi:hover{border-color:var(--line-strong)}
 
 .warnline{color:var(--warn,#c9822b);margin:6px 0}
 .donecard{text-align:center}.donecard .pill{margin:2px}
+.qr{width:168px;flex:none;background:#fff;border-radius:8px;padding:4px}.qr svg{display:block;width:100%;height:auto}

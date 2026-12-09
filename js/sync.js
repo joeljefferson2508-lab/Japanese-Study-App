@@ -99,9 +99,21 @@
     on: () => !!conf().id,
     code: () => conf().id,
     status: () => status,
-    link: () => location.origin + location.pathname + '#link-' + conf().id,
+    // the link carries the passphrase after "~" (in the #fragment, which browsers never send to any server),
+    // so opening it on another device joins in one tap
+    link: () => location.origin + location.pathname + '#link-' + conf().id + '~' + btoa(unescape(encodeURIComponent(conf().pass))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+    parse(code) {
+      code = String(code).trim().replace(/^.*(?:#link-|gist\.github\.com\/[^/]+\/)/, '');
+      const [id, p] = code.split('~');
+      let pass = '';
+      if (p) try { pass = decodeURIComponent(escape(atob(p.replace(/-/g, '+').replace(/_/g, '/')))); } catch {}
+      return { id, pass };
+    },
+    makePass: () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(20)); return [...r].map(x => a[x % a.length]).join('').replace(/(.{5})(?!$)/g, '$1-'); },
+    pass: () => conf().pass,
     // first device: create the gist with a GitHub token (gist scope)
     async create(token, pass) {
+      if (!pass) pass = Sync.makePass();
       if (pass.length < 8) throw new Error('Use a passphrase of at least 8 characters.');
       raw.set('gh.token', token.trim()); touch('gh.token');
       const r = await gh('gists', { method: 'POST', body: JSON.stringify({ description: 'Japanese Study Hub sync (encrypted)', public: false, files: { [FILE]: { content: '{}' } } }) });
@@ -112,8 +124,9 @@
       await push();
     },
     // another device: join with the sync code and passphrase
-    async join(id, pass) {
-      id = String(id).trim().replace(/^.*(?:#link-|gist\.github\.com\/[^/]+\/)/, '');
+    async join(code, pass) {
+      const pc = Sync.parse(code), id = pc.id; pass = pass || pc.pass;
+      if (!pass) throw new Error('Enter the passphrase, or open the full link from your other device.');
       const rem = await open(await fetchRemote(id), pass); // throws on a wrong passphrase
       raw.set('sync.gist', id); raw.set('sync.pass', pass);
       merge(rem, true); raw.set('sync.last', Date.now());
