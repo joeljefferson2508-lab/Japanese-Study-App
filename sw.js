@@ -1,8 +1,8 @@
 // Offline cache for the app shell. WaniKani API calls always go to the network.
-const V = 'jhub-v48';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/wk.js', 'js/kana.js', 'js/ai.js', 'js/prefs.js', 'js/i18n.js', 'js/grammar.js', 'js/sync.js', 'js/offline.js', 'data/lessons.js', 'data/unit2a.js', 'data/unit2b.js', 'data/unit3a.js', 'data/unit3b.js', 'data/unit4a.js', 'data/unit4b.js', 'data/stories.js', 'data/kanavocab.js', 'data/sentwords.js', 'js/vendor/qrcode.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
+const V = 'jhub-v49';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/wk.js', 'js/kana.js', 'js/ai.js', 'js/prefs.js', 'js/i18n.js', 'js/grammar.js', 'js/sync.js', 'js/offline.js', 'js/whisper.js', 'js/whisper-worker.js', 'data/lessons.js', 'data/unit2a.js', 'data/unit2b.js', 'data/unit3a.js', 'data/unit3b.js', 'data/unit4a.js', 'data/unit4b.js', 'data/stories.js', 'data/kanavocab.js', 'data/sentwords.js', 'js/vendor/qrcode.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'jhub-tts' && k !== 'jhub-audio').map(k => caches.delete(k))))); self.clients.claim(); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'jhub-tts' && k !== 'jhub-audio' && k !== 'jhub-models' && k !== 'transformers-cache').map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.hostname === 'api.wanikani.com') return;
@@ -12,6 +12,11 @@ self.addEventListener('fetch', e => {
   // in jhub-audio, which Settings › Offline downloads fills and app updates keep.
   if (u.origin === location.origin && /\/audio\/[0-9a-f]{8}\.mp3$/.test(u.pathname)) {
     e.respondWith(caches.open('jhub-audio').then(c => c.match(u.href).then(m => m || fetch(e.request).then(r => { if (r.ok && r.status === 200) c.put(u.href, r.clone()); return r; }))));
+    return;
+  }
+  // The built-in speech checker's library (pinned versions never change): keep it for offline use
+  if (u.hostname === 'cdn.jsdelivr.net' && /^\/npm\/(@huggingface\/transformers|onnxruntime-web)@\d/.test(u.pathname)) {
+    e.respondWith(caches.open('jhub-models').then(c => c.match(e.request.url).then(m => m || fetch(e.request).then(r => { if (r.ok) c.put(e.request.url, r.clone()); return r; }))));
     return;
   }
   if (u.origin === location.origin) {

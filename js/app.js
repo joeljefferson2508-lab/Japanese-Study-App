@@ -729,12 +729,15 @@ routes.story = id => {
 // Speech recognition (Chrome, Edge, Safari) checks what you said; where it isn't available, you record yourself,
 // compare with the model, and mark it.
 const Speech = {
-  // The Windows desktop app has no speech service behind recognition, so it records and compares instead
+  // The Windows desktop app has no speech service behind recognition; it uses the built-in checker instead
   SR: window.jhubDesktop ? null : window.SpeechRecognition || window.webkitSpeechRecognition,
   broken: false,
-  can: () => !!Speech.SR && !Speech.broken,
+  // the built-in checker (js/whisper.js, on this device), once it's set up, is used before the browser's
+  local: () => !!(window.Whisper && Whisper.installed()),
+  can: () => Speech.local() || (!!Speech.SR && !Speech.broken),
   canRecord: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder),
   listen() {
+    if (Speech.local()) return Whisper.listen();
     return new Promise((res, rej) => {
       let r; try { r = new Speech.SR(); } catch (e) { return rej(e); }
       r.lang = 'ja-JP'; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
@@ -750,7 +753,7 @@ const Speech = {
       try { r.start(); } catch (e) { fail(e.name === 'InvalidStateError' ? 'busy' : 'no-start'); }
     });
   },
-  stop() { try { Speech.cur && Speech.cur.stop(); } catch {} },
+  stop() { if (Speech.local()) return Whisper.stop(); try { Speech.cur && Speech.cur.stop(); } catch {} },
   async record() {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const rec = new MediaRecorder(stream), chunks = [];
@@ -774,6 +777,7 @@ const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platfor
 const isEdge = /Edg\//.test(navigator.userAgent);
 function speechWhy(code) {
   const site = 'Click the lock (or tune) icon left of the web address, set Microphone to Allow, then reload the page.';
+  if (/^local/.test(code)) { if (window.Whisper) Whisper.failed = true; return { fallback: true, msg: 'The built-in speech checker couldn\'t run on this device (' + esc(code.slice(7)) + ').' }; }
   switch (code) {
     case 'not-allowed': return { msg: isIOS ? 'The microphone is blocked for this site. In Settings › Safari › Microphone (or Settings › Chrome), allow it, then reload.' : 'The microphone is blocked for this site. ' + site };
     case 'service-not-allowed': return { fallback: true, msg: isIOS ? 'Speech checking needs Siri and Dictation turned on (Settings › General › Keyboard › Enable Dictation).' : 'This browser won\'t let the site use its speech checker.' };
@@ -867,10 +871,10 @@ routes.speak = () => {
       } catch { line(null, 'Couldn\'t measure the sound level.'); }
       stream.getTracks().forEach(t => t.stop());
     }
-    if (!Speech.SR) line(false, 'This browser has no speech checker, so speaking uses record-and-compare. ' + (isIOS ? 'On iPhone, Safari with Siri and Dictation on supports it.' : 'Chrome on a computer supports it.'));
+    if (!Speech.SR && !Speech.local()) line(false, 'This browser has no speech checker, so speaking uses record-and-compare. ' + (isIOS ? 'On iPhone, Safari with Siri and Dictation on supports it.' : 'Chrome on a computer supports it.'));
     else {
       line(null, 'Now say 「こんにちは」…');
-      try { const alts = await Speech.listen(); line(true, 'Speech checker works. Heard: <span lang="ja">' + esc(alts[0] || '') + '</span>'); Speech.broken = false; Speech.lastWhy = ''; }
+      try { const alts = await Speech.listen();  line(true, (Speech.local() ? 'Built-in speech checker' : 'Speech checker') + ' works. Heard: <span lang="ja">' + esc(alts[0] || '') + '</span>'); Speech.broken = false; Speech.lastWhy = ''; }
       catch (err) { const w = speechWhy(err.message); line(false, w.msg); if (w.fallback) { Speech.broken = true; Speech.lastWhy = w.msg; } }
     }
     btn.disabled = false;
@@ -1596,7 +1600,7 @@ routes.settings = () => {
       <button class="btn" id="test">${icon.say} Test: 今日はいい天気ですね。</button></div>
     <div class="card set"><h3>Speaking</h3>
       <label class="check"><input type="checkbox" id="spq"> Speaking questions in lesson quizzes</label>
-      <p class="small faint" style="margin:6px 0 0">${Speech.SR ? 'This browser can check your pronunciation with speech recognition (sent to your browser\'s speech service).' : 'This browser can\'t check speech automatically, so you record yourself and compare with the natural voice.'} In a quiz you can also tap "Can't talk right now" to skip them once.</p></div>
+      <p class="small faint" style="margin:6px 0 0">${Speech.local() ? 'Your speech is checked by the built-in speech checker, on this device (nothing is sent anywhere).' : Speech.SR ? 'This browser can check your pronunciation with speech recognition (sent to your browser\'s speech service).' : 'This browser can\'t check speech automatically, so you record yourself and compare with the natural voice.'} In a quiz you can also tap "Can't talk right now" to skip them once.</p></div>
     <div class="card set"><h3>Lessons and reviews</h3>
       <div class="field"><label for="bt">Lesson batch size</label><select id="bt">${[3, 5, 7, 10, 15].map(n => `<option>${n}</option>`).join('')}</select></div>
       <div class="field"><label for="or">Review order</label><select id="or"><option value="random">Random</option><option value="level">Lower levels first</option></select></div>
@@ -1654,6 +1658,7 @@ routes.settings = () => {
   if (S.pitch !== false) setTimeout(() => Pitch.load(), 1500);
   doSync(false);
   if (window.Offline) Offline.boot();
+  if (window.Whisper) Whisper.boot();
   setInterval(() => { if (location.hash === '' || location.hash === '#home') doSync(false); }, 10 * 60000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const hadSW = !!navigator.serviceWorker.controller;

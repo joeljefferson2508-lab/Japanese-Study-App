@@ -58,11 +58,46 @@
         '<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn pri" id="offgo" type="button">' + t('Download everything', 'すべてダウンロード') + '</button>' +
         '<button class="btn" id="offdel" type="button">' + t('Remove downloads', 'ダウンロードを削除') + '</button></div>' +
         '<label class="check" style="margin-top:8px"><input type="checkbox" id="offauto"> ' + t('Download new audio automatically', '新しい音声を自動でダウンロード') + '</label>' +
+        Offline.speechHtml() +
         (desktop ? '<p class="small faint" style="margin:6px 0 0">' + t('Desktop app ', 'デスクトップアプリ ') + String(window.jhubDesktop.version || '').replace(/[^\w.\-]/g, '') + '</p>' : '') +
         '</div>';
     },
+    speechHtml: function () {
+      if (!window.Whisper || !Whisper.supported()) return '';
+      var sz = Whisper.size();
+      return '<h4 style="margin:16px 0 4px">' + t('Built-in speech checker', '内蔵の発音チェッカー') + '</h4>' +
+        '<p class="small mute" style="margin:0 0 8px">' + t('Checks your speaking on this ' + (desktop ? 'computer' : 'device') + ' with the Whisper speech model: free, private, and it works offline. It\'s downloaded once.',
+          'Whisper音声モデルで、' + (desktop ? 'このパソコン' : 'この端末') + '上で発音をチェックします。無料・非公開で、オフラインでも使えます。ダウンロードは一度だけです。') + '</p>' +
+        '<div class="field"><label for="wsz">' + t('Accuracy', '精度') + '</label><select id="wsz">' +
+        '<option value="base"' + (sz === 'base' ? ' selected' : '') + '>' + t('Standard (about 80 MB, faster)', '標準(約80MB・速い)') + '</option>' +
+        '<option value="small"' + (sz === 'small' ? ' selected' : '') + '>' + t('Better (about 250 MB, best on a computer)', '高精度(約250MB・パソコン向け)') + '</option></select></div>' +
+        '<p class="small" id="wstat"></p>' +
+        '<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn pri" id="wgo" type="button">' + t('Set up speech checker', '発音チェッカーを準備') + '</button>' +
+        '<button class="btn" id="wdel" type="button">' + t('Remove', '削除') + '</button></div>';
+    },
+    bindSpeech: function (card) {
+      var W = window.Whisper, st = card.querySelector('#wstat'); if (!W || !st) return;
+      var go = card.querySelector('#wgo'), del = card.querySelector('#wdel'), sz = card.querySelector('#wsz');
+      var show = function () {
+        if (W.installing) return;
+        st.textContent = W.installed() ? t('Ready. Speaking practice uses it.', '準備完了。スピーキング練習で使われます。') : W.failed ? t('It couldn\'t run on this device.', 'この端末では動作しませんでした。') : t('Not set up yet.', 'まだ準備されていません。');
+        go.hidden = W.installed(); del.hidden = !W.installed() && !localStorage.getItem('whisper.ok');
+      };
+      var run = function () {
+        go.disabled = true; localStorage.removeItem('whisper.off');
+        st.textContent = t('Downloading the speech model…', '音声モデルをダウンロード中…');
+        W.install(function (l, n) { if (st.isConnected && n) st.textContent = t('Downloading the speech model: ', '音声モデルをダウンロード中：') + Offline.mb(l) + ' / ' + Offline.mb(n); })
+          .then(function () { if (st.isConnected) { go.disabled = false; show(); } })
+          .catch(function (e) { if (st.isConnected) { go.disabled = false; st.textContent = t('Couldn\'t set it up: ', '準備できませんでした：') + e.message; } });
+      };
+      go.onclick = run;
+      sz.onchange = function () { W.setSize(sz.value); show(); };
+      del.onclick = function () { localStorage.setItem('whisper.off', '1'); W.remove().then(show); };
+      if (W.installing) { go.disabled = true; st.textContent = t('Setting up in the background…', 'バックグラウンドで準備中…'); W.installing.then(show, show).then(function () { go.disabled = false; }); } else show();
+    },
     bind: function (root) {
       var card = root.querySelector('#offcard'); if (!card) return;
+      Offline.bindSpeech(card);
       var stat = card.querySelector('#offstat'), go = card.querySelector('#offgo'), del = card.querySelector('#offdel'), au = card.querySelector('#offauto');
       au.checked = Offline.auto(); au.onchange = function () { Offline.setAuto(au.checked); if (au.checked) start(); };
       var show = function () {
