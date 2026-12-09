@@ -263,3 +263,21 @@ a.nwi:hover{border-color:var(--line-strong)}
 .para .tr{display:flex;gap:8px;align-items:center}
 .plan .meter{margin:10px 0 6px}
 .pill.focus{background:var(--shu);color:#fff}
+
+.pitch{display:inline-flex;font-family:var(--jp);font-size:15px;line-height:1.5;padding-top:3px;margin-right:6px}
+.pitch>span{padding:0 1px;border-top:1.5px solid transparent}
+.pitch .h{border-top-color:var(--shu)}
+.pitch .u{border-left:1.5px solid var(--shu)}
+.pitch .d{border-right:1.5px solid var(--shu)}
+.pitch .tail{width:6px}
+.nwi .pa{display:block;margin-top:2px}
+.paline:empty,.paline:has(.pa:empty:only-child){display:none}
+.ex li.turn{border-color:var(--shu)}
+.storyp .sent.turn{background:color-mix(in srgb,var(--shu) 18%,transparent)}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:62vh;overflow-y:auto}
+.bub{max-width:88%;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+.bub.them{align-self:flex-start}
+.bub.me{align-self:flex-end;background:var(--ai-soft);border-color:transparent}
+.bub .jp{font-size:1.1em;line-height:1.9}
+.bub .ok{color:var(--ai);margin-top:2px}.bub .fix{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.bub .say,.bub .mine{flex:none}

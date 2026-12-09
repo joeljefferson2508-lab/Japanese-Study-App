@@ -86,3 +86,45 @@ export async function generateSentences({ key, lesson, points, examples, grammar
   const text = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
   return JSON.parse(text).sentences;
 }
+
+const CHAT_SCHEMA = {
+  type: 'object',
+  properties: {
+    correction: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean', description: 'true if the learner\'s last message was correct, natural Japanese (or there was no learner message yet)' },
+        better: { type: 'string', description: 'a corrected or more natural version of the learner\'s last message, with {kanji|reading} ruby; empty if ok' },
+        note: { type: 'string', description: 'one short, kind sentence in English explaining the fix; empty if ok' }
+      },
+      required: ['ok', 'better', 'note'], additionalProperties: false
+    },
+    reply: { type: 'string', description: 'your reply in Japanese, 1 to 3 short sentences, every word containing kanji marked as {kanji|reading}' },
+    reply_en: { type: 'string', description: 'natural English translation of the reply' },
+    suggestion: { type: 'string', description: 'one possible short answer the learner could give next, in Japanese with {kanji|reading} ruby, using only the allowed grammar' }
+  },
+  required: ['correction', 'reply', 'reply_en', 'suggestion'],
+  additionalProperties: false
+};
+
+// Conversation partner that speaks only with grammar and words the learner knows.
+// history: [{ role: 'user' | 'assistant', text }]. fix: optional note about grammar to avoid on a retry.
+export async function chat({ key, scenario, grammar, notYet, kanji, vocab, history, fix }) {
+  const system = 'You are a friendly Japanese conversation partner for one learner. Stay in the scenario and keep the conversation going: answer naturally, then ask one simple question back. ' +
+    'STRICT: use only grammar from the list of lessons the learner has studied. Never use a conjugation, form, particle pattern or ending that is not covered by those lessons, even a common one. When in doubt, say it more simply. ' +
+    'Use kanji only from the learner\'s known kanji; write other words in kana. Prefer the learner\'s known vocabulary. Keep replies short (1 to 3 short sentences). ' +
+    'Mark every word that contains kanji with ruby as {kanji|reading}, covering the whole word (okurigana outside the braces). Never write a kanji outside braces. ' +
+    'Also check the learner\'s last message: accept anything grammatical and understandable, including casual style and kana; only correct real mistakes or clearly unnatural phrasing.';
+  const ctx = `Scenario: ${scenario}\nLessons studied, the ONLY grammar allowed: ${grammar}\nNot learned yet, never use: ${notYet}\nKnown kanji: ${kanji}\nKnown vocabulary: ${vocab}`;
+  const msgs = [{ role: 'user', content: ctx + '\n\n' + (history.length ? 'Conversation so far is below. Reply to the learner\'s last message.' : 'Start the conversation with a short greeting and a simple question that fits the scenario.') }];
+  if (history.length) msgs[0].content += '\n\n' + history.map(m => (m.role === 'user' ? 'Learner: ' : 'You: ') + m.text).join('\n');
+  if (fix) msgs[0].content += '\n\nYour previous attempt used grammar the learner has not learned (' + fix + '). Rewrite it more simply without those forms.';
+  const res = await call(key, {
+    model: 'claude-opus-5-5',
+    max_tokens: 3000,
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: CHAT_SCHEMA } },
+    system, messages: msgs
+  });
+  if (res.stop_reason === 'refusal') throw new Error('Claude declined to reply.');
+  return JSON.parse(res.content.filter(b => b.type === 'text').map(b => b.text).join(''));
+}
