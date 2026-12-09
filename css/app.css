@@ -290,3 +290,4 @@ a.nwi:hover{border-color:var(--line-strong)}
 .info .trx{display:block;line-height:1.5;margin-top:6px;font-family:var(--ui, inherit)}
 
 .warnline{color:var(--warn,#c9822b);margin:6px 0}
+.donecard{text-align:center}.donecard .pill{margin:2px}

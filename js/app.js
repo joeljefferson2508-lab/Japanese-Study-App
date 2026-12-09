@@ -574,7 +574,7 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
       const k = +b.dataset.k, right = k === q.a;
       finish(right);
       box.querySelectorAll('.opt').forEach((x, j) => { if (j === q.a) x.classList.add('right'); else if (j === k) x.classList.add('wrong'); });
-      $('#why', box).innerHTML = `${q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>` : ''}${q.why ? `<p>${right ? '' : '<b>Not quite.</b> '}${ruby(q.why)}</p>` : `<p>${right ? '<b>Correct.</b>' : '<b>Not quite.</b>'}</p>`}<div class="row">${right ? '' : '<button class="btn" id="ovr">Mark as right</button><button class="btn" id="later">Retry later</button>'}<span class="sp"></span><button class="btn pri" id="nx">Next</button></div>`;
+      $('#why', box).innerHTML = `${q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>` : ''}${q.why ? `<p>${right ? '' : '<b>Not quite.</b> '}${q.whyHtml ? q.why : ruby(q.why)}</p>` : `<p>${right ? '<b>Correct.</b>' : '<b>Not quite.</b>'}</p>`}<div class="row">${right ? '' : '<button class="btn" id="ovr">Mark as right</button><button class="btn" id="later">Retry later</button>'}<span class="sp"></span><button class="btn pri" id="nx">Next</button></div>`;
       if (!right) wrongActs(q, () => { b.classList.replace('wrong', 'right'); });
       nextBtn();
     });
@@ -947,7 +947,24 @@ routes.media = () => {
 
 // ---------- daily log (what you did today, for the daily plan) ----------
 function daylog() { const d = LS.get('daylog', {}); if (d.d !== today()) return { d: today() }; return d; }
-function bump(k, n = 1) { const d = daylog(); d[k] = (d[k] || 0) + n; LS.set('daylog', d); }
+function bump(k, n = 1) { const d = daylog(); d[k] = (d[k] || 0) + n; LS.set('daylog', d); setTimeout(maybeCelebrate, 1200); }
+// Finished the last task of today's plan: show the "done for today" screen once, when no question is on screen
+function maybeCelebrate() {
+  if (LS.get('celebrated', '') === today() || location.hash === '#done-today') return;
+  if (document.querySelector('#quiz .q, .sess #ans, .chat textarea:focus')) return;
+  const p = plan(); if (!p.tasks.length || !p.tasks.every(taskDone)) return;
+  LS.set('celebrated', today()); location.hash = '#done-today';
+}
+routes['done-today'] = () => {
+  const { p } = planStatus(), d = daylog(), n = goalStreak(), mins = p.tasks.reduce((a, t) => a + (t.mins || 0), 0);
+  const bits = [[d.greview, 'grammar reviews'], [d.lesson, 'lesson'], [d.story, 'story'], [d.passage, 'passage'], [d.listen, 'listening answers'], [d.speak, 'sentences spoken'], [d.write, 'sentences written'], [d.chat, 'chat messages'], [d.weak, 'weak-spot answers'], [d.habit, 'habit drills']].filter(x => x[0]);
+  main.innerHTML = `<div class="card empty donecard"><div class="stamp">済</div><h1>Done for today</h1><p class="jp" lang="ja" style="font-size:1.2em;margin:0">お疲れさまでした！</p>
+    <p class="mute">You finished all ${p.tasks.length} tasks in today's plan${n > 1 ? `, and that's <b>${n} days</b> in a row` : n === 1 ? '. Day one of a new streak' : ''}.</p>
+    ${bits.length ? `<p class="small">${bits.map(([v, t]) => `<span class="pill">${v} ${t}</span>`).join(' ')}</p>` : ''}
+    <ol class="lessons plan-list" style="text-align:left;margin:14px 0">${p.tasks.map(x => `<li class="done"><a href="${x.href}"><span class="num">✓</span><span>${esc(x.t)}</span></a></li>`).join('')}</ol>
+    <p class="small mute">A new plan is ready tomorrow. Anything extra you do now still counts toward your progress.</p>
+    <div class="row" style="justify-content:center"><a class="btn pri" href="#home">Back to dashboard</a><a class="btn" href="#today">See the plan</a></div></div>`;
+};
 
 // ---------- grammar reviews (spaced repetition) ----------
 // Every hand-written question of a finished lesson, and every sentence you save, becomes a card.
@@ -1124,7 +1141,7 @@ document.addEventListener('click', e => { const a = e.target.closest('a[href^="#
 function nextPlanHtml() {
   if (!sessionStorage.getItem('planRun')) return '';
   const { p, dn, all } = planStatus(), here = location.hash || '#home';
-  if (all) return `<div class="nextplan row" style="margin-top:12px"><span class="sp small">Today's plan is done. お疲れさま！</span><a class="btn" href="#today">See the plan</a></div>`;
+  if (all) { setTimeout(maybeCelebrate, 1500); return `<div class="nextplan row" style="margin-top:12px"><span class="sp small">That finishes today's plan. お疲れさま！</span><a class="btn pri" href="#done-today">See today's summary</a></div>`; }
   const left = p.tasks.filter(x => !taskDone(x)), nx = left.find(x => x.href !== here) || left[0]; if (!nx) return '';
   return `<div class="nextplan row" style="margin-top:12px"><span class="sp small"><span class="mute">Today's plan · ${dn} of ${p.tasks.length} done. Next:</span> ${esc(nx.t)} <span class="mute">(~${fmtMin(taskMins(nx))})</span></span><a class="btn pri" href="${nx.href}">Next in today's plan</a></div>`;
 }
@@ -1139,7 +1156,7 @@ routes.today = () => {
     <ol class="lessons plan-list">${p.tasks.map(x => { const ok = taskDone(x); return `<li class="${ok ? 'done' : ''}"><a href="${x.href}"><span class="num" data-tick="${x.id}" role="button" aria-label="${ok ? 'Mark not done' : 'Mark done'}">${ok ? '✓' : x.icon}</span><span><b>${esc(x.t)}</b>${x.focus ? ' <span class="pill focus">Focus</span>' : ''}<br><span class="small mute">${esc(x.why)}</span></span><span class="small mute" style="text-align:right">${ok ? '' : '~' + fmtMin(taskMins(x))}${taskProg(x) ? '<br>' + taskProg(x) : ''}</span></a></li>`; }).join('')}</ol>
     <div class="card set" style="margin-top:14px"><div class="field" style="margin:0"><span style="font-weight:600;font-size:14px">How much each day</span><div class="seg" role="group">${Object.entries(GOALS).map(([k, [nm]]) => `<button data-goal="${k}" aria-pressed="${(S.goal || 'heavy') === k}">${nm}</button>`).join('')}</div></div></div>`;
   main.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = b.dataset.goal; saveS(); LS.del('plan'); go(); });
-  main.querySelectorAll('[data-tick]').forEach(el => el.onclick = e => { e.preventDefault(); e.stopPropagation(); const d = daylog(), m = new Set(d.manual || []), id = el.dataset.tick; m.has(id) ? m.delete(id) : m.add(id); d.manual = [...m]; LS.set('daylog', d); go(); });
+  main.querySelectorAll('[data-tick]').forEach(el => el.onclick = e => { e.preventDefault(); e.stopPropagation(); const d = daylog(), m = new Set(d.manual || []), id = el.dataset.tick; m.has(id) ? m.delete(id) : m.add(id); d.manual = [...m]; LS.set('daylog', d); go(); setTimeout(maybeCelebrate, 500); });
   $('#replan').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Refreshing…'; try { if (WK.hasToken()) await WK.sync(); refreshKnown(); } catch (err) { toast(err.message); } rebuildPlan(LS.get('plan', null)); toast('Plan refreshed.'); go(); };
 };
 
@@ -1316,9 +1333,9 @@ routes.habit = tag => {
   let qs = [];
   if (H[1]) {
     const items = sample(particleItems(H[1]), 10);
-    qs = items.map(it => { const blank = it.jp.slice(0, it.at) + '＿' + it.jp.slice(it.at + 1); const o = H[1].slice(); return { q: 'Which particle fits?', jp: blank, o, a: o.indexOf(it.p), why: `${ruby(it.jp)}<br><span class="small mute">${esc(it.en)}</span>`, lid: it.lid, noSay: true }; });
+    qs = items.map(it => { const blank = it.jp.slice(0, it.at) + '＿' + it.jp.slice(it.at + 1); const o = H[1].slice(); return { q: 'Which particle fits?', jp: blank, o, a: o.indexOf(it.p), why: `${ruby(it.jp)}<br><span class="small mute">${esc(it.en)}</span>`, whyHtml: true, lid: it.lid, noSay: true }; });
   }
-  const mine = (x.ex || []).filter(e => e.fix && e.ans && normJp(e.fix) !== normJp(e.ans)).map(e => { const o = shuffle([e.fix, e.ans]); return { q: 'Which sounds natural?', o, a: o.indexOf(e.fix), plainOpts: false, why: esc(e.note || '') }; });
+  const mine = (x.ex || []).filter(e => e.fix && e.ans && normJp(e.fix) !== normJp(e.ans)).map(e => { const o = shuffle([e.fix, e.ans]); return { q: 'Which sounds natural?', o, a: o.indexOf(e.fix), plainOpts: false, why: e.note || '' }; });
   if (H[2] && done.has(H[2])) qs = qs.concat(sample(L[lessonIdx(H[2])].quiz, H[1] ? 2 : 5).map(q => ({ ...q, lid: H[2] })));
   qs = shuffle(qs.concat(mine.slice(0, 4))).slice(0, 12);
   if (qs.length < 3) { $('#quiz').innerHTML = `<div class="card empty">Not enough practice sentences for this one yet. Review the lesson above, and the drill fills up as you finish more lessons.</div>`; return; }
