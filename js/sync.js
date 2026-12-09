@@ -58,10 +58,29 @@
     return changed;
   }
 
+  // ---- where the encrypted file lives ----
+  // Sync codes starting "c-" use the app's own small sync server (no account needed; tools/sync-worker).
+  // Other codes are a GitHub Gist id, saved with the person's own GitHub token.
+  const SERVER = raw.get('sync.server', '') || 'REPLACE_WITH_WORKER_URL';
+  const hasServer = () => /^https?:\/\//.test(SERVER);
+  const isCf = id => /^c-/.test(id);
+  async function writeKey(id, pass) { const h = await crypto.subtle.digest('SHA-256', enc.encode('jhub-sync|' + id + '|' + pass)); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+  async function cfGet(id) {
+    let r; try { r = await fetch(SERVER + '/v1/' + id, { cache: 'no-store' }); } catch { throw new Error('Couldn\'t reach the sync server.'); }
+    if (r.status === 404) throw new Error('No sync data found for that code.');
+    if (!r.ok) throw new Error('Sync server error ' + r.status);
+    return (await r.json()).data;
+  }
+  async function cfPut(id, pass, body) {
+    let r; try { r = await fetch(SERVER + '/v1/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Write-Key': await writeKey(id, pass) }, body }); } catch { throw new Error('Couldn\'t reach the sync server.'); }
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'Sync server error ' + r.status); }
+  }
+
   // ---- GitHub Gist ----
   const conf = () => ({ id: raw.get('sync.gist', ''), pass: raw.get('sync.pass', '') });
   const gh = (path, opt = {}) => { const t = raw.get('gh.token', ''); return fetch('https://api.github.com/' + path, { ...opt, headers: { Accept: 'application/vnd.github+json', ...(t ? { Authorization: 'Bearer ' + t } : {}), ...(opt.headers || {}) } }); };
   async function fetchRemote(id) {
+    if (isCf(id)) return cfGet(id);
     const r = await gh('gists/' + id + '?t=' + Date.now(), { cache: 'no-store' });
     if (r.status === 404) throw new Error('No sync data found for that code.');
     if (!r.ok) throw new Error('GitHub error ' + r.status);
@@ -72,15 +91,16 @@
   let pushing = null, timer = null, status = '';
   const setStatus = s => { status = s; const el = document.getElementById('syncstat'); if (el) el.textContent = s; };
   async function push() {
-    const { id, pass } = conf(); if (!id || !pass || !raw.get('gh.token', '')) return;
+    const { id, pass } = conf(); if (!id || !pass || (!isCf(id) && !raw.get('gh.token', ''))) return;
     if (pushing) return pushing;
     pushing = (async () => {
       try {
         // merge first so another device's changes are never overwritten
         try { const rem = await open(await fetchRemote(id), pass); if (merge(rem)) needReload = true; } catch (e) { if (/passphrase/.test(e.message)) throw e; }
         const body = await seal(snapshot(), pass);
+        if (isCf(id)) await cfPut(id, pass, body); else {
         const r = await gh('gists/' + id, { method: 'PATCH', body: JSON.stringify({ files: { [FILE]: { content: body } } }) });
-        if (!r.ok) throw new Error('GitHub error ' + r.status);
+        if (!r.ok) throw new Error('GitHub error ' + r.status); }
         raw.set('sync.last', Date.now()); setStatus('Synced ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
       } catch (e) { setStatus('Sync failed: ' + e.message); }
       finally { pushing = null; }
@@ -111,6 +131,17 @@
     },
     makePass: () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(20)); return [...r].map(x => a[x % a.length]).join('').replace(/(.{5})(?!$)/g, '$1-'); },
     pass: () => conf().pass,
+    hasServer,
+    // first device, no account: a new code on the app's sync server
+    async createSimple(pass) {
+      if (!hasServer()) throw new Error('The no-account sync server isn\'t set up yet.');
+      pass = pass || Sync.makePass();
+      if (pass.length < 8) throw new Error('Use a passphrase of at least 8 characters.');
+      const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(22));
+      const id = 'c-' + [...r].map(x => a[x % a.length]).join('');
+      await cfPut(id, pass, await seal(snapshot(), pass)); // fails here if the server can't be reached
+      raw.set('sync.gist', id); raw.set('sync.pass', pass); raw.set('sync.last', Date.now()); setStatus('Synced');
+    },
     // first device: create the gist with a GitHub token (gist scope)
     async create(token, pass) {
       if (!pass) pass = Sync.makePass();
