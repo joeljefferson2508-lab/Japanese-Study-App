@@ -111,6 +111,12 @@ function ruby(src) {
     return `<ruby class="${known ? 'k' : ''}${fresh ? ' nk' : ''}"${fresh ? ` data-w="${b}" data-r="${r}"` : ''}>${b}<rt>${r}</rt></ruby>`;
   });
 }
+// Romaji → kana as you type, keeping the cursor where it was (so editing earlier in the answer works)
+function kanaInput(inp) {
+  const v = inp.value, c = inp.selectionStart == null ? v.length : inp.selectionStart;
+  const before = Kana.toKana(v.slice(0, c), false), after = Kana.toKana(v.slice(c), false), nv = before + after;
+  if (nv !== v) { inp.value = nv; try { inp.setSelectionRange(before.length, before.length); } catch {} }
+}
 const plain = src => src.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
 
 // ---------- interactive lesson pieces ----------
@@ -631,7 +637,7 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
         <form id="wf" class="ansrow" autocomplete="off"><input class="ans jpin" id="wa" inputmode="text" enterkeyhint="go" placeholder="日本語で (romaji turns into kana)" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"><button class="btn pri go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
         <p class="small faint" style="margin:8px 0 0">Kanji or kana are both fine. You can leave out 私は.</p><div class="why" id="why"></div></div>`;
       const inp = $('#wa', box);
-      inp.oninput = () => { const v = Kana.toKana(inp.value, false); if (v !== inp.value) inp.value = v; };
+      inp.oninput = () => kanaInput(inp);
       $('#wf', box).onsubmit = async e => {
         e.preventDefault(); if (box.dataset.locked) return;
         inp.value = Kana.toKana(inp.value, true);
@@ -1370,7 +1376,7 @@ routes.chat = () => {
   if (!log.msgs.length) ask();
   $('#sc').onchange = () => { log.sc = $('#sc').value; log.msgs = []; LS.set('chat.log', log); render(); ask(); };
   $('#newc').onclick = () => { log.msgs = []; LS.set('chat.log', log); render(); ask(); };
-  inp.oninput = () => { const v = Kana.toKana(inp.value, false); if (v !== inp.value) inp.value = v; };
+  inp.oninput = () => kanaInput(inp);
   $('#cf').onsubmit = e => { e.preventDefault(); if (chatBusy) return; inp.value = Kana.toKana(inp.value, true); const t = inp.value.trim(); if (!t) return; log.msgs.push({ role: 'user', text: t }); inp.value = ''; LS.set('chat.log', log); render(); bump('chat'); markStudied(); ask(); };
   $('#hint').onclick = () => { const a = [...log.msgs].reverse().find(m => m.role === 'assistant'); if (a && a.sug) { $('#cstat').innerHTML = `Try: <span class="jp" lang="ja">${ruby(a.sug)}</span>`; } };
   const cm = $('#cmic'); if (cm) cm.onclick = async () => { cm.classList.add('on'); try { const alts = await Speech.listen(); inp.value = alts[0] || ''; inp.focus(); } catch (err) { if (/not-allowed|service-not-allowed/.test(err.message)) { Speech.broken = true; cm.remove(); } toast(err.message === 'no-speech' ? 'Didn\'t catch anything.' : 'Speech input isn\'t available here.'); } finally { cm.classList.remove('on'); } };
@@ -1525,7 +1531,7 @@ function srsSession({ title, items, onItemDone, endText }) {
       <form id="f" class="ansrow" autocomplete="off"><input class="ans${kind === 'reading' ? ' jpin' : ''}" id="ans" inputmode="text" enterkeyhint="go" placeholder="${kind === 'reading' ? '答え' : 'Your answer'}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Answer"><button class="btn pri go" id="go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
       <div class="row" style="margin-top:10px" id="after"></div><div id="more"></div></div>`;
     const inp = $('#ans');
-    if (kind === 'reading') inp.oninput = () => { const v = Kana.toKana(inp.value, false); if (v !== inp.value) inp.value = v; };
+    if (kind === 'reading') inp.oninput = () => kanaInput(inp);
     // Wrap up: stop pulling in new items and drop the ones not answered yet; finish only the started ones.
     // The item on screen and any item with one half already answered stay; everything else waits for next time.
     $('#wrap').onclick = () => {
