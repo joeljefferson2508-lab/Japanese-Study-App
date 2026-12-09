@@ -19,6 +19,12 @@ const nextLesson = () => L.find(l => !done.has(l.id));
 // Cumulative pool: everything from lessons finished so far (plus, optionally, the one open now).
 const unlocked = (extra) => L.filter(l => done.has(l.id) || l.id === extra);
 
+// Claude keys: strip spaces, line breaks, invisible characters, quotes and "Bearer" that sneak in when copying,
+// then say plainly what kind of key it is.
+const cleanKey = v => { v = String(v || '').normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF\u00A0\s"'“”‘’`]/g, '').replace(/^(bearer|x-api-key:?|anthropic_api_key=?)/i, ''); const m = v.match(/sk-ant-[A-Za-z0-9_-]+/); return m ? m[0] : v; };
+const keyKind = v => { v = cleanKey(v); return /^sk-ant-api\d*-[A-Za-z0-9_-]{20,}$/.test(v) ? 'ok' : /^sk-ant-api/.test(v) ? 'short' : /^sk-ant-oat/.test(v) ? 'oat' : /^sk-ant-usr/.test(v) ? 'usr' : /^sk-ant-admin/.test(v) ? 'admin' : /^sk-ant-sid/.test(v) ? 'sid' : !v ? 'empty' : 'other'; };
+const keyProblem = v => ({ usr: 'That is a user token (sk-ant-usr…), not an API key, so Claude won\'t accept it here. Make an API key at platform.claude.com/settings/keys (Create Key); it starts with sk-ant-api03-.', short: 'That looks like a Claude API key but part of it is missing. Copy the whole key again (it is long and ends without spaces).', oat: 'That is a Claude.ai or Claude Code sign-in token (sk-ant-oat…), which only works inside those apps. Make an API key at platform.claude.com › API keys instead; it starts with sk-ant-api03-.', admin: 'That is an Admin key (sk-ant-admin…), which can\'t send messages. Make a regular API key at platform.claude.com › API keys; it starts with sk-ant-api03-.', sid: 'That is a browser session cookie, not a key. Make an API key at platform.claude.com › API keys; it starts with sk-ant-api03-.', other: `That doesn't look like a Claude API key (it starts with "${esc(cleanKey(v).slice(0, 8))}…"). Make one at platform.claude.com › API keys; it starts with sk-ant-api03-.`, empty: 'Paste your key first.' })[keyKind(v)] || '';
+const aiKey = () => cleanKey(LS.get('ai.key', ''));
 let toastT; function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); } t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 3200); }
 
 // ---------- furigana ----------
@@ -381,10 +387,10 @@ routes.lesson = id => {
 // Fresh example sentences written by Claude from the learner's WaniKani words (needs a Claude API key).
 const genFor = l => (LS.get('gen.' + l.id, null) || { list: [] }).list;
 function genBox(l, i) {
-  const box = $('#gen'), key = LS.get('ai.key', ''), list = genFor(l);
+  const box = $('#gen'), key = aiKey(), list = genFor(l);
   const body = list.length
     ? `<p class="small mute" style="margin:0 0 8px">Written for you from kanji and words you've started on WaniKani, using only grammar up to this lesson. They're also used in this lesson's quiz.</p>${exList(list)}<div class="row" style="margin-top:10px"><button class="btn" id="genb">Write a new set</button></div>`
-    : key && !/^sk-ant-api/.test(key.trim()) ? `<p class="small" style="margin:0">The key saved in <a href="#settings">Settings</a> isn't a Claude API key. Remove it there and paste one from platform.claude.com › API keys (it starts with sk-ant-api).</p>`
+    : key && keyKind(key) !== 'ok' ? `<p class="small" style="margin:0">The key saved in <a href="#settings">Settings</a> isn't a Claude API key. Remove it there and paste one from platform.claude.com › API keys (it starts with sk-ant-api).</p>`
     : key ? `<p class="small mute" style="margin:0 0 10px">Get 10 new sentences for this lesson, written by Claude from the kanji and vocabulary you've started on WaniKani. Takes about half a minute and costs a few cents.</p><button class="btn pri" id="genb">Write sentences for me</button>`
     : `<p class="small mute" style="margin:0">Add a Claude API key in <a href="#settings">Settings</a> to get sentences written from your own WaniKani words.</p>`;
   box.innerHTML = body + '<p class="small" id="genmsg" style="margin:8px 0 0"></p>';
@@ -446,7 +452,7 @@ function writeMatches(answer, model) {
 }
 
 async function aiGrade(q, answer) {
-  const key = LS.get('ai.key', '');
+  const key = aiKey();
   if (!key) return null;
   const mod = await import('./ai.js');
   const known = unlocked(q.lesson.id).map(x => plain(x.title)).join('; ');
@@ -1096,8 +1102,8 @@ new MutationObserver(() => fillPitch(main)).observe(main, { childList: true, sub
 const SCENARIOS = [['free', 'Free chat', 'a relaxed chat about daily life, hobbies and the learner\'s day'], ['intro', 'Introducing yourself', 'meeting someone new and introducing yourselves'], ['cafe', 'At a café', 'you work at a café and the learner is a customer ordering'], ['weekend', 'Weekend plans', 'talking about what you each did or will do on the weekend'], ['shop', 'Shopping', 'you are a shop clerk and the learner is shopping for clothes or gifts'], ['food', 'Food you like', 'talking about favorite foods and cooking'], ['travel', 'Travel', 'talking about places in Japan the learner wants to visit']];
 let chatBusy = false;
 routes.chat = () => {
-  const key = LS.get('ai.key', '').trim();
-  if (!/^sk-ant-api/.test(key)) { main.innerHTML = `<h1>Conversation</h1><div class="card empty"><p>The conversation partner uses Claude with your own API key. Add a key that starts with sk-ant-api in Settings.</p><a class="btn pri" href="#settings">Open Settings</a></div>`; return; }
+  const key = aiKey();
+  if (keyKind(key) !== 'ok') { main.innerHTML = `<h1>Conversation</h1><div class="card empty"><p>The conversation partner uses Claude with your own API key. Add a key that starts with sk-ant-api in Settings.</p><a class="btn pri" href="#settings">Open Settings</a></div>`; return; }
   if (!done.size) { main.innerHTML = `<h1>Conversation</h1><div class="card empty"><p>Finish lesson 1 first, so there's grammar to talk with.</p><a class="btn pri" href="#lesson-${L[0].id}">Start lesson 1</a></div>`; return; }
   const log = LS.get('chat.log', { sc: 'free', msgs: [] });
   main.innerHTML = `<h1>Conversation</h1><p class="mute">Chat with Claude using only grammar you've learned and words you know. Your mistakes get a gentle fix. Each reply costs well under a cent.</p>
@@ -1427,7 +1433,7 @@ routes.settings = () => {
       <p class="small faint" id="syncmsg" style="margin:8px 0 0">The token stays on this device and is only sent to WaniKani.</p></div>
     <div class="card set"><h3>Writing answers (optional AI check)</h3>
       <p class="small mute">${JA ? '作文の答えは、まず内蔵の解答と照合します。Claude APIキーがあれば、それ以外の答えもClaudeが確認し、正しい言い方ならどれでも正解にして、より自然な言い方があれば提案します。1回のチェックは1セント未満です。キーは<a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>で取得できます。' : 'Written answers are first checked against built-in answers. With a Claude API key, anything else is checked by Claude, which accepts any correct phrasing and suggests a more natural one when needed. Each check costs well under a cent. Get a key from the <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>.'}</p>
-      ${hasKey ? `<div class="row"><span class="sp">${/^sk-ant-api/.test(LS.get('ai.key', '').trim()) ? 'Key saved on this device.' : '<b>The saved key isn\'t a Claude API key.</b> Remove it and paste one that starts with sk-ant-api.'}</span><button class="btn" id="aidel">Remove key</button></div>` : `<form id="aik" class="row"><input id="aikv" class="tok sp" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Claude API key"><button class="btn pri">Save</button></form>`}
+      ${hasKey ? `<div class="row"><span class="sp">${keyKind(LS.get('ai.key', '')) === 'ok' ? 'Key saved on this device.' : '<b>' + keyProblem(LS.get('ai.key', '')) + '</b> Remove it and paste a new one.'}</span><button class="btn" id="aidel">Remove key</button></div>` : `<form id="aik" class="row"><input id="aikv" class="tok sp" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Claude API key"><button class="btn pri">Save</button></form>`}
       <p class="small faint" style="margin:8px 0 0">The key stays on this device and is only sent to api.anthropic.com.</p></div>
     <div class="card set"><h3>Furigana</h3>
       <div class="field"><label for="furi">Show furigana</label><select id="furi"><option value="unknown">Only on kanji I haven't learned on WaniKani</option><option value="all">Always</option><option value="none">Never (tap a sentence to show)</option></select></div>
@@ -1471,8 +1477,8 @@ routes.settings = () => {
   if (tok) tok.onsubmit = async e => { e.preventDefault(); const v = $('#tokv').value.trim(); if (!v) { $('#tokv').classList.add('shake'); return; } WK.setToken(v); try { await WK.sync(m => $('#syncmsg').textContent = m); refreshKnown(); toast('WaniKani connected.'); location.hash = 'home'; } catch (err) { $('#syncmsg').textContent = err.message; } };
   const sy = $('#sync'); if (sy) sy.onclick = async () => { try { await WK.sync(m => $('#syncmsg').textContent = m); refreshKnown(); $('#syncmsg').textContent = 'Up to date.'; } catch (err) { $('#syncmsg').textContent = err.message; } };
   const dc = $('#disc'); if (dc) dc.onclick = async () => { await WK.disconnect(); refreshKnown(); go(); };
-  const ak = $('#aik'); if (ak) ak.onsubmit = e => { e.preventDefault(); const v = $('#aikv').value.trim(); if (!v) return;
-    if (!/^sk-ant-api/.test(v)) { $('#aikv').classList.remove('shake'); void $('#aikv').offsetWidth; $('#aikv').classList.add('shake'); toast('That isn\'t a Claude API key. Make one at platform.claude.com › API keys; it starts with sk-ant-api.'); return; } LS.set('ai.key', v); toast('Key saved on this device.'); go(); };
+  const ak = $('#aik'); if (ak) ak.onsubmit = e => { e.preventDefault(); const v = cleanKey($('#aikv').value); if (!v) return;
+    if (keyKind(v) !== 'ok') { $('#aikv').classList.remove('shake'); void $('#aikv').offsetWidth; $('#aikv').classList.add('shake'); const pr = keyProblem(v); toast(pr); let n = $('#aikmsg'); if (!n) { n = document.createElement('p'); n.id = 'aikmsg'; n.className = 'small'; ak.after(n); } n.textContent = pr; return; } LS.set('ai.key', v); toast('Key saved on this device.'); go(); };
   const ad = $('#aidel'); if (ad) ad.onclick = () => { LS.del('ai.key'); go(); };
 };
 
