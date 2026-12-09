@@ -76,9 +76,19 @@ function wordMeaning(b) {
   return { m: v ? v.data.meanings[0].meaning : parts.join(' + '), id: k ? k.id : null };
 }
 // Words in a lesson that use kanji not started on WaniKani yet
+// Kana-only words (data/kanavocab.js) that this lesson or story uses first, plus untaught ones from before it: shown in New words whether or not WaniKani is connected.
+const KV = window.KANA_VOCAB || {};
+function kanaWords(unitId, before) {
+  // earlier lessons and stories too, so words from ones finished before this list existed still get taught once
+  const ids = [unitId]; if (before != null) { L.slice(0, before).forEach(x => ids.push(x.id)); STORIES.forEach(st => { if (lessonIdx(st.after) < before) ids.push('story:' + st.id); }); }
+  const out = [], seen = new Set();
+  for (const id of ids) for (const [b, m] of KV[id] || []) if (!taught.has(b) && !seen.has(b)) { seen.add(b); out.push({ b, r: '', m, kana: true }); }
+  return out;
+}
 function newWords(l) {
-  if (!wkOn()) return [];
-  const seen = new Map();
+  const kw = kanaWords(l.id, lessonIdx(l.id));
+  if (!wkOn()) return kw;
+  const seen = new Map(kw.map(w => [w.b, w]));
   for (const [jp] of l.ex.concat(l.read.lines)) jp.replace(/\{([^|}]+)\|([^}]+)\}/g, (_, b, r) => { if (!seen.has(b) && isNewWord(b)) seen.set(b, { b, r, ...wordMeaning(b) }); return ''; });
   return [...seen.values()];
 }
@@ -371,8 +381,8 @@ routes.lesson = id => {
     <div class="row" style="margin-top:12px">${l.tk ? `<a class="btn" href="${tk}" target="_blank" rel="noopener">Tae Kim's chapter</a>` : ''}${l.dolly ? `<a class="btn" href="${yt}" target="_blank" rel="noopener">Related Cure Dolly videos</a>` : ''}</div>
     <h2>Key points</h2><ul class="pts">${l.points.map(p => `<li>${ruby(p)}</li>`).join('')}</ul>
     ${l.table ? `<div class="scroll"><table class="t">${l.table.map((r, ri) => `<tr>${r.map(c => ri ? `<td class="jp" style="font-size:17px;line-height:1.9">${ruby(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div>` : ''}
-    ${nw.length ? `<h2>New words</h2><div class="card newwords"><p class="small mute" style="margin:0 0 10px">These use kanji you haven't started on WaniKani yet. Have a quick look before the examples. In sentences they're underlined; tap one to see its meaning. Once you finish this lesson (or get one right in the drill), it counts as known everywhere in the app.</p>
-      <div class="nw">${nw.map(w => `<${w.id ? `a href="#item-${w.id}"` : 'div'} class="nwi"><span class="jp" lang="ja">${esc(w.b)}</span><span class="r" lang="ja">${esc(w.r)}</span>${pa(w.b, w.r)}<span class="m">${esc(w.m || '')}</span></${w.id ? 'a' : 'div'}>`).join('')}</div>
+    ${nw.length ? `<h2>New words</h2><div class="card newwords"><p class="small mute" style="margin:0 0 10px">Words this lesson uses that you haven't learned yet. Have a quick look before the examples. Kanji words are underlined in sentences; tap one to see its meaning. Once you finish this lesson (or get one right in the drill), it counts as known everywhere in the app.</p>
+      <div class="nw">${nw.map(w => `<${w.id ? `a href="#item-${w.id}"` : 'div'} class="nwi"><span class="jp" lang="ja">${esc(w.b)}</span>${w.r ? `<span class="r" lang="ja">${esc(w.r)}</span>` : ''}${pa(w.b, w.r || w.b)}<span class="m">${esc(w.m || '')}</span></${w.id ? 'a' : 'div'}>`).join('')}</div>
       ${nw.filter(w => w.m).length >= 2 ? '<div class="row" style="margin-top:12px"><button class="btn" id="nwdrill">Quick drill</button></div><div id="nwq" style="margin-top:10px"></div>' : ''}</div>` : ''}
     <h2>Examples</h2><p class="small mute">Tap a sentence to show its furigana, tap the English to reveal it, and press the speaker to hear it.${wkOn() ? ' Sentences that use only kanji you know on WaniKani come first.' : ''}</p>
     ${exList(byKnown(l.ex))}
@@ -385,7 +395,7 @@ routes.lesson = id => {
   TTS.prefetch(l.ex.concat(l.read.lines).map(([jp]) => plain(jp)));
   const dr = $('#nwdrill'); if (dr) dr.onclick = () => {
     const ws = nw.filter(w => w.m), extra = sample([...WK.subjects.values()].filter(x => x.object === 'vocabulary'), 12).map(x => x.data.meanings[0].meaning);
-    const qs = sample(ws, 8).map(w => { const o = shuffle([w.m, ...sample([...new Set(ws.map(x => x.m).concat(extra))].filter(m => m !== w.m), 3)]); return { q: 'What does this mean?', jp: `{${w.b}|${w.r}}`, o, a: o.indexOf(w.m), plainOpts: true, word: w.b }; });
+    const qs = sample(ws, 8).map(w => { const o = shuffle([w.m, ...sample([...new Set(ws.map(x => x.m).concat(extra))].filter(m => m !== w.m), 3)]); return { q: 'What does this mean?', jp: w.r ? `{${w.b}|${w.r}}` : w.b, o, a: o.indexOf(w.m), plainOpts: true, word: w.b }; });
     dr.remove(); runQuiz($('#nwq'), qs, sc => `<p><b>${sc} / ${qs.length}</b> new words.</p>`, () => {}, { onAnswer: (q, right) => { if (right) teach([q.word]); } });
   };
   $('#shadow').onclick = e => shadowRun(l.read.lines, e.currentTarget, [...$('#playall').closest('.row').nextElementSibling.querySelectorAll('li')]);
@@ -503,7 +513,7 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
   box.addEventListener('click', e => { if (e.target.closest('[data-restart]')) { LS.del(opts.saveKey); go(); } });
   const nextBtn = () => { const b = $('#nx', box); b.onclick = () => { delete box.dataset.locked; i++; show(); }; b.focus(); };
   const show = () => {
-    if (i >= qs.length) { if (opts.saveKey) LS.del(opts.saveKey); box.innerHTML = `<div class="card">${endHtml(score, qs0.length - skipped)}</div>`; box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => onAct(b.dataset.act)); return; }
+    if (i >= qs.length) { if (opts.saveKey) LS.del(opts.saveKey); box.innerHTML = `<div class="card">${endHtml(score, qs0.length - skipped)}${nextPlanHtml()}</div>`; box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => onAct(b.dataset.act)); return; }
     const q = qs[i];
     save();
     const head = `<div class="row small mute"><span>Question ${i + 1} of ${qs.length}${q.kind ? ' · ' + label[q.kind] : ''}</span><span class="sp"></span><span>${score} correct</span>${opts.saveKey && (st || i) ? '<button class="btn quiet" data-restart style="min-height:30px;padding:0 10px">Start over</button>' : ''}</div><div class="prog" style="margin-top:6px"><i style="width:${i / qs.length * 100}%"></i></div>`;
@@ -642,8 +652,9 @@ const storyOpen = st => L.slice(0, lessonIdx(st.after) + 1).every(l => done.has(
 const storyLeft = st => L.slice(0, lessonIdx(st.after) + 1).filter(l => !done.has(l.id)).length;
 let storiesRead = new Set(LS.get('stories.read', []));
 function storyWords(st) {
-  if (!wkOn()) return [];
-  const seen = new Map();
+  const kw = kanaWords('story:' + st.id);
+  if (!wkOn()) return kw;
+  const seen = new Map(kw.map(w => [w.b, w]));
   for (const [jp] of storyLines(st)) jp.replace(/\{([^|}]+)\|([^}]+)\}/g, (_, b, r) => { if (!seen.has(b) && isNewWord(b)) seen.set(b, { b, r, ...wordMeaning(b) }); return ''; });
   return [...seen.values()];
 }
@@ -662,7 +673,7 @@ routes.story = id => {
   const listenOnly = sessionStorage.getItem('storyEar') === '1';
   main.innerHTML = `<p class="small"><a href="#stories">Stories</a></p><h1 class="jp">${ruby(st.title)}</h1><p class="mute" style="margin-top:-6px">${esc(st.en)}. ${esc(st.blurb)}</p>
     ${gr.length ? `<p class="small"><span class="mute">Grammar in this story:</span> ${gr.map(l => `<a class="pill" href="#lesson-${l.id}">${esc(plain(l.short || l.title))}</a>`).join(' ')}</p>` : ''}
-    ${nw.length ? `<div class="card newwords"><h3>New words</h3><p class="small mute" style="margin:0 0 10px">These use kanji you haven't started on WaniKani. They're underlined in the story; tap one for its meaning. They count as known once you finish the story.</p><div class="nw">${nw.map(w => `<${w.id ? `a href="#item-${w.id}"` : 'div'} class="nwi"><span class="jp" lang="ja">${esc(w.b)}</span><span class="r" lang="ja">${esc(w.r)}</span>${pa(w.b, w.r)}<span class="m">${esc(w.m || '')}</span></${w.id ? 'a' : 'div'}>`).join('')}</div></div>` : ''}
+    ${nw.length ? `<div class="card newwords"><h3>New words</h3><p class="small mute" style="margin:0 0 10px">Words in this story you haven't learned yet. Kanji words are underlined in the story; tap one for its meaning. They count as known once you finish the story.</p><div class="nw">${nw.map(w => `<${w.id ? `a href="#item-${w.id}"` : 'div'} class="nwi"><span class="jp" lang="ja">${esc(w.b)}</span>${w.r ? `<span class="r" lang="ja">${esc(w.r)}</span>` : ''}${pa(w.b, w.r || w.b)}<span class="m">${esc(w.m || '')}</span></${w.id ? 'a' : 'div'}>`).join('')}</div></div>` : ''}
     <div class="row stickyplay" style="margin:12px 0"><button class="btn pri" id="playall">${icon.say} Play the story</button><button class="btn" id="ear" aria-pressed="${listenOnly}">${listenOnly ? 'Show the text' : 'Listen only'}</button><button class="btn" id="sten">Show English</button><button class="btn" id="shadow">Shadow it</button></div>
     <p class="small mute">Tap a sentence to hear it and see its English.</p>
     <div id="storytext" class="${listenOnly ? 'earonly' : ''}">${(() => { let n = 0; return st.paras.map(p => `<div class="card para"><p class="jp storyp" lang="ja">${p.map(([jp]) => `<span class="sent" data-i="${n++}">${ruby(jp)}</span>`).join('')}</p><p class="tr small" hidden></p><p class="enp small mute" hidden>${esc(p.map(x => x[1]).join(' '))}</p></div>`).join(''); })()}</div>
@@ -711,11 +722,16 @@ const Speech = {
     return new Promise((res, rej) => {
       let r; try { r = new Speech.SR(); } catch (e) { return rej(e); }
       r.lang = 'ja-JP'; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
-      let got = false; Speech.cur = r;
-      r.onresult = e => { got = true; res([...e.results[0]].map(a => a.transcript)); };
-      r.onerror = e => { got = true; rej(new Error(e.error || 'error')); };
-      r.onend = () => { if (!got) rej(new Error('no-speech')); };
-      try { r.start(); } catch (e) { rej(e); }
+      let got = false, started = false; Speech.cur = r;
+      // Some browsers (Edge, Brave, some Chrome setups) never start or never answer: give up instead of listening forever
+      const fail = code => { if (got) return; got = true; clearTimeout(t1); clearTimeout(t2); try { r.abort(); } catch {} rej(new Error(code)); };
+      const t1 = setTimeout(() => { if (!started) fail('no-start'); }, 5000);
+      const t2 = setTimeout(() => { try { r.stop(); } catch {} setTimeout(() => fail('timeout'), 3000); }, 15000);
+      r.onstart = () => { started = true; };
+      r.onresult = e => { if (got) return; got = true; clearTimeout(t1); clearTimeout(t2); res([...e.results[0]].map(a => a.transcript)); };
+      r.onerror = e => fail(e.error || 'error');
+      r.onend = () => fail('no-speech');
+      try { r.start(); } catch (e) { fail(e.name === 'InvalidStateError' ? 'busy' : 'no-start'); }
     });
   },
   stop() { try { Speech.cur && Speech.cur.stop(); } catch {} },
@@ -736,6 +752,23 @@ function speechScore(alts, jp) {
   let best = 0, heard = alts[0] || '';
   for (const a of alts) { const x = normS(a); for (const t of targets) { const s = 2 * lcs(x, t) / ((x.length + t.length) || 1); if (s > best) { best = s; heard = a; } } }
   return { score: best, heard };
+}
+// Plain-language reason for a speech or microphone error, and whether to switch to record-and-compare
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isEdge = /Edg\//.test(navigator.userAgent);
+function speechWhy(code) {
+  const site = 'Click the lock (or tune) icon left of the web address, set Microphone to Allow, then reload the page.';
+  switch (code) {
+    case 'not-allowed': return { msg: isIOS ? 'The microphone is blocked for this site. In Settings › Safari › Microphone (or Settings › Chrome), allow it, then reload.' : 'The microphone is blocked for this site. ' + site };
+    case 'service-not-allowed': return { fallback: true, msg: isIOS ? 'Speech checking needs Siri and Dictation turned on (Settings › General › Keyboard › Enable Dictation).' : 'This browser won\'t let the site use its speech checker.' };
+    case 'audio-capture': return { msg: 'No microphone was found. Plug one in or pick it in your system sound settings, then try again.' };
+    case 'network': return { fallback: true, msg: isEdge ? 'Edge\'s speech checker couldn\'t reach its server (this often happens in Edge). Chrome on a computer works more reliably.' : 'The speech checker couldn\'t reach its server.' };
+    case 'language-not-supported': return { fallback: true, msg: 'This browser can\'t check Japanese speech.' };
+    case 'no-start': case 'timeout': return { fallback: true, msg: 'This browser\'s speech checker didn\'t respond.' + (isEdge ? ' Chrome on a computer works more reliably.' : '') };
+    case 'no-speech': return { msg: 'Didn\'t hear anything. Check that the right microphone is selected and try again, a little louder.' };
+    case 'aborted': case 'busy': return { msg: 'Listening was interrupted. Tap and try again.' };
+    default: return { msg: 'Speech checking failed (' + esc(code) + '). Tap and try again.' };
+  }
 }
 const micIcon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 // One sentence to say: shows it (or hides it for shadowing), plays the model, listens, and reports right or wrong.
@@ -762,7 +795,7 @@ function speakCard(box, jp, en, { shadow = false, retry = false, onResult } = {}
     if (!Speech.can()) {
       if (!Speech.canRecord()) return selfMark(null);
       if (recording) { const r = recording; recording = null; mic.innerHTML = micIcon + ' Record again'; mic.classList.remove('on'); selfMark(await r.stop()); return; }
-      try { recording = await Speech.record(); mic.innerHTML = '■ Stop'; mic.classList.add('on'); } catch { toast('Microphone access was blocked. Allow it in your browser settings, or mark it yourself.'); selfMark(null); }
+      try { recording = await Speech.record(); mic.innerHTML = '■ Stop'; mic.classList.add('on'); } catch (e) { selfMark(null); out.insertAdjacentHTML('afterbegin', `<p class="small warnline">${speechWhy(e.name === 'NotFoundError' ? 'audio-capture' : 'not-allowed').msg}</p>`); }
       return;
     }
     if (mic.classList.contains('on')) { Speech.stop(); return; }
@@ -776,10 +809,11 @@ function speakCard(box, jp, en, { shadow = false, retry = false, onResult } = {}
       if (right || !retry || tries >= 3) settle(right);
       else if (!right) out.insertAdjacentHTML('beforeend', `<p class="small mute" style="margin:0">Listen to the model and try again${tries < 2 ? '' : ' (last try)'}.</p>`);
     } catch (err) {
-      const m = err.message;
-      if (/not-allowed|service-not-allowed|audio-capture/.test(m)) { Speech.broken = true; toast('Speech checking isn\'t available here, so record yourself and compare instead.'); speakCard(box, jp, en, { shadow, retry, onResult }); return; }
-      out.innerHTML = `<p class="small mute">${m === 'no-speech' ? 'Didn\'t catch anything. Tap and try again.' : m === 'network' ? 'Speech checking needs a connection. Try again, or mark it yourself.' : 'Something went wrong (' + esc(m) + '). Try again.'}</p>${m === 'network' ? '<button class="btn" id="selfm">Mark it myself</button>' : ''}`;
-      const sm = $('#selfm', box); if (sm) sm.onclick = () => selfMark(null);
+      const m = err.message, why = speechWhy(m);
+      // the browser's speech checker can't work here: switch to record-and-compare for the rest of this visit
+      if (why.fallback) { Speech.broken = true; Speech.lastWhy = why.msg; speakCard(box, jp, en, { shadow, retry, onResult }); $('#heard', box).innerHTML = `<p class="small warnline">${why.msg} You can record yourself and compare with the model instead.</p>`; return; }
+      out.innerHTML = `<p class="small warnline">${why.msg}</p><button class="btn" id="selfm">Mark it myself</button>`;
+      $('#selfm', box).onclick = () => selfMark(null);
     } finally { mic.classList.remove('on'); mic.innerHTML = micIcon + (settled && !retry ? ' Done' : ' Tap and speak'); if (settled && !retry) mic.disabled = true; }
   };
 }
@@ -791,8 +825,34 @@ routes.speak = () => {
   if (wkOn()) sents = sents.filter(x => !unknownIn(x[0]).length);
   main.innerHTML = `<h1>Speaking</h1><p class="mute">Say sentences out loud. Read aloud shows the sentence; shadowing plays it first and you repeat it. ${Speech.can() ? 'Your browser listens and checks how close you were.' : Speech.canRecord() ? 'Record yourself, then compare with the natural voice.' : 'Say it, then mark yourself.'} Sentences come from lessons you've finished.</p>
     <div class="seg" role="group" aria-label="Mode" style="margin-bottom:12px"><button data-m="read" aria-pressed="${mode === 'read'}">Read aloud</button><button data-m="shadow" aria-pressed="${mode === 'shadow'}">Shadowing</button></div>
-    <div id="quiz"></div>`;
+    ${Speech.lastWhy ? `<p class="small warnline">${Speech.lastWhy} For now you record yourself and compare.</p>` : ''}
+    <div id="quiz"></div>
+    <details class="card" style="margin-top:14px"><summary>Speaking not working? Check your microphone</summary><p class="small mute">Tests the microphone first, then the browser's Japanese speech checker, and says what's wrong.</p><button class="btn" id="mictest">${micIcon} Run the check</button><div id="micres" class="small" style="margin-top:10px"></div></details>`;
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { sessionStorage.setItem('speakMode', b.dataset.m); LS.del('quiz.speak'); go(); });
+  $('#mictest').onclick = async e => {
+    const btn = e.currentTarget, res = $('#micres'), line = (ok, t) => res.insertAdjacentHTML('beforeend', `<p style="margin:4px 0">${ok === null ? '…' : ok ? '✓' : '✗'} ${t}</p>`);
+    btn.disabled = true; res.innerHTML = ''; TTS.stop();
+    if (!Speech.canRecord()) line(false, 'This browser can\'t use a microphone on this page.');
+    else {
+      let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); line(true, 'Microphone allowed' + (stream.getAudioTracks()[0] ? ': ' + esc(stream.getAudioTracks()[0].label || 'default') : '') + '.'); }
+      catch (err) { line(false, speechWhy(err.name === 'NotFoundError' ? 'audio-capture' : 'not-allowed').msg); btn.disabled = false; return; }
+      line(null, 'Say something for three seconds…');
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(); ac.createMediaStreamSource(stream).connect(an);
+        const buf = new Uint8Array(an.fftSize); let peak = 0; const end = Date.now() + 3000;
+        while (Date.now() < end) { an.getByteTimeDomainData(buf); for (const v of buf) peak = Math.max(peak, Math.abs(v - 128)); await new Promise(r => setTimeout(r, 50)); }
+        ac.close(); line(peak > 6, peak > 6 ? 'Heard your voice.' : 'The microphone is silent. Check it isn\'t muted and that the right one is selected in your system sound settings.');
+      } catch { line(null, 'Couldn\'t measure the sound level.'); }
+      stream.getTracks().forEach(t => t.stop());
+    }
+    if (!Speech.SR) line(false, 'This browser has no speech checker, so speaking uses record-and-compare. ' + (isIOS ? 'On iPhone, Safari with Siri and Dictation on supports it.' : 'Chrome on a computer supports it.'));
+    else {
+      line(null, 'Now say 「こんにちは」…');
+      try { const alts = await Speech.listen(); line(true, 'Speech checker works. Heard: <span lang="ja">' + esc(alts[0] || '') + '</span>'); Speech.broken = false; Speech.lastWhy = ''; }
+      catch (err) { const w = speechWhy(err.message); line(false, w.msg); if (w.fallback) { Speech.broken = true; Speech.lastWhy = w.msg; } }
+    }
+    btn.disabled = false;
+  };
   if (sents.length < 3) { $('#quiz').innerHTML = `<div class="card empty">${pool.length ? 'Not enough sentences use only words you know yet. Finish more lessons or learn more on WaniKani.' : 'Finish lesson 1 to unlock speaking practice.'}</div>`; return; }
   const rq = resumable('quiz.speak', () => sample(sents, 10).map(([jp, en]) => ({ kind: 'speak', q: en, jp, shadow: mode === 'shadow', retry: true }))), qs = rq.qs;
   runQuiz($('#quiz'), qs, (s, total = qs.length) => `<p><b>${s} / ${total}</b> said clearly.</p><button class="btn pri" data-act="again">Another round</button>`, () => go(), { saveKey: 'quiz.speak', state: rq.state, noSkip: true });
@@ -1043,6 +1103,15 @@ function planStatus() {
   const p = plan(), dn = p.tasks.filter(taskDone).length, all = p.tasks.length && dn === p.tasks.length;
   if (all) { const g = LS.get('goaldays', []); if (!g.includes(today())) { g.push(today()); LS.set('goaldays', g.slice(-400)); } }
   return { p, dn, all };
+}
+// Started a task from today's plan? End screens then offer the next unfinished one.
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; if (a.closest('.plan, .plan-list, .nextplan')) sessionStorage.setItem('planRun', '1'); else if (a.closest('nav.tabs')) sessionStorage.removeItem('planRun'); }, true);
+function nextPlanHtml() {
+  if (!sessionStorage.getItem('planRun')) return '';
+  const { p, dn, all } = planStatus(), here = location.hash || '#home';
+  if (all) return `<div class="nextplan row" style="margin-top:12px"><span class="sp small">Today's plan is done. お疲れさま！</span><a class="btn" href="#today">See the plan</a></div>`;
+  const left = p.tasks.filter(x => !taskDone(x)), nx = left.find(x => x.href !== here) || left[0]; if (!nx) return '';
+  return `<div class="nextplan row" style="margin-top:12px"><span class="sp small"><span class="mute">Today's plan · ${dn} of ${p.tasks.length} done. Next:</span> ${esc(nx.t)} <span class="mute">(~${fmtMin(taskMins(nx))})</span></span><a class="btn pri" href="${nx.href}">Next in today's plan</a></div>`;
 }
 const planCard = (compact) => { const { p, dn, all } = planStatus(); const next = p.tasks.find(x => !taskDone(x));
   return `<div class="card plan"><div class="row"><div class="sp"><span class="small mute">Today's plan · ${GOALS[p.goal][0]}</span><h3 style="margin:2px 0 0">${all ? 'Done for today. お疲れさま！' : next ? esc(next.t) : 'Nothing planned'}</h3>${!all && next ? `<span class="small mute">${esc(next.why)} (~${fmtMin(taskMins(next))})</span>` : ''}</div>${!all && next ? `<a class="btn pri" href="${next.href}">Go</a>` : ''}</div>
@@ -1306,7 +1375,7 @@ function srsSession({ title, items, onItemDone, endText }) {
   const render = () => {
     cur = pick();
     if (!cur) {
-      main.innerHTML = `<div class="sess empty"><div class="stamp">済</div><h1>${esc(endText)}</h1>${wrapUp && finished < total ? `<p class="mute">Wrapped up. ${total - finished === 1 ? 'The other item is' : 'The other ' + (total - finished) + ' are'} still waiting for next time.</p>` : ''}<p>${finished} ${finished === 1 ? 'item' : 'items'}, ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}% of answers correct.</p><a class="btn pri" href="#home">Back to dashboard</a></div>`;
+      main.innerHTML = `<div class="sess empty"><div class="stamp">済</div><h1>${esc(endText)}</h1>${wrapUp && finished < total ? `<p class="mute">Wrapped up. ${total - finished === 1 ? 'The other item is' : 'The other ' + (total - finished) + ' are'} still waiting for next time.</p>` : ''}<p>${finished} ${finished === 1 ? 'item' : 'items'}, ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}% of answers correct.</p><a class="btn${sessionStorage.getItem('planRun') ? '' : ' pri'}" href="#home">Back to dashboard</a>${nextPlanHtml()}</div>`;
       return;
     }
     const { it, kind } = cur, s = it.s;

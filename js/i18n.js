@@ -237,7 +237,7 @@
     'Paste your WaniKani API token': 'WaniKaniのAPIトークンを貼り付け',
     'The token stays on this device and is only sent to WaniKani.': 'トークンはこの端末にだけ保存され、WaniKaniにだけ送信されます。',
     'Writing answers (optional AI check)': '作文の採点(AIチェック・任意)',
-    'Key saved on this device.': 'キーはこの端末に保存されています。', 'Checking the key with Claude…': 'Claude でキーを確認中…', 'Add a key from platform.claude.com/settings/keys in Settings.': '設定で platform.claude.com/settings/keys のキーを追加してください。', 'Settings': '設定', 'Remove key': 'キーを削除', 'Save': '保存',
+    'Key saved on this device.': 'キーはこの端末に保存されています。', 'Checking the key with Claude…': 'Claude でキーを確認中…', "Next in today's plan": '今日のプランの次へ', 'See the plan': 'プランを見る', 'Run the check': 'チェックする', 'Speaking not working? Check your microphone': '話す練習が動かない？マイクをチェック', 'Mark it myself': '自分で採点する', 'Add a key from platform.claude.com/settings/keys in Settings.': '設定で platform.claude.com/settings/keys のキーを追加してください。', 'Settings': '設定', 'Remove key': 'キーを削除', 'Save': '保存',
     'The key stays on this device and is only sent to api.anthropic.com.': 'キーはこの端末にだけ保存され、api.anthropic.comにだけ送信されます。',
     'Furigana': 'ふりがな', 'Show furigana': 'ふりがなの表示',
     "Only on kanji I haven't learned on WaniKani": 'WaniKaniで未習の漢字だけ', 'Always': '常に表示', 'Never (tap a sentence to show)': '表示しない(文をタップで表示)',

@@ -288,3 +288,5 @@ a.nwi:hover{border-color:var(--line-strong)}
 .rd.want{background:var(--ai-soft);color:var(--ai);font-weight:700;padding:1px 8px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--ai)}
 .rd.faint{opacity:.45}
 .info .trx{display:block;line-height:1.5;margin-top:6px;font-family:var(--ui, inherit)}
+
+.warnline{color:var(--warn,#c9822b);margin:6px 0}
