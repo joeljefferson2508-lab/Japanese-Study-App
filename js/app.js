@@ -201,7 +201,16 @@ const TTS = {
   // (after a download, or when a quiz question opens) without another tap.
   el: null,
   silent: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=',
-  element() { if (!TTS.el) { TTS.el = new Audio(); TTS.el.setAttribute('playsinline', ''); TTS.el.preload = 'auto'; } return TTS.el; },
+  element() { if (!TTS.el) { TTS.el = new Audio(); TTS.el.setAttribute('playsinline', ''); TTS.el.preload = 'auto'; } TTS.applyVol(TTS.el); return TTS.el; },
+  // Volume (Settings › Listening). iPhones ignore audio.volume, so there the app's player goes through a Web Audio gain.
+  vol: () => Math.min(1, Math.max(0, S.vol == null ? 1 : +S.vol)),
+  applyVol(a) {
+    const v = TTS.vol(); a.volume = v;
+    if (a === TTS.el && /iPad|iPhone|iPod/.test(navigator.userAgent) && (v < 1 || TTS.gain)) {
+      try { if (!TTS.gain) { const C = window.AudioContext || window.webkitAudioContext; TTS.ac = new C(); TTS.gain = TTS.ac.createGain(); TTS.ac.createMediaElementSource(a).connect(TTS.gain); TTS.gain.connect(TTS.ac.destination); } TTS.gain.gain.value = v; if (TTS.ac.state === 'suspended') TTS.ac.resume(); } catch {}
+    }
+    return a;
+  },
   unlockAudio() { if (TTS.audioUnlocked) return; TTS.audioUnlocked = true; const a = TTS.element(); a.src = TTS.silent; a.play().catch(() => { TTS.audioUnlocked = false; }); },
   stop() { const a = TTS.el; if (a) { a.pause(); a.onended = a.onerror = null; } if (TTS.ok()) speechSynthesis.cancel(); document.querySelectorAll('.say.on,.btn.on:not(#mic)').forEach(b => b.classList.remove('on')); },
   playUrl(url, btn, rate) {
@@ -259,7 +268,7 @@ const TTS = {
     return new Promise(res => {
       const go = () => {
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'ja-JP'; u.rate = rate || +S.rate;
+        u.lang = 'ja-JP'; u.rate = rate || +S.rate; u.volume = TTS.vol();
         const v = TTS.voices.find(v => v.name === S.voice) || TTS.voices.find(v => /ja[-_]JP/i.test(v.lang)) || TTS.voices[0]; if (v) u.voice = v;
         let started = false, t = 0;
         if (btn) btn.classList.add('on');
@@ -1463,8 +1472,8 @@ function itemInfo(s) {
     ${(d.context_sentences || []).length ? `<h3>Example sentences</h3><ul class="ex">${d.context_sentences.slice(0, 3).map(c => `<li><button class="say" data-say="${esc(c.ja)}" aria-label="Listen">${icon.say}</button><div><div class="jp" style="font-size:18px;line-height:1.7">${esc(c.ja)}</div><div class="en">${esc(c.en)}</div></div></li>`).join('')}</ul>` : ''}
   </div>`;
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-audio]'); if (b) { try { new Audio(b.dataset.audio).play(); } catch {} } });
-function playAudio(s) { const a = (s.data.pronunciation_audios || []).find(a => a.content_type === 'audio/mpeg'); if (a && /^https:\/\//.test(a.url)) new Audio(a.url).play().catch(() => {}); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-audio]'); if (b) { try { TTS.applyVol(new Audio(b.dataset.audio)).play(); } catch {} } });
+function playAudio(s) { const a = (s.data.pronunciation_audios || []).find(a => a.content_type === 'audio/mpeg'); if (a && /^https:\/\//.test(a.url)) TTS.applyVol(new Audio(a.url)).play().catch(() => {}); }
 
 // Shared quiz engine for reviews, lesson quizzes and extra study.
 // WaniKani's SRS rule: right moves up one stage; wrong drops by ceil(misses / 2), twice as far from Guru and above.
@@ -1674,6 +1683,7 @@ routes.settings = () => {
       <div class="field"><label for="sp">Voice source</label><select id="sp"><option value="">Auto (online voice on iPhone and iPad)</option><option value="online">Online voice (plays with the ringer off)</option><option value="device">Device voice (works offline)</option></select><span class="small faint">The online voice sends only the sentence being read to Google's text-to-speech. Without a connection the device voice is used.</span></div>
       <div class="field"><label for="vc">Japanese voice</label><select id="vc"><option value="">Device default</option>${voices.map(v => `<option>${esc(v.name)}</option>`).join('')}</select>${voices.length ? '' : '<span class="small mute">No Japanese voice found on this device. Add one in your system speech settings.</span>'}</div>
       <div class="field"><label for="rt">Speed: <span id="rtv"></span></label><input type="range" id="rt" min="0.6" max="1.3" step="0.05"></div>
+      <div class="field"><label for="vl">Volume: <span id="vlv"></span></label><input type="range" id="vl" min="0" max="1" step="0.05"><span class="small faint">For every voice in the app: sentences, stories, WaniKani audio and the device voice. Your device's own volume still applies on top.</span></div>
       <label class="check"><input type="checkbox" id="pch"> Show pitch accent on vocabulary</label>
       <button class="btn" id="test">${icon.say} Test: 今日はいい天気ですね。</button></div>
     <div class="card set"><h3>Speaking</h3>
@@ -1703,6 +1713,7 @@ routes.settings = () => {
   if (S.speech == null) S.speech = ''; if (!S.cloudVoice) S.cloudVoice = 'ja-JP-Neural2-B'; bind('sp', 'speech'); bind('cv', 'cloudVoice');
   const gkf = $('#gkf'); if (gkf) gkf.onsubmit = async e => { e.preventDefault(); const v = $('#gk').value.trim(); if (!v) return; LS.set('gcloud.key', v); try { await TTS.speakCloud('こんにちは。よろしくお願いします。'); toast('Natural voice is on.'); } catch (err) { toast('Natural voice: ' + err.message); } go(); };
   const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked'); if (S.speakQ == null) S.speakQ = true; bind('spq', 'speakQ', Boolean, 'checked'); if (S.pitch == null) S.pitch = true; bind('pch', 'pitch', Boolean, 'checked'); $('#pch').addEventListener('change', () => { if (S.pitch) Pitch.load(); });
+  const vl = $('#vl'), vlShow = () => $('#vlv').textContent = Math.round(TTS.vol() * 100) + '%'; vl.value = TTS.vol(); vlShow(); vl.oninput = () => { S.vol = +vl.value; vlShow(); saveS(); if (TTS.el) TTS.applyVol(TTS.el); }; vl.onchange = () => TTS.speak('{音量|おんりょう}はこのくらいです。'.replace(/\{([^|}]+)\|[^}]+\}/g, '$1'));
   const rt = $('#rt'); rt.value = S.rate; $('#rtv').textContent = S.rate + '×'; rt.oninput = () => { S.rate = +rt.value; $('#rtv').textContent = S.rate + '×'; saveS(); };
   $('#test').onclick = e => TTS.speak('今日はいい天気ですね。', e.currentTarget);
   $('#reset').onclick = e => { if (e.currentTarget.dataset.sure) { done = new Set(); saveDone(); LS.del('g.stats'); go(); } else { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = 'Tap again to confirm'; } };
