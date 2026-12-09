@@ -171,7 +171,7 @@ document.addEventListener('click', e => {
   const jp = e.target.closest('.jp'); if (jp) jp.classList.toggle('reveal');
 });
 const sayBtn = jp => `<button class="say" data-say="${esc(plain(jp))}" aria-label="Listen">${icon.say}</button>`;
-const exList = list => `<ul class="ex ${S.hideEn ? 'hide-en' : ''}">${list.map(([jp, en]) => `<li>${sayBtn(jp)}<div><div class="jp">${ruby(jp)}</div><div class="en">${esc(en)}</div></div></li>`).join('')}</ul>`;
+const exList = list => `<ul class="ex ${S.hideEn ? 'hide-en' : ''}">${list.map(([jp, en]) => `<li>${sayBtn(jp)}<div><div class="jp">${ruby(jp)}</div><div class="en">${esc(en)}</div></div>${mineBtn(jp, en)}</li>`).join('')}</ul>`;
 
 // ---------- router ----------
 const routes = {};
@@ -183,7 +183,7 @@ function go() {
   const [name, ...rest] = h.split('-');
   let view = routes[h] ? h : routes[name] ? name : 'home';
   const arg = routes[h] ? '' : rest.join('-');
-  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home' }[view] || view)));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', greview: 'grammar', mined: 'grammar', write: 'grammar' }[view] || view)));
   main.className = 'furi-' + S.furi;
   routes[view](arg);
   window.scrollTo(0, 0);
@@ -232,6 +232,7 @@ routes.home = () => {
   main.innerHTML = `<div class="dash-head"><div class="sp"><h1>${hello}${WK.user ? '、' + esc(WK.user.username) : ''}</h1>
       <div class="row small">${WK.user ? `<span class="pill lv">WaniKani level ${esc(WK.user.level)}</span>` : ''}<span class="pill">${st ? st + '-day streak' : 'Start a streak today'}</span><span class="pill">${done.size} / ${L.length} grammar lessons</span></div></div></div>
     <a class="searchbar" href="#search">${searchIcon}<span>Search kanji, vocabulary, radicals and grammar</span></a>
+    ${planCard(true)}
     ${wkHtml}
     <h2>Grammar</h2>
     <div class="card"><div class="row"><div class="sp"><span class="small mute">${esc(nlUnit) || 'All units'}</span><h3 style="margin:2px 0 0">${nl ? ruby(nl.title) : 'Every lesson finished'}</h3>${nl ? `<span class="small mute">${esc(nl.short)}</span>` : ''}</div>
@@ -240,6 +241,8 @@ routes.home = () => {
     ${(() => { const f = focusItems().out[0]; const nm = MEDIA.find(m => !mediaStatus(m).ready); return (f || nm ? '<h2>Next up</h2>' : '') + (f ? `<div class="card" style="margin-bottom:10px"><div class="row"><div class="sp"><span class="small mute">Work on next</span><h3 style="margin:2px 0 0">${esc(f.t)}</h3><span class="small mute">${esc(f.d)}</span></div><a class="btn" href="${f.href}">${esc(f.b)}</a></div></div>` : '') + (nm ? `<a class="card row" href="#media" style="text-decoration:none;color:inherit;flex-wrap:nowrap"><span class="sp"><span class="small mute">Next media checkpoint</span><br><b>${esc(nm.name)}</b></span><span class="small mute">${Math.round(mediaStatus(nm).p * 100)}%</span></a>` : ''); })()}
     <h2>Practice</h2>
     <div class="acts">
+      <a class="act" href="#greview"><span class="ic">文</span><span><b>Grammar reviews</b><span>${(seedCards(), dueCards().length)} due now</span></span></a>
+      <a class="act" href="#write"><span class="ic">書</span><span><b>Writing</b><span>English to Japanese</span></span></a>
       <a class="act" href="#practice"><span class="ic">練</span><span><b>Mixed practice</b><span>${done.size ? '15 questions from ' + done.size + ' lessons' : 'Unlocks after lesson 1'}</span></span></a>
       <a class="act" href="#reading"><span class="ic">読</span><span><b>Reading</b><span>${unlocked().length} passages${WK.ready ? ' + WaniKani sentences' : ''}</span></span></a>
       <a class="act" href="#listen"><span class="ic">聴</span><span><b>Listening</b><span>Hear it, pick the meaning</span></span></a>
@@ -368,7 +371,7 @@ routes.lesson = id => {
     const pass = score / total >= 0.75;
     return `<p><b>${score} / ${total}</b> ${pass ? 'Passed. This lesson is now part of your practice pool.' : 'Aim for 75% to finish the lesson.'}</p>
       <div class="row">${pass || done.has(l.id) ? '' : '<button class="btn" data-act="retry">Try again</button>'}<button class="btn ${pass ? 'shu' : ''}" data-act="done">${done.has(l.id) ? 'Done ✓' : pass ? 'Mark lesson done' : 'Mark done anyway'}</button>${L[i + 1] ? `<a class="btn pri" href="#lesson-${L[i + 1].id}">Next lesson</a>` : ''}</div>`;
-  }, act => { if (act === 'done') { const before = STORIES.filter(storyOpen).length; done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); const ns = STORIES.filter(storyOpen); toast(ns.length > before ? 'Lesson done. New story unlocked: ' + ns[ns.length - 1].en + '!' : 'Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); }, { saveKey: qkey, state: rq.state });
+  }, act => { if (act === 'done') { const before = STORIES.filter(storyOpen).length; done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); bump('lesson'); seedCards(); const ns = STORIES.filter(storyOpen); toast(ns.length > before ? 'Lesson done. New story unlocked: ' + ns[ns.length - 1].en + '!' : 'Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); }, { saveKey: qkey, state: rq.state });
 };
 
 // Fresh example sentences written by Claude from the learner's WaniKani words (needs a Claude API key).
@@ -550,7 +553,7 @@ routes.practice = arg => {
   const rq = resumable(pkey, () => allQ.map(q => ({ q, w: Math.random() * (1 + ((stats[q.key] || {}).miss || 0) * 1.5) / (1 + ((stats[q.key] || {}).hit || 0) * 0.3) })).sort((a, b) => b.w - a.w).slice(0, 15).map(x => x.q)), weighted = rq.qs;
   main.innerHTML = weak ? `<h1>Weak grammar</h1><p class="mute">${weak.length ? `15 questions from the ${weak.length} lesson${weak.length === 1 ? '' : 's'} you've been missing most: ${weak.map(l => esc(plain(l.title))).join(', ')}.` : 'No weak lessons right now, so here is a mixed round.'}</p><div id="quiz"></div>` : `<h1>Mixed practice</h1><p class="mute">15 questions drawn from all ${pool.length} lessons you've finished. Ones you miss come back more often.</p><div id="quiz"></div>`;
   runQuiz($('#quiz'), weighted, s => `<p><b>${s} / ${weighted.length}</b></p><div class="row"><button class="btn pri" data-act="again">Another round</button><a class="btn" href="#grammar">Back to lessons</a></div>`, () => go(),
-    { saveKey: pkey, state: rq.state, onAnswer: (q, right) => { const st = stats[q.key] || (stats[q.key] = { hit: 0, miss: 0 }); right ? st.hit++ : st.miss++; LS.set('g.stats', stats); } });
+    { saveKey: pkey, state: rq.state, onAnswer: (q, right) => { if (weak) bump('weak'); const st = stats[q.key] || (stats[q.key] = { hit: 0, miss: 0 }); right ? st.hit++ : st.miss++; LS.set('g.stats', stats); } });
 };
 
 // ---------- reading ----------
@@ -573,7 +576,7 @@ routes.read = id => {
   if (id === 'wk') {
     const list = sample(wkSentences(), 10);
     main.innerHTML = `<p class="small"><a href="#reading">Reading</a></p><h1>WaniKani sentences</h1><p class="mute">Each sentence comes from a vocabulary word you know. The word is shown on the right.</p>
-      <ul class="ex ${S.hideEn ? 'hide-en' : ''}">${list.map(s => `<li><button class="say" data-say="${esc(s.jp)}" aria-label="Listen">${icon.say}</button><div><div class="row"><div class="jp sp">${esc(s.jp)}</div><span class="pill">${esc(s.word)}</span></div><div class="en">${esc(s.en)}</div></div></li>`).join('')}</ul>
+      <ul class="ex ${S.hideEn ? 'hide-en' : ''}">${list.map(s => `<li><button class="say" data-say="${esc(s.jp)}" aria-label="Listen">${icon.say}</button><div><div class="row"><div class="jp sp">${esc(s.jp)}</div><span class="pill">${esc(s.word)}</span></div><div class="en">${esc(s.en)}</div></div>${mineBtn(s.jp, s.en)}</li>`).join('')}</ul>
       <div class="row" style="margin-top:14px"><button class="btn pri" id="more10">10 more</button></div>`;
     $('#more10').onclick = () => go();
     return;
@@ -637,7 +640,7 @@ routes.story = id => {
   $('#ear').onclick = () => { sessionStorage.setItem('storyEar', listenOnly ? '0' : '1'); go(); };
   const lis = [...main.querySelectorAll('#storytext .sent')];
   $('#sten').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); e.currentTarget.textContent = on ? 'Hide English' : 'Show English'; main.querySelectorAll('.enp').forEach(x => x.hidden = !on); };
-  lis.forEach(sp => sp.onclick = () => { const k = +sp.dataset.i, tr = sp.closest('.para').querySelector('.tr'); lis.forEach(x => x.classList.toggle('now', x === sp)); tr.hidden = false; tr.textContent = lines[k][1]; TTS.speak(plain(lines[k][0])).then(() => sp.classList.remove('now')); });
+  lis.forEach(sp => sp.onclick = () => { const k = +sp.dataset.i, tr = sp.closest('.para').querySelector('.tr'); lis.forEach(x => x.classList.toggle('now', x === sp)); tr.hidden = false; tr.innerHTML = `<span class="sp">${esc(lines[k][1])}</span>${mineBtn(lines[k][0], lines[k][1])}`; TTS.speak(plain(lines[k][0])).then(() => sp.classList.remove('now')); });
   $('#playall').onclick = async e => {
     const b = e.currentTarget;
     if (b.dataset.on) { delete b.dataset.on; TTS.stop(); b.innerHTML = icon.say + ' Play the story'; return; }
@@ -660,7 +663,7 @@ routes.story = id => {
     const next = STORIES.find(x => !storyOpen(x));
     return `<p><b>${score} / ${total}</b> ${score / total >= 0.7 ? 'Nicely understood.' : 'Try reading it once more with the English showing.'}</p>
       <div class="row"><button class="btn ${storiesRead.has(st.id) ? '' : 'shu'}" data-act="read">${storiesRead.has(st.id) ? 'Finished ✓' : 'Mark story finished'}</button><a class="btn" href="#stories">All stories</a></div>${next ? `<p class="small mute">Next story unlocks in ${storyLeft(next)} lessons.</p>` : ''}`;
-  }, act => { if (act === 'read') { storiesRead.add(st.id); LS.set('stories.read', [...storiesRead]); teach(nw.map(w => w.b)); toast('Story finished. Its new words now count as known.'); go(); } }, { saveKey: qkey, state: rq.state });
+  }, act => { if (act === 'read') { storiesRead.add(st.id); LS.set('stories.read', [...storiesRead]); bump('story'); teach(nw.map(w => w.b)); toast('Story finished. Its new words now count as known.'); go(); } }, { saveKey: qkey, state: rq.state });
 };
 
 // ---------- speaking ----------
@@ -767,7 +770,7 @@ const SKILL = { grammar: ['Grammar', '#practice'], read: ['Reading', '#reading']
 function track(q, right) {
   const k = q.kind || 'grammar'; if (!SKILL[k]) return;
   const sk = LS.get('skill', {}), s = sk[k] || (sk[k] = { log: [] });
-  s.log = (s.log || []).concat(right ? 1 : 0).slice(-50); LS.set('skill', sk);
+  s.log = (s.log || []).concat(right ? 1 : 0).slice(-50); LS.set('skill', sk); bump(k);
   const lid = q.lid || (q.key && q.key.split(':')[0]) || q.lessonId || (q.lesson && q.lesson.id);
   if (lid && lessonIdx(lid) >= 0) { const lm = LS.get('lessonmiss', {}), m = lm[lid] || (lm[lid] = { log: [] }); m.log = (m.log || []).concat(right ? 1 : 0).slice(-20); LS.set('lessonmiss', lm); }
 }
@@ -832,6 +835,148 @@ routes.media = () => {
     ${!WK.user ? '<p class="small">Connect WaniKani in Settings so kanji level counts too.</p>' : ''}
     ${ready.length ? `<h2>Ready now</h2><ol class="lessons media">${ready.map(row).join('')}</ol>` : ''}
     ${next.length ? `<h2>Coming up</h2><ol class="lessons media">${next.map(row).join('')}</ol>` : ''}`;
+};
+
+// ---------- daily log (what you did today, for the daily plan) ----------
+function daylog() { const d = LS.get('daylog', {}); if (d.d !== today()) return { d: today() }; return d; }
+function bump(k, n = 1) { const d = daylog(); d[k] = (d[k] || 0) + n; LS.set('daylog', d); }
+
+// ---------- grammar reviews (spaced repetition) ----------
+// Every hand-written question of a finished lesson, and every sentence you save, becomes a card.
+// Stages work like WaniKani: 4 h, 8 h, 1 day, 2 days, 1 week, 2 weeks, 1 month, 4 months, then done.
+const GINT = [0, 4, 8, 24, 48, 168, 336, 720, 2880];
+let gsrs = LS.get('gsrs', {});
+const saveG = () => LS.set('gsrs', gsrs);
+let mined = LS.get('mined', []);
+const saveMined = () => LS.set('mined', mined);
+function seedCards() {
+  gsrs = LS.get('gsrs', {}); let ch = false;
+  for (const l of L) if (done.has(l.id)) l.quiz.forEach((q, k) => { const id = 'q:' + l.id + ':' + k; if (!gsrs[id]) { gsrs[id] = { s: 0, due: Date.now() }; ch = true; } });
+  for (const m of mined) if (!gsrs[m.id]) { gsrs[m.id] = { s: 0, due: Date.now() }; ch = true; }
+  if (ch) saveG();
+}
+const dueCards = (now = Date.now()) => Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due <= now && cardOk(id)).map(([id]) => id);
+const cardOk = id => id.startsWith('m:') ? mined.some(m => m.id === id) : (([, lid, k]) => { const l = L[lessonIdx(lid)]; return l && l.quiz[k]; })(id.split(':'));
+function cardQ(id) {
+  if (id.startsWith('m:')) {
+    const m = mined.find(x => x.id === id), pool = mined.map(x => [x.jp, x.en]).concat(unlocked().flatMap(l => l.ex));
+    const listen = (gsrs[id] || {}).s >= 3 && Math.random() < 0.5;
+    return { ...meaningQ([m.jp, m.en], pool, listen ? 'listen' : 'read'), audioOnly: listen, cid: id };
+  }
+  const [, lid, k] = id.split(':'), l = L[lessonIdx(lid)];
+  return { ...l.quiz[+k], lid, cid: id };
+}
+function gAnswer(id, right) {
+  const c = gsrs[id] || { s: 0 };
+  const s = right ? Math.min(9, c.s + 1) : Math.max(1, c.s - (c.s >= 5 ? 2 : 1));
+  gsrs[id] = { s, due: Date.now() + GINT[Math.min(8, s)] * 3600000 }; saveG();
+}
+const gForecast = () => { const now = Date.now(); return Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due > now && c.due - now < 86400000 && cardOk(id)).length; };
+routes.greview = () => {
+  seedCards();
+  const due = dueCards();
+  const counts = [0, 0, 0, 0, 0]; Object.values(gsrs).forEach(c => counts[c.s === 0 ? 0 : c.s <= 4 ? 1 : c.s <= 6 ? 2 : c.s <= 8 ? 3 : 4]++);
+  main.innerHTML = `<h1>Grammar reviews</h1><p class="mute">Questions from lessons you've finished and sentences you've saved come back on a spaced schedule, like WaniKani, so they stick. Right answers push a card further out; misses bring it back sooner.</p>
+    <div class="stages card" style="margin-bottom:12px">${[['New'], ['Learning'], ['Solid'], ['Strong'], ['Done']].map(([n], k) => `<div><b>${counts[k]}</b><span>${n}</span></div>`).join('')}</div>
+    <div class="row small mute" style="margin-bottom:10px"><span class="sp">${due.length} due now · ${gForecast()} more in the next 24 h</span><a href="#mined">My saved sentences (${mined.length})</a></div><div id="quiz"></div>`;
+  if (!due.length && !LS.get('quiz.greview', null)) { $('#quiz').innerHTML = `<div class="card empty">${Object.keys(gsrs).length ? 'All caught up. Come back later.' : 'Finish a grammar lesson, or save a sentence, to get your first cards.'}</div>`; return; }
+  const answered = new Map();
+  const rq = resumable('quiz.greview', () => shuffle(due.sort((a, b) => gsrs[a].due - gsrs[b].due).slice(0, 20)).map(cardQ)), qs = rq.qs;
+  runQuiz($('#quiz'), qs, (s, total = qs.length) => `<p><b>${s} / ${total}</b> right.</p><div class="row">${dueCards().length ? '<button class="btn pri" data-act="again">Next batch</button>' : ''}<a class="btn" href="#today">Back to today's plan</a></div>`, () => go(),
+    { saveKey: 'quiz.greview', state: rq.state, onAnswer: (q, right) => {
+      if (!q.cid) return;
+      if (!answered.has(q.cid)) { answered.set(q.cid, { prev: { ...(gsrs[q.cid] || { s: 0 }) }, right }); gAnswer(q.cid, right); bump('greview'); }
+      else if (right && !answered.get(q.cid).right) { const a = answered.get(q.cid); gsrs[q.cid] = a.prev; a.right = true; gAnswer(q.cid, true); } // "Mark as right"
+    } });
+};
+
+// ---------- sentence mining ----------
+const mineId = jp => 'm:' + TTS.fnv(plain(jp));
+const mineBtn = (jp, en) => `<button class="mine${mined.some(m => m.id === mineId(jp)) ? ' on' : ''}" data-mjp="${esc(jp)}" data-men="${esc(en)}" aria-label="Save to my review deck" title="Save to my review deck">＋</button>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-mjp]'); if (!b) return;
+  e.stopPropagation();
+  const jp = b.dataset.mjp, id = mineId(jp);
+  if (mined.some(m => m.id === id)) { mined = mined.filter(m => m.id !== id); delete gsrs[id]; saveG(); toast('Removed from your review deck.'); }
+  else { mined.unshift({ id, jp, en: b.dataset.men, t: Date.now() }); gsrs[id] = { s: 0, due: Date.now() }; saveG(); toast('Saved. It will come up in your grammar reviews.'); }
+  saveMined(); document.querySelectorAll(`[data-mjp]`).forEach(x => { if (mineId(x.dataset.mjp) === id) x.classList.toggle('on', mined.some(m => m.id === id)); });
+}, true);
+routes.mined = () => {
+  main.innerHTML = `<p class="small"><a href="#greview">Grammar reviews</a></p><h1>My saved sentences</h1><p class="mute">Tap ＋ next to any sentence in a lesson, story, reading or conversation to save it here. Saved sentences come back in your grammar reviews.</p>
+    ${mined.length ? `<ul class="ex ${S.hideEn ? 'hide-en' : ''}">${mined.map(m => `<li>${sayBtn(m.jp)}<div><div class="jp">${ruby(m.jp)}</div><div class="en">${esc(m.en)}</div><div class="small faint">${(gsrs[m.id] || {}).s >= 9 ? 'Done' : 'Next review ' + new Date((gsrs[m.id] || {}).due || Date.now()).toLocaleDateString([], { month: 'short', day: 'numeric' })}</div></div>${mineBtn(m.jp, m.en)}</li>`).join('')}</ul>` : '<div class="card empty">Nothing saved yet.</div>'}`;
+};
+
+// ---------- writing practice ----------
+routes.write = () => {
+  const pool = unlocked();
+  let exs = pool.flatMap(l => l.ex.map(ex => [ex, l]));
+  if (wkOn()) exs = exs.filter(([ex]) => !unknownIn(ex[0]).length);
+  exs = exs.filter(([[jp]]) => plain(jp).length <= 18 && !/[ァ-ヴ]{3,}/.test(plain(jp)));
+  main.innerHTML = `<h1>Writing</h1><p class="mute">Turn English into Japanese. Type in romaji and it becomes kana. Any correct phrasing counts${LS.get('ai.key', '') ? ', and Claude checks answers that don\'t match the model' : ''}.</p><div id="quiz"></div>`;
+  if (exs.length < 4) { $('#quiz').innerHTML = `<div class="card empty">Finish lesson 1 to unlock writing practice.</div>`; return; }
+  const rq = resumable('quiz.write', () => sample(exs, 8).map(([ex, l]) => ({ ...writeQ(ex, l), lid: l.id }))), qs = rq.qs;
+  runQuiz($('#quiz'), qs, (s, total = qs.length) => `<p><b>${s} / ${total}</b> written correctly.</p><button class="btn pri" data-act="again">Another round</button>`, () => go(), { saveKey: 'quiz.write', state: rq.state });
+};
+
+// ---------- today's plan ----------
+// A plan made once a day: every skill gets a task, your weakest skill gets extra, and weak grammar and leeches get targeted work.
+const GOALS = { light: ['Light', 0.5], normal: ['Normal', 1], heavy: ['Heavy', 1.6] };
+function buildPlan() {
+  seedCards();
+  const k = GOALS[S.goal || 'heavy'][1], n = x => Math.max(3, Math.round(x * k));
+  const { skills } = focusItems(), weakSkill = skills.length >= 2 && skills[0].a < 0.85 ? skills[0].k : null;
+  const t = [];
+  if (WK.ready) {
+    const rev = WK.reviewQueue().length; if (rev) t.push({ id: 'wkrev', icon: '復', t: `Clear your WaniKani reviews (${rev})`, why: 'Reviews first keeps everything else easy.', href: '#review' });
+    if (WK.lessonQueue().length) t.push({ id: 'wkles', icon: '新', t: `Learn ${S.batch} new WaniKani items`, why: 'New kanji and words feed every other part of the app.', href: '#lessons', need: +S.batch });
+  }
+  const gd = dueCards().length; if (gd) t.push({ id: 'greview', icon: '文', t: `Grammar reviews (${Math.min(gd, n(20))})`, why: 'Keeps the grammar you\'ve learned from fading.', href: '#greview', need: Math.min(gd, n(20)) });
+  const nl = nextLesson(); if (nl && k >= 1) t.push({ id: 'lesson', icon: '課', t: `New lesson: ${plain(nl.title)}`, why: nl.short || '', href: '#lesson-' + nl.id, need: 1 });
+  const wl = weakLessons().filter(x => done.has(x.l.id)); if (wl.length) t.push({ id: 'weak', icon: '弱', t: `Weak grammar: ${plain(wl[0].l.title)}${wl.length > 1 ? ` and ${wl.length - 1} more` : ''}`, why: `You've been getting ${Math.round(wl[0].a * 100)}% right on it lately.`, href: '#practice-weak', need: n(10), focus: true });
+  if (WK.ready && WK.leeches(10).length >= 3) t.push({ id: 'leech', icon: '蛭', t: 'Drill your WaniKani leeches', why: 'The items you keep missing, with no SRS change.', href: '#extra-leeches', need: 1, focus: true });
+  if (done.size) {
+    const st = STORIES.find(x => storyOpen(x) && !storiesRead.has(x.id));
+    const skill = (key, icon, title, href, need, why) => t.push({ id: key, icon, t: title, why: weakSkill === key ? `Your weakest skill lately (${Math.round(skills[0].a * 100)}% right), so a longer set today.` : why, href, need: weakSkill === key ? Math.round(need * 1.5) : need, focus: weakSkill === key });
+    skill('read', '読', st ? `Read a story: ${st.en}` : 'Reading', st ? '#story-' + st.id : '#reading', st ? 1 : n(8), st ? 'Longer text builds reading speed.' : 'Short passages and sentences from your lessons.');
+    skill('listen', '聴', 'Listening practice', '#listen', n(10), 'Catch sentences by ear.');
+    skill('speak', '話', 'Speaking practice', '#speak', n(8), 'Say sentences out loud; shadowing builds rhythm.');
+    skill('write', '書', 'Writing practice', '#write', n(6), 'Build sentences yourself.');
+    if (LS.get('ai.key', '') && k >= 1) t.push({ id: 'chat', icon: '会', t: 'Conversation with Claude', why: 'A short chat using only grammar and words you know.', href: '#chat', need: n(6) });
+  }
+  t.sort((a, b) => (b.focus ? 1 : 0) - (a.focus ? 1 : 0));
+  return { d: today(), goal: S.goal || 'heavy', tasks: t };
+}
+function plan() { let p = LS.get('plan', null); if (!p || p.d !== today() || p.goal !== (S.goal || 'heavy')) { p = buildPlan(); LS.set('plan', p); } return p; }
+function taskDone(task) {
+  const d = daylog();
+  switch (task.id) {
+    case 'wkrev': return WK.ready && !WK.reviewQueue().length;
+    case 'wkles': { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const n = [...WK.assignments.values()].filter(a => a.data.started_at && Date.parse(a.data.started_at) >= t0).length; return n >= task.need || !WK.lessonQueue().length; }
+    case 'greview': return (d.greview || 0) >= task.need || !dueCards().length;
+    case 'lesson': return (d.lesson || 0) >= 1;
+    case 'weak': return (d.weak || 0) >= task.need;
+    case 'leech': return (d.leech || 0) >= 1;
+    case 'read': return task.href.startsWith('#story') ? (d.story || 0) >= 1 : (d.read || 0) >= task.need;
+    default: return (d[task.id] || 0) >= task.need;
+  }
+}
+const taskProg = task => { const d = daylog(), v = { greview: d.greview, weak: d.weak, read: d.read, listen: d.listen, speak: d.speak, write: d.write, chat: d.chat }[task.id]; return task.need > 1 && v != null ? Math.min(v, task.need) + ' / ' + task.need : ''; };
+function goalStreak() { const g = LS.get('goaldays', []); let n = 0; const d = new Date(); if (!g.includes(today())) d.setDate(d.getDate() - 1); for (;;) { const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!g.includes(k)) break; n++; d.setDate(d.getDate() - 1); } return n; }
+function planStatus() {
+  const p = plan(), dn = p.tasks.filter(taskDone).length, all = p.tasks.length && dn === p.tasks.length;
+  if (all) { const g = LS.get('goaldays', []); if (!g.includes(today())) { g.push(today()); LS.set('goaldays', g.slice(-400)); } }
+  return { p, dn, all };
+}
+const planCard = (compact) => { const { p, dn, all } = planStatus(); const next = p.tasks.find(x => !taskDone(x));
+  return `<div class="card plan"><div class="row"><div class="sp"><span class="small mute">Today's plan · ${GOALS[p.goal][0]}</span><h3 style="margin:2px 0 0">${all ? 'Done for today. お疲れさま！' : next ? esc(next.t) : 'Nothing planned'}</h3>${!all && next ? `<span class="small mute">${esc(next.why)}</span>` : ''}</div>${!all && next ? `<a class="btn pri" href="${next.href}">Go</a>` : ''}</div>
+    <div class="meter"><i style="width:${p.tasks.length ? dn / p.tasks.length * 100 : 0}%"></i></div><div class="row small mute"><span class="sp">${dn} of ${p.tasks.length} done</span>${goalStreak() ? `<span>${goalStreak()}-day plan streak</span>` : ''}${compact ? '<a href="#today">See the whole plan</a>' : ''}</div></div>`; };
+routes.today = () => {
+  const { p } = planStatus();
+  main.innerHTML = `<h1>Today's plan</h1><p class="mute">Made fresh each morning from where you are: reviews first, then your weakest areas, then every skill. Tasks tick off on their own as you do them.</p>
+    ${planCard(false)}
+    <ol class="lessons plan-list">${p.tasks.map(x => { const ok = taskDone(x); return `<li class="${ok ? 'done' : ''}"><a href="${x.href}"><span class="num">${ok ? '✓' : x.icon}</span><span><b>${esc(x.t)}</b>${x.focus ? ' <span class="pill focus">Focus</span>' : ''}<br><span class="small mute">${esc(x.why)}</span></span><span class="small mute">${taskProg(x)}</span></a></li>`; }).join('')}</ol>
+    <div class="card set" style="margin-top:14px"><div class="field" style="margin:0"><span style="font-weight:600;font-size:14px">How much each day</span><div class="seg" role="group">${Object.entries(GOALS).map(([k, [nm]]) => `<button data-goal="${k}" aria-pressed="${(S.goal || 'heavy') === k}">${nm}</button>`).join('')}</div></div></div>`;
+  main.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = b.dataset.goal; saveS(); LS.del('plan'); go(); });
 };
 
 // ---------- WaniKani sessions ----------
@@ -956,7 +1101,7 @@ routes.extra = arg => {
     const le = WK.leeches(20).map(x => ({ a: x.a, s: x.s }));
     if (!le.length) { main.innerHTML = `<div class="card empty">No leeches right now. Nice.</div>`; return; }
     main.innerHTML = `<div class="sess"><h1>Leech drill</h1><p class="mute">The ${le.length} WaniKani items you miss most. Nothing is sent to WaniKani, so your SRS schedule is untouched.</p><button class="btn pri" id="go">Start</button></div>`;
-    $('#go').onclick = () => srsSession({ title: 'Leech drill', items: le, endText: 'Leech drill done', onItemDone: () => {} });
+    $('#go').onclick = () => srsSession({ title: 'Leech drill', items: le, endText: 'Leech drill done', onItemDone: () => bump('leech') });
     return;
   }
   const recent = [...WK.assignments.values()].filter(a => a.data.srs_stage >= 1 && a.data.srs_stage <= 4 && WK.visible(a)).map(a => ({ a, s: WK.subjects.get(a.data.subject_id) }));

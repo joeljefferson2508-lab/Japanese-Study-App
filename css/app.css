@@ -256,3 +256,10 @@ a.nwi:hover{border-color:var(--line-strong)}
 .earonly .storyp{filter:blur(7px);user-select:none}
 #mic.on{background:var(--shu);border-color:var(--shu);color:#fff}
 .btn svg{vertical-align:-4px}
+
+.ex li{grid-template-columns:44px minmax(0,1fr) 32px}
+.mine{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--faint);font-size:16px;line-height:1;cursor:pointer;padding:0;align-self:center}
+.mine.on{background:var(--ai);border-color:var(--ai);color:#fff}
+.para .tr{display:flex;gap:8px;align-items:center}
+.plan .meter{margin:10px 0 6px}
+.pill.focus{background:var(--shu);color:#fff}
