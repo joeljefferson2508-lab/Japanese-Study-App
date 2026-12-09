@@ -4,8 +4,8 @@
 // everything else, including the GitHub token used for saving, comes down inside the encrypted data.
 (function () {
   const LS = WK.LS;
-  const SYNCED = /^(settings|display|g\.done|g\.stats|taught|days|listen\.wk|wk\.token|ai\.key|gcloud\.key|gh\.token|gen\..+|quiz\..+|srs\.partial\..+)$/;
-  const UNION = new Set(['g.done', 'taught', 'days']);
+  const SYNCED = /^(settings|display|g\.done|g\.stats|taught|days|listen\.wk|wk\.token|ai\.key|gcloud\.key|gh\.token|stories\.read|skill|lessonmiss|gen\..+|quiz\..+|srs\.partial\..+)$/;
+  const UNION = new Set(['g.done', 'taught', 'days', 'stories.read']);
   const FILE = 'japanese-study-hub.sync';
   const raw = { get: LS.get, set: LS.set, del: LS.del };
   const mt = () => raw.get('sync.mt', {});

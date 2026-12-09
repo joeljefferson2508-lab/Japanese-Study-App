@@ -183,7 +183,7 @@ function go() {
   const [name, ...rest] = h.split('-');
   let view = routes[h] ? h : routes[name] ? name : 'home';
   const arg = routes[h] ? '' : rest.join('-');
-  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search' }[view] || view)));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home' }[view] || view)));
   main.className = 'furi-' + S.furi;
   routes[view](arg);
   window.scrollTo(0, 0);
@@ -237,11 +237,16 @@ routes.home = () => {
     <div class="card"><div class="row"><div class="sp"><span class="small mute">${esc(nlUnit) || 'All units'}</span><h3 style="margin:2px 0 0">${nl ? ruby(nl.title) : 'Every lesson finished'}</h3>${nl ? `<span class="small mute">${esc(nl.short)}</span>` : ''}</div>
       ${nl ? `<a class="btn pri" href="#lesson-${nl.id}">${done.size ? 'Continue' : 'Start lesson 1'}</a>` : ''}</div>
       <div class="meter"><i style="width:${pct}%"></i></div><p class="small mute" style="margin:0">${pct}% of the course finished</p></div>
+    ${(() => { const f = focusItems().out[0]; const nm = MEDIA.find(m => !mediaStatus(m).ready); return (f || nm ? '<h2>Next up</h2>' : '') + (f ? `<div class="card" style="margin-bottom:10px"><div class="row"><div class="sp"><span class="small mute">Work on next</span><h3 style="margin:2px 0 0">${esc(f.t)}</h3><span class="small mute">${esc(f.d)}</span></div><a class="btn" href="${f.href}">${esc(f.b)}</a></div></div>` : '') + (nm ? `<a class="card row" href="#media" style="text-decoration:none;color:inherit;flex-wrap:nowrap"><span class="sp"><span class="small mute">Next media checkpoint</span><br><b>${esc(nm.name)}</b></span><span class="small mute">${Math.round(mediaStatus(nm).p * 100)}%</span></a>` : ''); })()}
     <h2>Practice</h2>
     <div class="acts">
       <a class="act" href="#practice"><span class="ic">練</span><span><b>Mixed practice</b><span>${done.size ? '15 questions from ' + done.size + ' lessons' : 'Unlocks after lesson 1'}</span></span></a>
       <a class="act" href="#reading"><span class="ic">読</span><span><b>Reading</b><span>${unlocked().length} passages${WK.ready ? ' + WaniKani sentences' : ''}</span></span></a>
       <a class="act" href="#listen"><span class="ic">聴</span><span><b>Listening</b><span>Hear it, pick the meaning</span></span></a>
+      <a class="act" href="#speak"><span class="ic">話</span><span><b>Speaking</b><span>Say it out loud and get it checked</span></span></a>
+      <a class="act" href="#stories"><span class="ic">物</span><span><b>Stories</b><span>${STORIES.filter(storyOpen).length} of ${STORIES.length} unlocked</span></span></a>
+      <a class="act" href="#focus"><span class="ic">弱</span><span><b>What to work on</b><span>Your weak spots, and what to do next</span></span></a>
+      <a class="act" href="#media"><span class="ic">漫</span><span><b>Media checkpoints</b><span>${(() => { const r = MEDIA.filter(m => mediaStatus(m).ready).length; return r ? r + ' ready for you now' : 'When you can read and watch real Japanese'; })()}</span></span></a>
       ${WK.ready ? `<a class="act" href="#extra"><span class="ic">復</span><span><b>Extra study</b><span>Drill Apprentice items, no SRS change</span></span></a>` : ''}
     </div>
     ${WK.ready ? `<div class="row small faint" style="margin-top:18px"><span>${WK.lastSync ? 'WaniKani synced at ' + new Date(WK.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}</span><button class="btn quiet" id="resync" style="min-height:36px">Sync now</button></div>` : ''}`;
@@ -359,11 +364,11 @@ routes.lesson = id => {
   $('#playall').onclick = async e => { for (const [jp] of l.read.lines) { if (!document.body.contains(e.target)) break; await TTS.speak(plain(jp), e.currentTarget); } };
   // lesson quiz: hand-written questions + meaning questions from this lesson's examples
   const qkey = 'quiz.lesson.' + l.id, rq = resumable(qkey, () => lessonQuiz(l)), qs = rq.qs;
-  runQuiz($('#quiz'), qs, score => {
-    const pass = score / qs.length >= 0.75;
-    return `<p><b>${score} / ${qs.length}</b> ${pass ? 'Passed. This lesson is now part of your practice pool.' : 'Aim for 75% to finish the lesson.'}</p>
+  runQuiz($('#quiz'), qs, (score, total = qs.length) => {
+    const pass = score / total >= 0.75;
+    return `<p><b>${score} / ${total}</b> ${pass ? 'Passed. This lesson is now part of your practice pool.' : 'Aim for 75% to finish the lesson.'}</p>
       <div class="row">${pass || done.has(l.id) ? '' : '<button class="btn" data-act="retry">Try again</button>'}<button class="btn ${pass ? 'shu' : ''}" data-act="done">${done.has(l.id) ? 'Done ✓' : pass ? 'Mark lesson done' : 'Mark done anyway'}</button>${L[i + 1] ? `<a class="btn pri" href="#lesson-${L[i + 1].id}">Next lesson</a>` : ''}</div>`;
-  }, act => { if (act === 'done') { done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); toast('Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); }, { saveKey: qkey, state: rq.state });
+  }, act => { if (act === 'done') { const before = STORIES.filter(storyOpen).length; done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); const ns = STORIES.filter(storyOpen); toast(ns.length > before ? 'Lesson done. New story unlocked: ' + ns[ns.length - 1].en + '!' : 'Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); }, { saveKey: qkey, state: rq.state });
 };
 
 // Fresh example sentences written by Claude from the learner's WaniKani words (needs a Claude API key).
@@ -408,12 +413,14 @@ function lessonQuiz(l) {
   const exs = preferKnown(genFor(l).concat(l.ex));
   const writable = exs.filter(([jp]) => plain(jp).length <= 16 && !/[ァ-ヴ]{3,}/.test(plain(jp)));
   const [r1, r2, a1, a2] = sample(exs, 4);
+  const speak = S.speakQ !== false ? sample(speakable(exs), 2).map(([jp, en]) => ({ kind: 'speak', q: en, jp })) : [];
   return [
     ...sample(l.quiz, 3),
     meaningQ(r1, pool), meaningQ(r2, pool),
     { ...meaningQ(a1, pool, 'listen'), audioOnly: true }, { ...meaningQ(a2, pool, 'listen'), audioOnly: true },
-    ...sample(writable.length >= 2 ? writable : exs, 2).map(ex => writeQ(ex, l))
-  ];
+    ...sample(writable.length >= 2 ? writable : exs, 2).map(ex => writeQ(ex, l)),
+    ...speak
+  ].map(q => ({ ...q, lid: l.id }));
 }
 
 // Accept kanji or kana for every ruby segment, optional punctuation, and a dropped leading 私は/僕は.
@@ -449,13 +456,13 @@ function resumable(key, make) {
   LS.del(key); return { qs: make(), state: null };
 }
 function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
-  let i = 0, score = 0;
+  let i = 0, score = 0, skipped = 0;
   let qs = qs0.slice(); // questions put off with "Retry later" are added to the end of this queue
   const st = opts.state;
-  if (st) { qs = st.queue.map(qDe); i = st.i; score = st.score; }
-  const save = () => { if (opts.saveKey) LS.set(opts.saveKey, { orig: qs0.map(qSer), queue: qs.map(qSer), i, score }); };
-  const label = { read: 'Reading', listen: 'Listening', write: 'Writing' };
-  const finish = right => { if (right) score++; markStudied(); opts.onAnswer && opts.onAnswer(qs[i], right); };
+  if (st) { qs = st.queue.map(qDe); i = st.i; score = st.score; skipped = st.skipped || 0; }
+  const save = () => { if (opts.saveKey) LS.set(opts.saveKey, { orig: qs0.map(qSer), queue: qs.map(qSer), i, score, skipped }); };
+  const label = { read: 'Reading', listen: 'Listening', write: 'Writing', speak: 'Speaking' };
+  const finish = right => { if (right) score++; markStudied(); track(qs[i], right); opts.onAnswer && opts.onAnswer(qs[i], right); };
   // after a wrong answer: "Mark as right" counts it as correct; "Retry later" takes the miss back and asks it again at the end
   const wrongActs = (q, onRight) => {
     const ov = $('#ovr', box), lt = $('#later', box);
@@ -466,10 +473,22 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
   box.addEventListener('click', e => { if (e.target.closest('[data-restart]')) { LS.del(opts.saveKey); go(); } });
   const nextBtn = () => { const b = $('#nx', box); b.onclick = () => { delete box.dataset.locked; i++; show(); }; b.focus(); };
   const show = () => {
-    if (i >= qs.length) { if (opts.saveKey) LS.del(opts.saveKey); box.innerHTML = `<div class="card">${endHtml(score)}</div>`; box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => onAct(b.dataset.act)); return; }
+    if (i >= qs.length) { if (opts.saveKey) LS.del(opts.saveKey); box.innerHTML = `<div class="card">${endHtml(score, qs0.length - skipped)}</div>`; box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => onAct(b.dataset.act)); return; }
     const q = qs[i];
     save();
     const head = `<div class="row small mute"><span>Question ${i + 1} of ${qs.length}${q.kind ? ' · ' + label[q.kind] : ''}</span><span class="sp"></span><span>${score} correct</span>${opts.saveKey && (st || i) ? '<button class="btn quiet" data-restart style="min-height:30px;padding:0 10px">Start over</button>' : ''}</div><div class="prog" style="margin-top:6px"><i style="width:${i / qs.length * 100}%"></i></div>`;
+    if (q.kind === 'speak') {
+      box.innerHTML = `<div class="card">${head}<div class="q">${q.shadow ? 'Repeat what you hear:' : 'Say this out loud:'}</div><div id="spk"></div>${opts.noSkip ? '' : '<div class="row" style="margin-top:12px"><button class="btn quiet" id="nospk">Can\'t talk right now: skip speaking</button></div>'}<div class="why" id="why"></div></div>`;
+      const ns = $('#nospk', box); if (ns) ns.onclick = () => { const rest = qs.slice(i).filter(x => x.kind !== 'speak'); skipped += qs.length - i - rest.length; qs = qs.slice(0, i).concat(rest); show(); };
+      speakCard($('#spk', box), q.jp, q.q, { shadow: q.shadow, retry: q.retry, onResult: right => {
+        const ns2 = $('#nospk', box); if (ns2) ns2.remove();
+        if (box.dataset.locked) return; box.dataset.locked = 1;
+        finish(right);
+        $('#why', box).innerHTML = `<div class="row">${right ? '' : '<button class="btn" id="ovr">Mark as right</button><button class="btn" id="later">Retry later</button>'}<span class="sp"></span><button class="btn pri" id="nx">Next</button></div>`;
+        if (!right) wrongActs(q, () => {}); nextBtn();
+      } });
+      return;
+    }
     if (q.kind === 'write') {
       box.innerHTML = `<div class="card">${head}<div class="q">Write this in Japanese:</div><p style="font-size:1.1em">“${esc(q.q)}”</p>
         <form id="wf" class="ansrow" autocomplete="off"><input class="ans jpin" id="wa" inputmode="text" enterkeyhint="go" placeholder="日本語で (romaji turns into kana)" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"><button class="btn pri go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
@@ -520,16 +539,18 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
 }
 
 // ---------- mixed practice (cumulative) ----------
-routes.practice = () => {
-  const pool = unlocked();
+routes.practice = arg => {
+  const weak = arg === 'weak' ? weakLessons().map(x => x.l).filter(l => done.has(l.id)) : null;
+  const pool = weak && weak.length ? weak : unlocked();
   if (!pool.length) { main.innerHTML = `<h1>Mixed practice</h1><div class="card empty"><p>Finish your first grammar lesson to unlock practice.</p><a class="btn pri" href="#lesson-${L[0].id}">Start lesson 1</a></div>`; return; }
   const stats = LS.get('g.stats', {});
   // weight questions you've missed more often
   const allQ = pool.flatMap(l => l.quiz.map((q, k) => ({ ...q, key: l.id + ':' + k })).concat(l.ex.map((ex, k) => [ex, k]).filter(([ex]) => !wkOn() || !unknownIn(ex[0]).length).map(([ex, k]) => ({ ...meaningQ(ex, pool.flatMap(p => p.ex)), key: l.id + ':e' + k }))));
-  const rq = resumable('quiz.practice', () => allQ.map(q => ({ q, w: Math.random() * (1 + ((stats[q.key] || {}).miss || 0) * 1.5) / (1 + ((stats[q.key] || {}).hit || 0) * 0.3) })).sort((a, b) => b.w - a.w).slice(0, 15).map(x => x.q)), weighted = rq.qs;
-  main.innerHTML = `<h1>Mixed practice</h1><p class="mute">15 questions drawn from all ${pool.length} lessons you've finished. Ones you miss come back more often.</p><div id="quiz"></div>`;
+  const pkey = weak ? 'quiz.practice.weak' : 'quiz.practice';
+  const rq = resumable(pkey, () => allQ.map(q => ({ q, w: Math.random() * (1 + ((stats[q.key] || {}).miss || 0) * 1.5) / (1 + ((stats[q.key] || {}).hit || 0) * 0.3) })).sort((a, b) => b.w - a.w).slice(0, 15).map(x => x.q)), weighted = rq.qs;
+  main.innerHTML = weak ? `<h1>Weak grammar</h1><p class="mute">${weak.length ? `15 questions from the ${weak.length} lesson${weak.length === 1 ? '' : 's'} you've been missing most: ${weak.map(l => esc(plain(l.title))).join(', ')}.` : 'No weak lessons right now, so here is a mixed round.'}</p><div id="quiz"></div>` : `<h1>Mixed practice</h1><p class="mute">15 questions drawn from all ${pool.length} lessons you've finished. Ones you miss come back more often.</p><div id="quiz"></div>`;
   runQuiz($('#quiz'), weighted, s => `<p><b>${s} / ${weighted.length}</b></p><div class="row"><button class="btn pri" data-act="again">Another round</button><a class="btn" href="#grammar">Back to lessons</a></div>`, () => go(),
-    { saveKey: 'quiz.practice', state: rq.state, onAnswer: (q, right) => { const st = stats[q.key] || (stats[q.key] = { hit: 0, miss: 0 }); right ? st.hit++ : st.miss++; LS.set('g.stats', stats); } });
+    { saveKey: pkey, state: rq.state, onAnswer: (q, right) => { const st = stats[q.key] || (stats[q.key] = { hit: 0, miss: 0 }); right ? st.hit++ : st.miss++; LS.set('g.stats', stats); } });
 };
 
 // ---------- reading ----------
@@ -542,6 +563,8 @@ routes.reading = () => {
   const pool = unlocked();
   const wkN = wkSentences().length;
   main.innerHTML = `<h1>Reading</h1><p class="mute">Passages unlock as you finish lessons. Each one only uses grammar you've already covered.</p>
+    <div class="row"><h2 class="sp">Stories</h2><a class="small" href="#stories">All stories</a></div>${storiesList()}
+    <h2>Lesson passages</h2>
     ${pool.length ? `<ol class="lessons">${pool.map(l => `<li class="done"><a href="#read-${l.id}"><span class="num">読</span><span><b>${esc(l.read.title)}</b><br><span class="small mute">After: ${esc(l.title)}</span></span><span class="small mute">${l.read.lines.length} lines</span></a></li>`).join('')}</ol>` : `<div class="card">Finish lesson 1 to unlock your first passage.</div>`}
     <h2>From your WaniKani vocabulary</h2>
     ${WK.ready ? `<div class="card"><p>${wkN} example sentences from words you've reached ${['', '', '', '', '', 'Guru', 'Master', 'Master', 'Enlightened', 'Burned'][S.knownStage] || 'Guru'} on. Only sentences that use grammar you've finished are shown, so more unlock as you complete lessons.</p><a class="btn pri" href="#read-wk" ${wkN ? '' : 'aria-disabled="true"'}>Read 10 sentences</a></div>` : `<div class="card"><p class="mute">Connect WaniKani in Settings to read sentences built around the vocabulary you've learned.</p></div>`}`;
@@ -576,6 +599,239 @@ routes.listen = () => {
   if (sents.length < 4) { $('#quiz').innerHTML = `<div class="card empty">Finish lesson 1 to unlock listening practice.</div>`; return; }
   const rq = resumable('quiz.listen', () => sample(sents, 10).map(ex => ({ ...meaningQ(ex, sents, 'listen'), audioOnly: true }))), qs = rq.qs;
   runQuiz($('#quiz'), qs, s => `<p><b>${s} / ${qs.length}</b> understood by ear.</p><button class="btn pri" data-act="again">Another round</button>`, () => go(), { saveKey: 'quiz.listen', state: rq.state });
+};
+
+// ---------- stories ----------
+const STORIES = window.STORIES || [];
+const storyLines = st => st.paras.flat();
+const storyOpen = st => L.slice(0, lessonIdx(st.after) + 1).every(l => done.has(l.id));
+const storyLeft = st => L.slice(0, lessonIdx(st.after) + 1).filter(l => !done.has(l.id)).length;
+let storiesRead = new Set(LS.get('stories.read', []));
+function storyWords(st) {
+  if (!wkOn()) return [];
+  const seen = new Map();
+  for (const [jp] of storyLines(st)) jp.replace(/\{([^|}]+)\|([^}]+)\}/g, (_, b, r) => { if (!seen.has(b) && isNewWord(b)) seen.set(b, { b, r, ...wordMeaning(b) }); return ''; });
+  return [...seen.values()];
+}
+// grammar a story uses, as lesson titles (from the grammar checker)
+const storyGrammar = st => { const ids = new Set(); storyLines(st).forEach(([jp]) => Grammar.needs(jp).forEach(n => ids.add(n.id))); return L.filter(l => ids.has(l.id)); };
+const storiesList = () => `<ol class="lessons">${STORIES.map(st => { const open = storyOpen(st), left = storyLeft(st), gate = L[lessonIdx(st.after)];
+  return `<li class="${storiesRead.has(st.id) ? 'done' : ''}">${open ? `<a href="#story-${st.id}">` : '<div class="locked" aria-disabled="true">'}<span class="num">${open ? (storiesRead.has(st.id) ? '✓' : '話') : '🔒'}</span><span><b class="jp">${ruby(st.title)}</b> <span class="small mute">${esc(st.en)}</span><br><span class="small mute">${open ? esc(st.blurb) : `Unlocks after lesson ${lessonIdx(st.after) + 1}: ${esc(plain(gate.title))}. ${left} lesson${left === 1 ? '' : 's'} to go.`}</span></span><span class="small mute">${storyLines(st).length} lines</span>${open ? '</a>' : '</div>'}</li>`; }).join('')}</ol>`;
+routes.stories = () => {
+  const n = STORIES.filter(storyOpen).length;
+  main.innerHTML = `<p class="small"><a href="#reading">Reading</a></p><h1>Stories</h1><p class="mute">Longer stories to read and listen to. Each one unlocks when you finish the lessons it needs, and uses only grammar you've learned by then. ${n} of ${STORIES.length} unlocked.</p>${storiesList()}`;
+};
+routes.story = id => {
+  const st = STORIES.find(x => x.id === id); if (!st) return routes.stories();
+  if (!storyOpen(st)) { const gate = L[lessonIdx(st.after)]; main.innerHTML = `<p class="small"><a href="#stories">Stories</a></p><h1>${ruby(st.title)}</h1><div class="card empty"><p>This story unlocks after lesson ${lessonIdx(st.after) + 1}, ${ruby(gate.title)}. ${storyLeft(st)} lessons to go.</p><a class="btn pri" href="#lesson-${(nextLesson() || gate).id}">Continue the course</a></div>`; return; }
+  const lines = storyLines(st), nw = storyWords(st), gr = storyGrammar(st);
+  const listenOnly = sessionStorage.getItem('storyEar') === '1';
+  main.innerHTML = `<p class="small"><a href="#stories">Stories</a></p><h1 class="jp">${ruby(st.title)}</h1><p class="mute" style="margin-top:-6px">${esc(st.en)}. ${esc(st.blurb)}</p>
+    ${gr.length ? `<p class="small"><span class="mute">Grammar in this story:</span> ${gr.map(l => `<a class="pill" href="#lesson-${l.id}">${esc(plain(l.short || l.title))}</a>`).join(' ')}</p>` : ''}
+    ${nw.length ? `<div class="card newwords"><h3>New words</h3><p class="small mute" style="margin:0 0 10px">These use kanji you haven't started on WaniKani. They're underlined in the story; tap one for its meaning. They count as known once you finish the story.</p><div class="nw">${nw.map(w => `<${w.id ? `a href="#item-${w.id}"` : 'div'} class="nwi"><span class="jp" lang="ja">${esc(w.b)}</span><span class="r" lang="ja">${esc(w.r)}</span><span class="m">${esc(w.m || '')}</span></${w.id ? 'a' : 'div'}>`).join('')}</div></div>` : ''}
+    <div class="row stickyplay" style="margin:12px 0"><button class="btn pri" id="playall">${icon.say} Play the story</button><button class="btn" id="ear" aria-pressed="${listenOnly}">${listenOnly ? 'Show the text' : 'Listen only'}</button><button class="btn" id="sten">Show English</button></div>
+    <p class="small mute">Tap a sentence to hear it and see its English.</p>
+    <div id="storytext" class="${listenOnly ? 'earonly' : ''}">${(() => { let n = 0; return st.paras.map(p => `<div class="card para"><p class="jp storyp" lang="ja">${p.map(([jp]) => `<span class="sent" data-i="${n++}">${ruby(jp)}</span>`).join('')}</p><p class="tr small" hidden></p><p class="enp small mute" hidden>${esc(p.map(x => x[1]).join(' '))}</p></div>`).join(''); })()}</div>
+    <h2>Check your understanding</h2><p class="small mute">Questions about the story, plus a couple of lines to catch by ear.</p><div id="quiz"></div>`;
+  TTS.prefetch(lines.map(([jp]) => plain(jp)));
+  $('#ear').onclick = () => { sessionStorage.setItem('storyEar', listenOnly ? '0' : '1'); go(); };
+  const lis = [...main.querySelectorAll('#storytext .sent')];
+  $('#sten').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); e.currentTarget.textContent = on ? 'Hide English' : 'Show English'; main.querySelectorAll('.enp').forEach(x => x.hidden = !on); };
+  lis.forEach(sp => sp.onclick = () => { const k = +sp.dataset.i, tr = sp.closest('.para').querySelector('.tr'); lis.forEach(x => x.classList.toggle('now', x === sp)); tr.hidden = false; tr.textContent = lines[k][1]; TTS.speak(plain(lines[k][0])).then(() => sp.classList.remove('now')); });
+  $('#playall').onclick = async e => {
+    const b = e.currentTarget;
+    if (b.dataset.on) { delete b.dataset.on; TTS.stop(); b.innerHTML = icon.say + ' Play the story'; return; }
+    b.dataset.on = 1; b.innerHTML = '■ Stop';
+    for (let k = 0; k < lines.length; k++) {
+      if (!b.dataset.on || !document.body.contains(b)) break;
+      lis.forEach(x => x.classList.toggle('now', x === lis[k])); if (!listenOnly) lis[k].scrollIntoView({ block: 'center', behavior: 'smooth' });
+      await TTS.speak(plain(lines[k][0]));
+      await new Promise(r => setTimeout(r, k + 1 < lines.length && lis[k + 1].parentElement !== lis[k].parentElement ? 700 : 250));
+    }
+    lis.forEach(x => x.classList.remove('now')); delete b.dataset.on; if (document.body.contains(b)) b.innerHTML = icon.say + ' Play the story';
+  };
+  const qkey = 'quiz.story.' + st.id;
+  const rq = resumable(qkey, () => {
+    const [a1, a2] = sample(lines.filter(([jp]) => plain(jp).length <= 30), 2);
+    return [...st.q.map(q => { const o = shuffle(q.o); return { q: q.q, o, a: o.indexOf(q.o[q.a]), plainOpts: true, kind: 'read' }; }),
+      { ...meaningQ(a1, lines, 'listen'), audioOnly: true }, { ...meaningQ(a2, lines, 'listen'), audioOnly: true }];
+  }), qs = rq.qs;
+  runQuiz($('#quiz'), qs, (score, total = qs.length) => {
+    const next = STORIES.find(x => !storyOpen(x));
+    return `<p><b>${score} / ${total}</b> ${score / total >= 0.7 ? 'Nicely understood.' : 'Try reading it once more with the English showing.'}</p>
+      <div class="row"><button class="btn ${storiesRead.has(st.id) ? '' : 'shu'}" data-act="read">${storiesRead.has(st.id) ? 'Finished ✓' : 'Mark story finished'}</button><a class="btn" href="#stories">All stories</a></div>${next ? `<p class="small mute">Next story unlocks in ${storyLeft(next)} lessons.</p>` : ''}`;
+  }, act => { if (act === 'read') { storiesRead.add(st.id); LS.set('stories.read', [...storiesRead]); teach(nw.map(w => w.b)); toast('Story finished. Its new words now count as known.'); go(); } }, { saveKey: qkey, state: rq.state });
+};
+
+// ---------- speaking ----------
+// Speech recognition (Chrome, Edge, Safari) checks what you said; where it isn't available, you record yourself,
+// compare with the model, and mark it.
+const Speech = {
+  SR: window.SpeechRecognition || window.webkitSpeechRecognition,
+  broken: false,
+  can: () => !!Speech.SR && !Speech.broken,
+  canRecord: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder),
+  listen() {
+    return new Promise((res, rej) => {
+      let r; try { r = new Speech.SR(); } catch (e) { return rej(e); }
+      r.lang = 'ja-JP'; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
+      let got = false; Speech.cur = r;
+      r.onresult = e => { got = true; res([...e.results[0]].map(a => a.transcript)); };
+      r.onerror = e => { got = true; rej(new Error(e.error || 'error')); };
+      r.onend = () => { if (!got) rej(new Error('no-speech')); };
+      try { r.start(); } catch (e) { rej(e); }
+    });
+  },
+  stop() { try { Speech.cur && Speech.cur.stop(); } catch {} },
+  async record() {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const rec = new MediaRecorder(stream), chunks = [];
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.start();
+    return { stop: () => new Promise(res => { rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); res(URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || 'audio/mp4' }))); }; rec.stop(); }) };
+  }
+};
+const kanaOf = jp => jp.replace(/\{([^|}]+)\|([^}]+)\}/g, '$2');
+const normS = s => Kana.kataToHira(String(s).normalize('NFKC')).replace(/[\s。、．，,.!！?？「」『』〜~ー・…]/g, '');
+function lcs(a, b) { let prev = new Array(b.length + 1).fill(0); for (let i = 1; i <= a.length; i++) { const cur = [0]; for (let j = 1; j <= b.length; j++) cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]); prev = cur; } return prev[b.length]; }
+// How close what was heard is to the sentence: compares with both its kanji spelling and its kana reading.
+function speechScore(alts, jp) {
+  const targets = [normS(plain(jp)), normS(kanaOf(jp))];
+  let best = 0, heard = alts[0] || '';
+  for (const a of alts) { const x = normS(a); for (const t of targets) { const s = 2 * lcs(x, t) / ((x.length + t.length) || 1); if (s > best) { best = s; heard = a; } } }
+  return { score: best, heard };
+}
+const micIcon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+// One sentence to say: shows it (or hides it for shadowing), plays the model, listens, and reports right or wrong.
+function speakCard(box, jp, en, { shadow = false, retry = false, onResult } = {}) {
+  let tries = 0, settled = false;
+  const sentence = `<div class="row"><div class="jp sp" style="font-size:1.25em">${ruby(jp)}</div>${sayBtn(jp)}</div><div class="small mute">${esc(en)}</div>`;
+  box.innerHTML = `${shadow ? `<p class="small mute">Listen, then say it back. The sentence appears after you try.</p><div id="sent" hidden>${sentence}</div>` : sentence}
+    <div class="row" style="margin-top:12px">${shadow ? `<button class="btn" id="hear">${icon.say} Play</button>` : ''}<button class="btn pri" id="mic">${micIcon} ${Speech.can() ? 'Tap and speak' : Speech.canRecord() ? 'Record' : 'Say it, then mark it'}</button></div>
+    <div id="heard" style="margin-top:10px"></div>`;
+  const mic = $('#mic', box), out = $('#heard', box);
+  if (shadow) { $('#hear', box).onclick = e => TTS.speak(plain(jp), e.currentTarget); TTS.speak(plain(jp), $('#hear', box)); }
+  const reveal = () => { const s = $('#sent', box); if (s) s.hidden = false; };
+  const settle = right => { if (settled && !retry) return; settled = true; reveal(); onResult && onResult(right); };
+  const selfMark = (url) => {
+    out.innerHTML = `${url ? `<div class="row"><button class="btn" id="mine">▶ Play mine</button><button class="btn" id="model">${icon.say} Play model</button></div>` : ''}<p class="small mute" style="margin:8px 0">${url ? 'Compare the two. ' : ''}How did it go?</p><div class="row"><button class="btn shu" id="sok">I said it right</button><button class="btn" id="sno">Not yet</button></div>`;
+    reveal();
+    if (url) { $('#mine', box).onclick = e => TTS.playUrl(url, e.currentTarget, 1); $('#model', box).onclick = e => TTS.speak(plain(jp), e.currentTarget); }
+    $('#sok', box).onclick = () => { out.querySelectorAll('button').forEach(b => b.disabled = true); settle(true); };
+    $('#sno', box).onclick = () => { out.querySelectorAll('button').forEach(b => b.disabled = true); settle(false); };
+  };
+  let recording = null;
+  mic.onclick = async () => {
+    TTS.stop();
+    if (!Speech.can()) {
+      if (!Speech.canRecord()) return selfMark(null);
+      if (recording) { const r = recording; recording = null; mic.innerHTML = micIcon + ' Record again'; mic.classList.remove('on'); selfMark(await r.stop()); return; }
+      try { recording = await Speech.record(); mic.innerHTML = '■ Stop'; mic.classList.add('on'); } catch { toast('Microphone access was blocked. Allow it in your browser settings, or mark it yourself.'); selfMark(null); }
+      return;
+    }
+    if (mic.classList.contains('on')) { Speech.stop(); return; }
+    mic.classList.add('on'); mic.innerHTML = micIcon + ' Listening… (tap to stop)'; out.innerHTML = '';
+    try {
+      const alts = await Speech.listen(); tries++;
+      const { score, heard } = speechScore(alts, jp), pct = Math.round(score * 100);
+      const right = score >= 0.75;
+      out.innerHTML = `<p style="margin:0"><b>${right ? (score >= 0.9 ? 'Great.' : 'Good, close enough.') : 'Not quite.'}</b> <span class="small mute">${pct}% match</span></p><p class="small" style="margin:4px 0">Heard: <span class="jp" lang="ja">${esc(heard)}</span></p>`;
+      reveal();
+      if (right || !retry || tries >= 3) settle(right);
+      else if (!right) out.insertAdjacentHTML('beforeend', `<p class="small mute" style="margin:0">Listen to the model and try again${tries < 2 ? '' : ' (last try)'}.</p>`);
+    } catch (err) {
+      const m = err.message;
+      if (/not-allowed|service-not-allowed|audio-capture/.test(m)) { Speech.broken = true; toast('Speech checking isn\'t available here, so record yourself and compare instead.'); speakCard(box, jp, en, { shadow, retry, onResult }); return; }
+      out.innerHTML = `<p class="small mute">${m === 'no-speech' ? 'Didn\'t catch anything. Tap and try again.' : m === 'network' ? 'Speech checking needs a connection. Try again, or mark it yourself.' : 'Something went wrong (' + esc(m) + '). Try again.'}</p>${m === 'network' ? '<button class="btn" id="selfm">Mark it myself</button>' : ''}`;
+      const sm = $('#selfm', box); if (sm) sm.onclick = () => selfMark(null);
+    } finally { mic.classList.remove('on'); mic.innerHTML = micIcon + (settled && !retry ? ' Done' : ' Tap and speak'); if (settled && !retry) mic.disabled = true; }
+  };
+}
+const speakable = list => list.filter(([jp]) => { const p = plain(jp); return p.length >= 4 && p.length <= 28 && !/[A-Za-z]/.test(p); });
+routes.speak = () => {
+  const pool = unlocked();
+  const mode = sessionStorage.getItem('speakMode') || 'read';
+  let sents = speakable(pool.flatMap(l => l.ex.concat(l.read.lines)));
+  if (wkOn()) sents = sents.filter(x => !unknownIn(x[0]).length);
+  main.innerHTML = `<h1>Speaking</h1><p class="mute">Say sentences out loud. Read aloud shows the sentence; shadowing plays it first and you repeat it. ${Speech.can() ? 'Your browser listens and checks how close you were.' : Speech.canRecord() ? 'Record yourself, then compare with the natural voice.' : 'Say it, then mark yourself.'} Sentences come from lessons you've finished.</p>
+    <div class="seg" role="group" aria-label="Mode" style="margin-bottom:12px"><button data-m="read" aria-pressed="${mode === 'read'}">Read aloud</button><button data-m="shadow" aria-pressed="${mode === 'shadow'}">Shadowing</button></div>
+    <div id="quiz"></div>`;
+  main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { sessionStorage.setItem('speakMode', b.dataset.m); LS.del('quiz.speak'); go(); });
+  if (sents.length < 3) { $('#quiz').innerHTML = `<div class="card empty">${pool.length ? 'Not enough sentences use only words you know yet. Finish more lessons or learn more on WaniKani.' : 'Finish lesson 1 to unlock speaking practice.'}</div>`; return; }
+  const rq = resumable('quiz.speak', () => sample(sents, 10).map(([jp, en]) => ({ kind: 'speak', q: en, jp, shadow: mode === 'shadow', retry: true }))), qs = rq.qs;
+  runQuiz($('#quiz'), qs, (s, total = qs.length) => `<p><b>${s} / ${total}</b> said clearly.</p><button class="btn pri" data-act="again">Another round</button>`, () => go(), { saveKey: 'quiz.speak', state: rq.state, noSkip: true });
+};
+
+// ---------- what to work on ----------
+const SKILL = { grammar: ['Grammar', '#practice'], read: ['Reading', '#reading'], listen: ['Listening', '#listen'], write: ['Writing', '#practice'], speak: ['Speaking', '#speak'] };
+function track(q, right) {
+  const k = q.kind || 'grammar'; if (!SKILL[k]) return;
+  const sk = LS.get('skill', {}), s = sk[k] || (sk[k] = { log: [] });
+  s.log = (s.log || []).concat(right ? 1 : 0).slice(-50); LS.set('skill', sk);
+  const lid = q.lid || (q.key && q.key.split(':')[0]) || q.lessonId || (q.lesson && q.lesson.id);
+  if (lid && lessonIdx(lid) >= 0) { const lm = LS.get('lessonmiss', {}), m = lm[lid] || (lm[lid] = { log: [] }); m.log = (m.log || []).concat(right ? 1 : 0).slice(-20); LS.set('lessonmiss', lm); }
+}
+const acc = log => log && log.length ? log.reduce((a, b) => a + b, 0) / log.length : null;
+function weakLessons() {
+  const lm = LS.get('lessonmiss', {});
+  return Object.entries(lm).map(([id, m]) => ({ l: L[lessonIdx(id)], a: acc(m.log), n: (m.log || []).length })).filter(x => x.l && x.n >= 4 && x.a < 0.75).sort((p, q) => p.a - q.a);
+}
+function focusItems() {
+  const out = [];
+  const sk = LS.get('skill', {});
+  const skills = Object.keys(SKILL).map(k => ({ k, a: acc((sk[k] || {}).log), n: ((sk[k] || {}).log || []).length })).filter(x => x.n >= 5).sort((p, q) => p.a - q.a);
+  if (skills.length >= 2 && skills[0].a < 0.8) out.push({ t: `${SKILL[skills[0].k][0]} is your weakest skill`, d: `${Math.round(skills[0].a * 100)}% right lately, against ${Math.round(skills[skills.length - 1].a * 100)}% for ${SKILL[skills[skills.length - 1].k][0].toLowerCase()}.`, href: SKILL[skills[0].k][1], b: 'Practice ' + SKILL[skills[0].k][0].toLowerCase() });
+  const wl = weakLessons();
+  if (wl.length) out.push({ t: `Grammar to review: ${plain(wl[0].l.title)}`, d: `${Math.round(wl[0].a * 100)}% right in recent questions.${wl.length > 1 ? ` ${wl.length - 1} more lesson${wl.length > 2 ? 's' : ''} below 75%.` : ''}`, href: '#practice-weak', b: 'Practice weak grammar' });
+  if (WK.ready) { const le = WK.leeches(30); if (le.length >= 3) out.push({ t: `${le.length} WaniKani leeches`, d: 'Items you keep getting wrong: ' + le.slice(0, 5).map(x => x.s.data.characters || x.s.data.slug).join('、'), href: '#extra-leeches', b: 'Drill leeches' }); }
+  const rev = WK.ready ? WK.reviewQueue().length : 0; if (rev >= 50) out.push({ t: `${rev} reviews waiting`, d: 'Clearing reviews keeps new items from piling up.', href: '#review', b: 'Do reviews' });
+  const st = STORIES.find(x => storyOpen(x) && !storiesRead.has(x.id)); if (st) out.push({ t: `Unread story: ${plain(st.title)}`, d: st.en + '. Reading longer text builds speed.', href: '#story-' + st.id, b: 'Read it' });
+  const nl = nextLesson(); if (nl) out.push({ t: `Next lesson: ${plain(nl.title)}`, d: nl.short || '', href: '#lesson-' + nl.id, b: 'Continue' });
+  return { out, skills, wl };
+}
+routes.focus = () => {
+  const { out, skills, wl } = focusItems();
+  const sk = LS.get('skill', {});
+  main.innerHTML = `<h1>What to work on</h1><p class="mute">Built from your answers in quizzes and practice, and your WaniKani accuracy. It gets sharper the more you study.</p>
+    ${out.length ? out.map(x => `<div class="card"><div class="row"><div class="sp"><h3 style="margin:0 0 4px">${esc(x.t)}</h3><span class="small mute">${esc(x.d)}</span></div><a class="btn pri" href="${x.href}">${esc(x.b)}</a></div></div>`).join('') : '<div class="card empty">Nothing stands out yet. Do a few quizzes and it will fill in.</div>'}
+    <h2>Skills</h2><div class="card">${Object.keys(SKILL).map(k => { const log = (sk[k] || {}).log || [], a = acc(log); return `<div class="row" style="margin:6px 0"><span style="width:90px">${SKILL[k][0]}</span><div class="meter sp" style="margin:0"><i style="width:${a == null ? 0 : a * 100}%"></i></div><span class="small mute" style="width:92px;text-align:right">${a == null ? 'no data yet' : Math.round(a * 100) + '% of ' + log.length}</span></div>`; }).join('')}</div>
+    ${wl.length ? `<h2>Grammar below 75%</h2><ol class="lessons">${wl.map(x => `<li><a href="#lesson-${x.l.id}"><span class="num">${lessonIdx(x.l.id) + 1}</span><span><b>${ruby(x.l.title)}</b></span><span class="small mute">${Math.round(x.a * 100)}%</span></a></li>`).join('')}</ol>` : ''}
+    ${WK.ready ? (() => { const le = WK.leeches(20); return le.length ? `<h2>WaniKani leeches</h2><p class="small mute">Missed often and still not sticking. Tap one to study it.</p><div class="nw">${le.map(x => `<a href="#item-${x.s.id}" class="nwi"><span class="jp" lang="ja">${esc(x.s.data.characters || x.s.data.slug)}</span><span class="m">${esc(x.s.data.meanings[0].meaning)}</span><span class="r">${x.pc}% right</span></a>`).join('')}</div>` : ''; })() : ''}`;
+};
+
+// ---------- media checkpoints ----------
+// Estimates of when real Japanese media becomes comfortable, from grammar finished plus WaniKani level.
+const MEDIA = [
+  { kind: 'YouTube', name: 'Comprehensible Japanese (beginner videos)', why: 'Simple stories told with pictures and gestures.', g: 'polite-form', wk: 0 },
+  { kind: 'Reading', name: 'Graded readers, levels 0 and 1 (Tadoku books)', why: 'Short stories with furigana, in plain and polite Japanese.', g: 'adverbs-endings', wk: 3 },
+  { kind: 'Podcast', name: 'Nihongo con Teppei for Beginners', why: 'Slow, clear talk about daily life.', g: 'te-form', wk: 0 },
+  { kind: 'Reading', name: 'Graded readers, levels 2 and 3', why: 'Longer stories with て-forms, conditionals and more kanji.', g: 'conditionals', wk: 8 },
+  { kind: 'Manga', name: 'よつばと！ (Yotsuba&!)', why: 'Everyday casual speech, furigana on every kanji. The classic first manga.', g: 'casual-speech', wk: 8 },
+  { kind: 'Podcast', name: 'Nihongo con Teppei (the main show)', why: 'Natural speed, casual and polite speech.', g: 'keigo', wk: 10 },
+  { kind: 'Anime', name: 'しろくまカフェ (Polar Bear Café), Japanese subtitles', why: 'Slow, everyday conversation and wordplay.', g: 'seems-hearsay', wk: 12 },
+  { kind: 'News', name: 'NHK News Web Easy', why: 'Real news rewritten simply, with furigana and audio.', g: 'seems-hearsay', wk: 15 },
+  { kind: 'Manga', name: 'Shōnen manga with furigana (e.g. ワンピース, 鬼滅の刃)', why: 'Furigana helps with kanji; the challenge is casual grammar and slang.', g: 'mama', wk: 15 },
+  { kind: 'Film', name: 'Studio Ghibli films (e.g. 魔女の宅急便), Japanese subtitles', why: 'Clear speech, everyday and polite language.', g: 'mama', wk: 20 },
+  { kind: 'Novel', name: 'Light novels (e.g. 魔女の旅々)', why: 'Few furigana, long descriptive sentences.', g: 'other-advanced', wk: 30 },
+  { kind: 'TV', name: 'Dramas and variety shows without subtitles', why: 'Fast, natural speech with slang.', g: 'native-story', wk: 30 },
+  { kind: 'News', name: 'NHK News (regular) and news podcasts', why: 'Formal vocabulary and written-style grammar.', g: 'native-news', wk: 40 },
+  { kind: 'Newspaper', name: 'Newspapers (朝日新聞, 読売新聞)', why: 'No furigana, formal style, nearly all jōyō kanji.', g: 'native-news', wk: 50 },
+  { kind: 'Novel', name: 'Literary novels (e.g. 村上春樹)', why: 'Rich vocabulary and long, layered sentences.', g: 'native-story', wk: 55 }
+].map((m, i) => ({ ...m, i, gi: lessonIdx(m.g) })).sort((p, q) => p.gi - q.gi || p.wk - q.wk);
+function mediaStatus(m) {
+  const left = L.slice(0, m.gi + 1).filter(l => !done.has(l.id)).length;
+  const lvl = WK.user ? +WK.user.level : null, lvLeft = lvl == null ? (m.wk ? m.wk : 0) : Math.max(0, m.wk - lvl);
+  const gp = (m.gi + 1 - left) / (m.gi + 1), wp = m.wk ? Math.min(1, (lvl || 0) / m.wk) : 1;
+  return { ready: !left && !lvLeft, left, lvLeft, lvl, p: (gp + wp) / 2 };
+}
+routes.media = () => {
+  const list = MEDIA.map(m => ({ m, s: mediaStatus(m) }));
+  const ready = list.filter(x => x.s.ready), next = list.filter(x => !x.s.ready);
+  const row = ({ m, s }) => `<li class="${s.ready ? 'done' : ''}"><div class="mrow"><span class="num">${s.ready ? '✓' : Math.round(s.p * 100) + '%'}</span><span class="sp"><span class="pill">${esc(m.kind)}</span> <b>${esc(m.name)}</b><br><span class="small mute">${esc(m.why)}</span>${s.ready ? '' : `<br><span class="small">${[s.left ? `Finish ${s.left} more lesson${s.left === 1 ? '' : 's'} (through ${esc(plain(L[m.gi].title))})` : '', s.lvLeft ? (s.lvl == null ? `Reach WaniKani level ${m.wk}` : `${s.lvLeft} more WaniKani level${s.lvLeft === 1 ? '' : 's'} (level ${m.wk})`) : ''].filter(Boolean).join(' and ')}</span>`}</span></div></li>`;
+  main.innerHTML = `<h1>Media checkpoints</h1><p class="mute">When real Japanese should start to feel comfortable, based on the grammar you've finished and your WaniKani level. These are estimates: you'll still look up some words, and that's normal. Trying something a little early is a great way to learn.</p>
+    ${!WK.user ? '<p class="small">Connect WaniKani in Settings so kanji level counts too.</p>' : ''}
+    ${ready.length ? `<h2>Ready now</h2><ol class="lessons media">${ready.map(row).join('')}</ol>` : ''}
+    ${next.length ? `<h2>Coming up</h2><ol class="lessons media">${next.map(row).join('')}</ol>` : ''}`;
 };
 
 // ---------- WaniKani sessions ----------
@@ -694,8 +950,15 @@ routes.review = () => {
   srsSession({ title: 'Reviews', items, endText: 'Reviews done', onItemDone: it => WK.submitReview(it.a.id, it.wm, it.wr) });
 };
 
-routes.extra = () => {
+routes.extra = arg => {
   if (!WK.ready) { main.innerHTML = `<div class="card empty">Connect WaniKani in <a href="#settings">Settings</a> first.</div>`; return; }
+  if (arg === 'leeches') {
+    const le = WK.leeches(20).map(x => ({ a: x.a, s: x.s }));
+    if (!le.length) { main.innerHTML = `<div class="card empty">No leeches right now. Nice.</div>`; return; }
+    main.innerHTML = `<div class="sess"><h1>Leech drill</h1><p class="mute">The ${le.length} WaniKani items you miss most. Nothing is sent to WaniKani, so your SRS schedule is untouched.</p><button class="btn pri" id="go">Start</button></div>`;
+    $('#go').onclick = () => srsSession({ title: 'Leech drill', items: le, endText: 'Leech drill done', onItemDone: () => {} });
+    return;
+  }
   const recent = [...WK.assignments.values()].filter(a => a.data.srs_stage >= 1 && a.data.srs_stage <= 4 && WK.visible(a)).map(a => ({ a, s: WK.subjects.get(a.data.subject_id) }));
   if (!recent.length) { main.innerHTML = `<div class="card empty">No apprentice items to practice yet.</div>`; return; }
   main.innerHTML = `<div class="sess"><h1>Extra study</h1><p class="mute">Practice up to 20 of your Apprentice items. Nothing is sent to WaniKani, so your SRS schedule is untouched.</p><button class="btn pri" id="go">Start</button></div>`;
@@ -776,6 +1039,9 @@ routes.settings = () => {
       <div class="field"><label for="vc">Japanese voice</label><select id="vc"><option value="">Device default</option>${voices.map(v => `<option>${esc(v.name)}</option>`).join('')}</select>${voices.length ? '' : '<span class="small mute">No Japanese voice found on this device. Add one in your system speech settings.</span>'}</div>
       <div class="field"><label for="rt">Speed: <span id="rtv"></span></label><input type="range" id="rt" min="0.6" max="1.3" step="0.05"></div>
       <button class="btn" id="test">${icon.say} Test: 今日はいい天気ですね。</button></div>
+    <div class="card set"><h3>Speaking</h3>
+      <label class="check"><input type="checkbox" id="spq"> Speaking questions in lesson quizzes</label>
+      <p class="small faint" style="margin:6px 0 0">${Speech.SR ? 'This browser can check your pronunciation with speech recognition (sent to your browser\'s speech service).' : 'This browser can\'t check speech automatically, so you record yourself and compare with the natural voice.'} In a quiz you can also tap "Can't talk right now" to skip them once.</p></div>
     <div class="card set"><h3>Lessons and reviews</h3>
       <div class="field"><label for="bt">Lesson batch size</label><select id="bt">${[3, 5, 7, 10, 15].map(n => `<option>${n}</option>`).join('')}</select></div>
       <div class="field"><label for="or">Review order</label><select id="or"><option value="random">Random</option><option value="level">Lower levels first</option></select></div>
@@ -794,7 +1060,7 @@ routes.settings = () => {
   const bind = (id, key, conv = v => v, prop = 'value') => { const el = $('#' + id); el[prop] = S[key]; el.onchange = () => { S[key] = conv(el[prop]); saveS(); if (key === 'knownStage') refreshKnown(); }; };
   if (S.speech == null) S.speech = ''; if (!S.cloudVoice) S.cloudVoice = 'ja-JP-Neural2-B'; bind('sp', 'speech'); bind('cv', 'cloudVoice');
   const gkf = $('#gkf'); if (gkf) gkf.onsubmit = async e => { e.preventDefault(); const v = $('#gk').value.trim(); if (!v) return; LS.set('gcloud.key', v); try { await TTS.speakCloud('こんにちは。よろしくお願いします。'); toast('Natural voice is on.'); } catch (err) { toast('Natural voice: ' + err.message); } go(); };
-  const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked');
+  const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked'); if (S.speakQ == null) S.speakQ = true; bind('spq', 'speakQ', Boolean, 'checked');
   const rt = $('#rt'); rt.value = S.rate; $('#rtv').textContent = S.rate + '×'; rt.oninput = () => { S.rate = +rt.value; $('#rtv').textContent = S.rate + '×'; saveS(); };
   $('#test').onclick = e => TTS.speak('今日はいい天気ですね。', e.currentTarget);
   $('#reset').onclick = e => { if (e.currentTarget.dataset.sure) { done = new Set(); saveDone(); LS.del('g.stats'); go(); } else { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = 'Tap again to confirm'; } };

@@ -55,7 +55,7 @@
     ready: false, syncing: false, lastSync: LS.get('wk.lastSync', null),
     hasToken: () => !!token(),
     setToken(t) { LS.set('wk.token', t.trim()); },
-    async disconnect() { LS.del('wk.token'); LS.del('wk.user'); LS.del('wk.lastSync'); LS.del('wk.subjSync'); LS.del('wk.asgSync'); W.user = null; W.subjects.clear(); W.assignments.clear(); try { await clearAll(); } catch {} },
+    async disconnect() { LS.del('wk.token'); LS.del('wk.user'); LS.del('wk.lastSync'); LS.del('wk.subjSync'); LS.del('wk.asgSync'); LS.del('wk.rsSync'); LS.del('wk.rstats'); W.user = null; W.subjects.clear(); W.assignments.clear(); try { await clearAll(); } catch {} },
 
     async loadCache() {
       try {
@@ -84,11 +84,25 @@
         if (aslim.length) await putAll('assignments', aslim).catch(() => {});
         aslim.forEach(a => W.assignments.set(a.id, a));
         LS.set('wk.asgSync', started);
+        // review statistics, for finding leeches (items you keep getting wrong)
+        try {
+          const rsSince = LS.get('wk.rsSync', null), rs = LS.get('wk.rstats', {});
+          const st = await collect('review_statistics' + (rsSince ? '?updated_after=' + rsSince : ''), (n, t) => progress(`Downloading your accuracy ${n} / ${t}`));
+          st.forEach(r => { const d = r.data, inc = d.meaning_incorrect + d.reading_incorrect; if (inc) rs[d.subject_id] = [inc, Math.min(d.meaning_current_streak, d.reading_current_streak), d.percentage_correct]; else delete rs[d.subject_id]; });
+          LS.set('wk.rstats', rs); LS.set('wk.rsSync', started);
+        } catch {}
         W.lastSync = Date.now(); LS.set('wk.lastSync', W.lastSync);
         W.ready = true;
       } finally { W.syncing = false; }
     },
 
+    // Leeches: items you've missed many times and keep slipping on (not burned). Score = misses / streak^1.5.
+    leeches(n = 20) {
+      const rs = LS.get('wk.rstats', {}), bySub = new Map([...W.assignments.values()].map(a => [a.data.subject_id, a]));
+      return Object.entries(rs).map(([sid, [inc, streak, pc]]) => ({ s: W.subjects.get(+sid), a: bySub.get(+sid), inc, pc, score: inc / Math.pow(Math.max(1, streak), 1.5) }))
+        .filter(x => x.s && x.a && x.a.data.srs_stage >= 1 && x.a.data.srs_stage <= 8 && W.visible(x.a) && x.inc >= 3 && x.score >= 1)
+        .sort((p, q) => q.score - p.score).slice(0, n);
+    },
     updateAssignment(a) { const s = { id: a.id, data: a.data }; W.assignments.set(a.id, s); putAll('assignments', [s]).catch(() => {}); },
 
     // ---- derived data ----

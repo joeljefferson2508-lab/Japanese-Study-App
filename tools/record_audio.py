@@ -27,10 +27,14 @@ def plain(s: str) -> str:
 
 def sentences():
     found = []
-    pair = re.compile(r'\[\s*"((?:[^"\\]|\\.)*)"\s*,\s*"(?:[^"\\]|\\.)*"\s*\]')
+    # ["japanese", "english"] pairs, in double or single quotes (stories.js uses single quotes)
+    dq = re.compile(r'\[\s*"((?:[^"\\]|\\.)*)"\s*,\s*"(?:[^"\\]|\\.)*"\s*\]')
+    sq = re.compile(r"\[\s*'((?:[^'\\]|\\.)*)'\s*,\s*'(?:[^'\\]|\\.)*'\s*\]")
     for f in sorted(DATA.glob('*.js')):
-        for m in pair.finditer(f.read_text(encoding='utf-8')):
-            jp = json.loads('"' + m.group(1) + '"')
+        text = f.read_text(encoding='utf-8')
+        for rx in (dq, sq):
+          for m in rx.finditer(text):
+            jp = json.loads('"' + m.group(1).replace("\\'", "'").replace('"', '\\"') + '"') if rx is sq else json.loads('"' + m.group(1) + '"')
             if re.search(r'[぀-ヿ一-鿿]', jp) and re.search(r'[。？！?!、]|[぀-ゟ]{2}', jp):
                 found.append(plain(jp))
     return list(dict.fromkeys(found))
