@@ -371,6 +371,8 @@ routes.lesson = id => {
   const qkey = 'quiz.lesson.' + l.id, rq = resumable(qkey, () => lessonQuiz(l)), qs = rq.qs;
   runQuiz($('#quiz'), qs, (score, total = qs.length) => {
     const pass = score / total >= 0.75;
+    // passing finishes the lesson straight away (and ticks it off today's plan)
+    if (pass && !done.has(l.id)) { done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); bump('lesson'); seedCards(); toast('Lesson passed and marked done.'); }
     return `<p><b>${score} / ${total}</b> ${pass ? 'Passed. This lesson is now part of your practice pool.' : 'Aim for 75% to finish the lesson.'}</p>
       <div class="row">${pass || done.has(l.id) ? '' : '<button class="btn" data-act="retry">Try again</button>'}<button class="btn ${pass ? 'shu' : ''}" data-act="done">${done.has(l.id) ? 'Done ✓' : pass ? 'Mark lesson done' : 'Mark done anyway'}</button>${L[i + 1] ? `<a class="btn pri" href="#lesson-${L[i + 1].id}">Next lesson</a>` : ''}</div>`;
   }, act => { if (act === 'done') { const before = STORIES.filter(storyOpen).length; done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); bump('lesson'); seedCards(); const ns = STORIES.filter(storyOpen); toast(ns.length > before ? 'Lesson done. New story unlocked: ' + ns[ns.length - 1].en + '!' : 'Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); }, { saveKey: qkey, state: rq.state });
@@ -664,6 +666,7 @@ routes.story = id => {
   }), qs = rq.qs;
   runQuiz($('#quiz'), qs, (score, total = qs.length) => {
     const next = STORIES.find(x => !storyOpen(x));
+    if (!storiesRead.has(st.id)) { storiesRead.add(st.id); LS.set('stories.read', [...storiesRead]); bump('story'); teach(nw.map(w => w.b)); }
     return `<p><b>${score} / ${total}</b> ${score / total >= 0.7 ? 'Nicely understood.' : 'Try reading it once more with the English showing.'}</p>
       <div class="row"><button class="btn ${storiesRead.has(st.id) ? '' : 'shu'}" data-act="read">${storiesRead.has(st.id) ? 'Finished ✓' : 'Mark story finished'}</button><a class="btn" href="#stories">All stories</a></div>${next ? `<p class="small mute">Next story unlocks in ${storyLeft(next)} lessons.</p>` : ''}`;
   }, act => { if (act === 'read') { storiesRead.add(st.id); LS.set('stories.read', [...storiesRead]); bump('story'); teach(nw.map(w => w.b)); toast('Story finished. Its new words now count as known.'); go(); } }, { saveKey: qkey, state: rq.state });
@@ -933,23 +936,37 @@ function buildPlan() {
     const rev = WK.reviewQueue().length; if (rev) t.push({ id: 'wkrev', icon: '復', t: `Clear your WaniKani reviews (${rev})`, why: 'Reviews first keeps everything else easy.', href: '#review' });
     if (WK.lessonQueue().length) t.push({ id: 'wkles', icon: '新', t: `Learn ${S.batch} new WaniKani items`, why: 'New kanji and words feed every other part of the app.', href: '#lessons', need: +S.batch });
   }
-  const gd = dueCards().length; if (gd) t.push({ id: 'greview', icon: '文', t: `Grammar reviews (${Math.min(gd, n(20))})`, why: 'Keeps the grammar you\'ve learned from fading.', href: '#greview', need: Math.min(gd, n(20)) });
+  const gd = dueCards().length; if (gd) t.push({ id: 'greview', icon: '文', t: `Grammar reviews (${Math.min(gd, 20)})`, why: 'Keeps the grammar you\'ve learned from fading.', href: '#greview', need: Math.min(gd, 20) });
   const nl = nextLesson(); if (nl && k >= 1) t.push({ id: 'lesson', icon: '課', t: `New lesson: ${plain(nl.title)}`, why: nl.short || '', href: '#lesson-' + nl.id, need: 1 });
-  const wl = weakLessons().filter(x => done.has(x.l.id)); if (wl.length) t.push({ id: 'weak', icon: '弱', t: `Weak grammar: ${plain(wl[0].l.title)}${wl.length > 1 ? ` and ${wl.length - 1} more` : ''}`, why: `You've been getting ${Math.round(wl[0].a * 100)}% right on it lately.`, href: '#practice-weak', need: n(10), focus: true });
+  const wl = weakLessons().filter(x => done.has(x.l.id)); if (wl.length) t.push({ id: 'weak', icon: '弱', t: `Weak grammar: ${plain(wl[0].l.title)}${wl.length > 1 ? ` and ${wl.length - 1} more` : ''}`, why: `You've been getting ${Math.round(wl[0].a * 100)}% right on it lately.`, href: '#practice-weak', need: 15, focus: true });
   if (WK.ready && WK.leeches(10).length >= 3) t.push({ id: 'leech', icon: '蛭', t: 'Drill your WaniKani leeches', why: 'The items you keep missing, with no SRS change.', href: '#extra-leeches', need: 1, focus: true });
   if (done.size) {
     const st = STORIES.find(x => storyOpen(x) && !storiesRead.has(x.id));
-    const skill = (key, icon, title, href, need, why) => t.push({ id: key, icon, t: title, why: weakSkill === key ? `Your weakest skill lately (${Math.round(skills[0].a * 100)}% right), so a longer set today.` : why, href, need: weakSkill === key ? Math.round(need * 1.5) : need, focus: weakSkill === key });
-    skill('read', '読', st ? `Read a story: ${st.en}` : 'Reading', st ? '#story-' + st.id : '#reading', st ? 1 : n(8), st ? 'Longer text builds reading speed.' : 'Short passages and sentences from your lessons.');
-    skill('listen', '聴', 'Listening practice', '#listen', n(10), 'Catch sentences by ear.');
-    skill('speak', '話', 'Speaking practice', '#speak', n(8), 'Say sentences out loud; shadowing builds rhythm.');
-    skill('write', '書', 'Writing practice', '#write', n(6), 'Build sentences yourself.');
-    if (LS.get('ai.key', '') && k >= 1) t.push({ id: 'chat', icon: '会', t: 'Conversation with Claude', why: 'A short chat using only grammar and words you know.', href: '#chat', need: n(6) });
+    const skill = (key, icon, title, href, need, why) => t.push({ id: key, icon, t: title, why: weakSkill === key ? `Your weakest skill lately (${Math.round(skills[0].a * 100)}% right), so a longer set today.` : why, href, need: weakSkill === key && need > 1 ? need * 2 : need, focus: weakSkill === key });
+    skill('read', '読', st ? `Read a story: ${st.en}` : 'Reading', st ? '#story-' + st.id : '#reading', st ? 1 : 10, st ? 'Longer text builds reading speed.' : 'Short passages and sentences from your lessons.');
+    skill('listen', '聴', 'Listening practice', '#listen', 10, 'Catch sentences by ear.');
+    skill('speak', '話', 'Speaking practice', '#speak', 10, 'Say sentences out loud; shadowing builds rhythm.');
+    skill('write', '書', 'Writing practice', '#write', 8, 'Build sentences yourself.');
+    if (LS.get('ai.key', '') && k >= 1) t.push({ id: 'chat', icon: '会', t: 'Conversation with Claude', why: 'A short chat using only grammar and words you know.', href: '#chat', need: k > 1 ? 8 : 5 });
   }
   t.sort((a, b) => (b.focus ? 1 : 0) - (a.focus ? 1 : 0));
-  return { d: today(), goal: S.goal || 'heavy', tasks: t };
+  return { d: today(), v: 2, goal: S.goal || 'heavy', tasks: t };
 }
-function plan() { let p = LS.get('plan', null); if (!p || p.d !== today() || p.goal !== (S.goal || 'heavy')) { p = buildPlan(); LS.set('plan', p); } return p; }
+// The plan is rebuilt when the day changes, and also when what it was built from changes (lessons finished on
+// another device, WaniKani data arriving after it was made): tasks already finished stay ticked.
+const planSig = () => done.size + '|' + (WK.ready ? 1 : 0) + '|' + (LS.get('ai.key', '') ? 1 : 0);
+function rebuildPlan(old) {
+  const keep = new Set(old ? old.tasks.filter(taskDone).map(t => t.id) : []);
+  const fresh = buildPlan(); fresh.sig = planSig();
+  if (keep.size) { const d = daylog(); d.manual = [...new Set([...(d.manual || []), ...fresh.tasks.filter(t => keep.has(t.id)).map(t => t.id)])]; LS.set('daylog', d); }
+  LS.set('plan', fresh); return fresh;
+}
+function plan() {
+  let p = LS.get('plan', null);
+  if (!p || p.d !== today() || p.goal !== (S.goal || 'heavy') || p.v !== 2) p = rebuildPlan(null);
+  else if (p.sig !== planSig()) p = rebuildPlan(p);
+  return p;
+}
 function taskDone(task) {
   const d = daylog();
   if ((d.manual || []).includes(task.id)) return true;
@@ -960,11 +977,11 @@ function taskDone(task) {
     case 'lesson': return (d.lesson || 0) >= 1;
     case 'weak': return (d.weak || 0) >= task.need;
     case 'leech': return (d.leech || 0) >= 1;
-    case 'read': return task.href.startsWith('#story') ? (d.story || 0) >= 1 : (d.read || 0) >= task.need;
+    case 'read': return task.href.startsWith('#story') ? (d.story || 0) >= 1 || storiesRead.has(task.href.slice(7)) : (d.read || 0) >= task.need;
     default: return (d[task.id] || 0) >= task.need;
   }
 }
-const taskProg = task => { const d = daylog(), v = { greview: d.greview, weak: d.weak, read: d.read, listen: d.listen, speak: d.speak, write: d.write, chat: d.chat }[task.id]; return task.need > 1 && v != null ? Math.min(v, task.need) + ' / ' + task.need : ''; };
+const taskProg = task => { if (taskDone(task)) return ''; const d = daylog(), v = { greview: d.greview, weak: d.weak, read: d.read, listen: d.listen, speak: d.speak, write: d.write, chat: d.chat }[task.id]; return task.need > 1 && v != null ? Math.min(v, task.need) + ' / ' + task.need : ''; };
 function goalStreak() { const g = LS.get('goaldays', []); let n = 0; const d = new Date(); if (!g.includes(today())) d.setDate(d.getDate() - 1); for (;;) { const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!g.includes(k)) break; n++; d.setDate(d.getDate() - 1); } return n; }
 function planStatus() {
   const p = plan(), dn = p.tasks.filter(taskDone).length, all = p.tasks.length && dn === p.tasks.length;
@@ -983,7 +1000,7 @@ routes.today = () => {
     <div class="card set" style="margin-top:14px"><div class="field" style="margin:0"><span style="font-weight:600;font-size:14px">How much each day</span><div class="seg" role="group">${Object.entries(GOALS).map(([k, [nm]]) => `<button data-goal="${k}" aria-pressed="${(S.goal || 'heavy') === k}">${nm}</button>`).join('')}</div></div></div>`;
   main.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = b.dataset.goal; saveS(); LS.del('plan'); go(); });
   main.querySelectorAll('[data-tick]').forEach(el => el.onclick = e => { e.preventDefault(); e.stopPropagation(); const d = daylog(), m = new Set(d.manual || []), id = el.dataset.tick; m.has(id) ? m.delete(id) : m.add(id); d.manual = [...m]; LS.set('daylog', d); go(); });
-  $('#replan').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Refreshing…'; try { if (WK.hasToken()) await WK.sync(); refreshKnown(); } catch (err) { toast(err.message); } const old = plan(); const keep = new Set(old.tasks.filter(taskDone).map(t => t.id)); const fresh = buildPlan(); fresh.tasks.forEach(t => { if (keep.has(t.id)) { const d = daylog(); d.manual = [...new Set([...(d.manual || []), t.id])]; LS.set('daylog', d); } }); LS.set('plan', fresh); toast('Plan refreshed.'); go(); };
+  $('#replan').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Refreshing…'; try { if (WK.hasToken()) await WK.sync(); refreshKnown(); } catch (err) { toast(err.message); } rebuildPlan(LS.get('plan', null)); toast('Plan refreshed.'); go(); };
 };
 
 // ---------- shadowing ----------
