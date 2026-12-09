@@ -1,4 +1,4 @@
-// Japanese Study Hub: views, routing, grammar, reading, listening, WaniKani sessions.
+// Michi: views, routing, grammar, reading, listening, WaniKani sessions.
 {
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1835,7 +1835,7 @@ routes.settings = () => {
   const sn = $('#syncnew'); if (sn) sn.onsubmit = async e => { e.preventDefault(); const b = sn.querySelector('button'); busy(b, true); $('#syncstat').textContent = 'Setting up…'; try { await Sync.create($('#sgt').value, $('#sgp').value); toast('Sync is on.'); go(); } catch (err) { $('#syncstat').textContent = err.message; busy(b, false); } };
   const sj = $('#syncjoin'); if (sj) sj.onsubmit = async e => { e.preventDefault(); const b = sj.querySelector('button'); busy(b, true); $('#syncstat').textContent = 'Joining…'; try { await Sync.join($('#sjc').value, $('#sjp').value); sessionStorage.removeItem('joinCode'); toast('This device is synced.'); setTimeout(() => location.reload(), 600); } catch (err) { $('#syncstat').textContent = err.message; busy(b, false); } };
   const sq = $('#syncqr'); if (sq) loadQR().then(() => { const q = qrcode(0, 'L'); q.addData(Sync.link()); q.make(); sq.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }).catch(() => sq.remove());
-  const ssh = $('#syncshare'); if (ssh) ssh.onclick = () => navigator.share({ title: 'Japanese study hub sync', url: Sync.link() }).catch(() => {});
+  const ssh = $('#syncshare'); if (ssh) ssh.onclick = () => navigator.share({ title: 'Michi sync', url: Sync.link() }).catch(() => {});
   const sc = $('#synccopy'); if (sc) sc.onclick = () => { const i = $('#synclink'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => toast('Link copied.'), () => document.execCommand('copy')); };
   const sno = $('#syncnow'); if (sno) sno.onclick = async () => { $('#syncstat').textContent = 'Syncing…'; const ch = await Sync.pull(); await Sync.push(); if (ch) location.reload(); };
   const sof = $('#syncoff'); if (sof) sof.onclick = () => { Sync.leave(); go(); };

@@ -1,6 +1,6 @@
 {
-  "name": "Japanese Study Hub",
-  "short_name": "日本語",
+  "name": "Michi: Japanese study",
+  "short_name": "Michi",
   "description": "Grammar, reading, listening and WaniKani in one place.",
   "start_url": "./#home",
   "scope": "./",

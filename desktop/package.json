@@ -1,8 +1,8 @@
 {
   "name": "japanese-study-hub",
-  "productName": "Japanese Study Hub",
-  "version": "1.0.0",
-  "description": "Japanese Study Hub for Windows",
+  "productName": "Michi",
+  "version": "1.1.0",
+  "description": "Michi, Japanese study for Windows",
   "author": "joeljefferson2508-lab",
   "license": "UNLICENSED",
   "private": true,
@@ -21,11 +21,11 @@
   },
   "build": {
     "appId": "io.github.joeljefferson2508lab.japanesestudyhub",
-    "productName": "Japanese Study Hub",
+    "productName": "Michi",
     "files": ["main.js", "preload.js", "offline.html", "package.json"],
     "directories": { "buildResources": "build", "output": "dist" },
-    "win": { "target": "nsis", "icon": "build/icon.png", "artifactName": "Japanese-Study-Hub-Setup-${version}.${ext}" },
-    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Japanese Study Hub" },
+    "win": { "target": "nsis", "icon": "build/icon.png", "artifactName": "Michi-Setup-${version}.${ext}" },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Michi" },
     "publish": [{ "provider": "github", "owner": "joeljefferson2508-lab", "repo": "Japanese-Study-App", "releaseType": "release" }]
   }
 }

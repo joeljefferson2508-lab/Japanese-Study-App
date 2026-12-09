@@ -1,4 +1,4 @@
-// Sync server for the Japanese study hub: stores one encrypted blob per sync code in a D1 database.
+// Sync server for the Michi: stores one encrypted blob per sync code in a D1 database.
 // The app encrypts everything on the device before sending it, so this server only ever sees ciphertext.
 // Whoever first saves a code sets its write key; later saves must send the same key (only its hash is stored).
 const ORIGINS = /^(https:\/\/joeljefferson2508-lab\.github\.io|http:\/\/localhost(:\d+)?)$/;

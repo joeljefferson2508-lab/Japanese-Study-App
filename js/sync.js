@@ -147,7 +147,7 @@
       if (!pass) pass = Sync.makePass();
       if (pass.length < 8) throw new Error('Use a passphrase of at least 8 characters.');
       raw.set('gh.token', token.trim()); touch('gh.token');
-      const r = await gh('gists', { method: 'POST', body: JSON.stringify({ description: 'Japanese Study Hub sync (encrypted)', public: false, files: { [FILE]: { content: '{}' } } }) });
+      const r = await gh('gists', { method: 'POST', body: JSON.stringify({ description: 'Michi sync (encrypted)', public: false, files: { [FILE]: { content: '{}' } } }) });
       if (r.status === 401) { raw.del('gh.token'); throw new Error('GitHub didn\'t accept that token.'); }
       if (!r.ok) { raw.del('gh.token'); throw new Error('GitHub error ' + r.status + '. The token needs the "gist" permission.'); }
       const g = await r.json();

@@ -1,4 +1,4 @@
-// Japanese Study Hub for Windows: a window around the live web app, so lessons and fixes arrive
+// Michi for Windows: a window around the live web app, so lessons and fixes arrive
 // without reinstalling. The web app's own service worker keeps it working offline after the first
 // launch, and Settings › Offline downloads saves every recorded sentence on this computer.
 const { app, BrowserWindow, shell, session, Menu, ipcMain } = require('electron');
@@ -9,6 +9,9 @@ const APP_URL = 'https://joeljefferson2508-lab.github.io/Japanese-Study-App/';
 const APP_ORIGIN = new URL(APP_URL).origin;
 const APP_PATH = new URL(APP_URL).pathname;
 const isApp = u => { try { const x = new URL(u); return x.origin === APP_ORIGIN && x.pathname.startsWith(APP_PATH); } catch { return false; } };
+
+// Keep the data folder from before the rename to Michi, so saved progress and downloads stay.
+app.setPath('userData', path.join(app.getPath('appData'), 'Japanese Study Hub'));
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
@@ -21,7 +24,7 @@ function createWindow() {
   const st = loadState();
   win = new BrowserWindow({
     x: st.x, y: st.y, width: st.width || 1200, height: st.height || 850, minWidth: 380, minHeight: 500,
-    title: 'Japanese Study Hub', backgroundColor: '#ffffff', autoHideMenuBar: true, show: false,
+    title: 'Michi', backgroundColor: '#ffffff', autoHideMenuBar: true, show: false,
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, spellcheck: false, additionalArguments: ['--jhub-version=' + app.getVersion()] }
   });

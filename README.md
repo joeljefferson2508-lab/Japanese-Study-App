@@ -1,4 +1,6 @@
-# Japanese Study Hub
+# Michi (道)
+
+Michi, "the path": a Japanese study app with grammar lessons, reading, listening, speaking and WaniKani reviews in one place.
 
 A personal, installable web app (PWA) for studying Japanese on phone and desktop:
 
