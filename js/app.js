@@ -22,9 +22,25 @@ const unlocked = (extra) => L.filter(l => done.has(l.id) || l.id === extra);
 // Claude keys: strip spaces, line breaks, invisible characters, quotes and "Bearer" that sneak in when copying,
 // then say plainly what kind of key it is.
 const cleanKey = v => { v = String(v || '').normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF\u00A0\s"'“”‘’`]/g, '').replace(/^(bearer|x-api-key:?|anthropic_api_key=?)/i, ''); const m = v.match(/sk-ant-[A-Za-z0-9_-]+/); return m ? m[0] : v; };
-const keyKind = v => { v = cleanKey(v); return /^sk-ant-api\d*-[A-Za-z0-9_-]{20,}$/.test(v) ? 'ok' : /^sk-ant-api/.test(v) ? 'short' : /^sk-ant-oat/.test(v) ? 'oat' : /^sk-ant-usr/.test(v) ? 'usr' : /^sk-ant-admin/.test(v) ? 'admin' : /^sk-ant-sid/.test(v) ? 'sid' : !v ? 'empty' : 'other'; };
-const keyProblem = v => ({ usr: 'That is a user token (sk-ant-usr…), not an API key, so Claude won\'t accept it here. Make an API key at platform.claude.com/settings/keys (Create Key); it starts with sk-ant-api03-.', short: 'That looks like a Claude API key but part of it is missing. Copy the whole key again (it is long and ends without spaces).', oat: 'That is a Claude.ai or Claude Code sign-in token (sk-ant-oat…), which only works inside those apps. Make an API key at platform.claude.com › API keys instead; it starts with sk-ant-api03-.', admin: 'That is an Admin key (sk-ant-admin…), which can\'t send messages. Make a regular API key at platform.claude.com › API keys; it starts with sk-ant-api03-.', sid: 'That is a browser session cookie, not a key. Make an API key at platform.claude.com › API keys; it starts with sk-ant-api03-.', other: `That doesn't look like a Claude API key (it starts with "${esc(cleanKey(v).slice(0, 8))}…"). Make one at platform.claude.com › API keys; it starts with sk-ant-api03-.`, empty: 'Paste your key first.' })[keyKind(v)] || '';
+// Console API keys: classic sk-ant-api03-…, and the newer identity-backed sk-ant-usr-… (personal, expire after 30 days) and sk-ant-svc-…
+const keyKind = v => { v = cleanKey(v); return /^sk-ant-(api\d*|usr|svc)-[A-Za-z0-9_-]{20,}$/.test(v) ? 'ok' : /^sk-ant-(api|usr|svc)/.test(v) ? 'short' : /^sk-ant-oat/.test(v) ? 'oat' : /^sk-ant-admin/.test(v) ? 'admin' : /^sk-ant-sid/.test(v) ? 'sid' : !v ? 'empty' : 'other'; };
+const keyProblem = v => ({ short: 'That looks like a Claude API key but part of it is missing. Copy the whole key again (it is long and ends without spaces).', oat: 'That is a Claude.ai or Claude Code sign-in token (sk-ant-oat…), which only works inside those apps. Make an API key at platform.claude.com › API keys instead; it starts with sk-ant-api or sk-ant-usr.', admin: 'That is an Admin key (sk-ant-admin…), which can\'t send messages. Make a regular API key at platform.claude.com › API keys; it starts with sk-ant-api or sk-ant-usr.', sid: 'That is a browser session cookie, not a key. Make an API key at platform.claude.com › API keys; it starts with sk-ant-api or sk-ant-usr.', other: `That doesn't look like a Claude API key (it starts with "${esc(cleanKey(v).slice(0, 8))}…"). Make one at platform.claude.com › API keys; it starts with sk-ant-api or sk-ant-usr.`, empty: 'Paste your key first.' })[keyKind(v)] || '';
 const aiKey = () => cleanKey(LS.get('ai.key', ''));
+// Try the key once against the API (lists models; costs nothing). Returns 'ok', 'workspace', 'bad', 'badws' or 'offline'.
+async function testKey(key, ws) {
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', ...(ws ? { 'anthropic-workspace-id': ws } : {}) } });
+    if (r.ok) return 'ok';
+    const j = await r.json().catch(() => ({})), m = (j.error && j.error.message) || '';
+    if (/workspace/i.test(m) && /scoped|header/i.test(m)) return 'workspace';
+    if (r.status === 404 && /workspace/i.test(m)) return 'badws';
+    if (r.status === 401 || r.status === 403) return 'bad';
+    return 'ok';
+  } catch { return 'offline'; }
+}
+// Personal Console keys expire 30 days after they're made: remind a few days before
+const keyAge = () => { const t = LS.get('ai.keyAt', 0); return t ? (Date.now() - t) / 86400000 : null; };
+const keyExpiry = () => { const t = LS.get('ai.keyAt', 0); return t && /^sk-ant-usr/.test(aiKey()) ? new Date(t + 30 * 86400000) : null; };
 let toastT; function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); } t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 3200); }
 
 // ---------- furigana ----------
@@ -238,6 +254,7 @@ routes.home = () => {
   main.innerHTML = `<div class="dash-head"><div class="sp"><h1>${hello}${WK.user ? '、' + esc(WK.user.username) : ''}</h1>
       <div class="row small">${WK.user ? `<span class="pill lv">WaniKani level ${esc(WK.user.level)}</span>` : ''}<span class="pill">${st ? st + '-day streak' : 'Start a streak today'}</span><span class="pill">${done.size} / ${L.length} grammar lessons</span></div></div></div>
     <a class="searchbar" href="#search">${searchIcon}<span>Search kanji, vocabulary, radicals and grammar</span></a>
+    ${(() => { const ex = keyExpiry(); if (!ex) return ''; const d = Math.ceil((ex - Date.now()) / 86400000); return d <= 4 ? `<div class="notice"><span class="sp">${d > 0 ? `Your Claude key expires in ${d} day${d === 1 ? '' : 's'}.` : 'Your Claude key has probably expired.'} Make a new one at platform.claude.com/settings/keys and paste it in Settings.</span><a class="btn" href="#settings">Settings</a></div>` : ''; })()}
     ${planCard(true)}
     ${wkHtml}
     <h2>Grammar</h2>
@@ -1433,7 +1450,7 @@ routes.settings = () => {
       <p class="small faint" id="syncmsg" style="margin:8px 0 0">The token stays on this device and is only sent to WaniKani.</p></div>
     <div class="card set"><h3>Writing answers (optional AI check)</h3>
       <p class="small mute">${JA ? '作文の答えは、まず内蔵の解答と照合します。Claude APIキーがあれば、それ以外の答えもClaudeが確認し、正しい言い方ならどれでも正解にして、より自然な言い方があれば提案します。1回のチェックは1セント未満です。キーは<a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>で取得できます。' : 'Written answers are first checked against built-in answers. With a Claude API key, anything else is checked by Claude, which accepts any correct phrasing and suggests a more natural one when needed. Each check costs well under a cent. Get a key from the <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>.'}</p>
-      ${hasKey ? `<div class="row"><span class="sp">${keyKind(LS.get('ai.key', '')) === 'ok' ? 'Key saved on this device.' : '<b>' + keyProblem(LS.get('ai.key', '')) + '</b> Remove it and paste a new one.'}</span><button class="btn" id="aidel">Remove key</button></div>` : `<form id="aik" class="row"><input id="aikv" class="tok sp" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Claude API key"><button class="btn pri">Save</button></form>`}
+      ${hasKey ? `<div class="row"><span class="sp">${keyKind(LS.get('ai.key', '')) === 'ok' ? 'Key saved on this device.' + (keyExpiry() ? ` It expires around <b>${keyExpiry().toLocaleDateString([], { month: 'short', day: 'numeric' })}</b>; make a new one at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com/settings/keys</a> before then and paste it here.` : '') + (LS.get('ai.ws', '') ? ` Workspace ${esc(LS.get('ai.ws', ''))}.` : '') : '<b>' + keyProblem(LS.get('ai.key', '')) + '</b> Remove it and paste a new one.'}</span><button class="btn" id="aidel">Remove key</button></div>` : `<form id="aik" class="row"><input id="aikv" class="tok sp" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Claude API key"><button class="btn pri">Save</button></form>`}
       <p class="small faint" style="margin:8px 0 0">The key stays on this device and is only sent to api.anthropic.com.</p></div>
     <div class="card set"><h3>Furigana</h3>
       <div class="field"><label for="furi">Show furigana</label><select id="furi"><option value="unknown">Only on kanji I haven't learned on WaniKani</option><option value="all">Always</option><option value="none">Never (tap a sentence to show)</option></select></div>
@@ -1477,9 +1494,21 @@ routes.settings = () => {
   if (tok) tok.onsubmit = async e => { e.preventDefault(); const v = $('#tokv').value.trim(); if (!v) { $('#tokv').classList.add('shake'); return; } WK.setToken(v); try { await WK.sync(m => $('#syncmsg').textContent = m); refreshKnown(); toast('WaniKani connected.'); location.hash = 'home'; } catch (err) { $('#syncmsg').textContent = err.message; } };
   const sy = $('#sync'); if (sy) sy.onclick = async () => { try { await WK.sync(m => $('#syncmsg').textContent = m); refreshKnown(); $('#syncmsg').textContent = 'Up to date.'; } catch (err) { $('#syncmsg').textContent = err.message; } };
   const dc = $('#disc'); if (dc) dc.onclick = async () => { await WK.disconnect(); refreshKnown(); go(); };
-  const ak = $('#aik'); if (ak) ak.onsubmit = e => { e.preventDefault(); const v = cleanKey($('#aikv').value); if (!v) return;
-    if (keyKind(v) !== 'ok') { $('#aikv').classList.remove('shake'); void $('#aikv').offsetWidth; $('#aikv').classList.add('shake'); const pr = keyProblem(v); toast(pr); let n = $('#aikmsg'); if (!n) { n = document.createElement('p'); n.id = 'aikmsg'; n.className = 'small'; ak.after(n); } n.textContent = pr; return; } LS.set('ai.key', v); toast('Key saved on this device.'); go(); };
-  const ad = $('#aidel'); if (ad) ad.onclick = () => { LS.del('ai.key'); go(); };
+  const ak = $('#aik'); if (ak) ak.onsubmit = async e => { e.preventDefault(); const v = cleanKey($('#aikv').value); if (!v) return;
+    const say = (t, html) => { let n = $('#aikmsg'); if (!n) { n = document.createElement('p'); n.id = 'aikmsg'; n.className = 'small'; ak.after(n); } n[html ? 'innerHTML' : 'textContent'] = t; };
+    if (keyKind(v) !== 'ok') { $('#aikv').classList.remove('shake'); void $('#aikv').offsetWidth; $('#aikv').classList.add('shake'); const pr = keyProblem(v); toast(pr); say(pr); return; }
+    const wsIn = $('#aiws'), ws = wsIn ? wsIn.value.trim() : '';
+    say('Checking the key with Claude…'); ak.querySelector('button').disabled = true;
+    const res = await testKey(v, ws); ak.querySelector('button').disabled = false;
+    if (res === 'bad') { say('Claude didn\'t accept that key. It may have been revoked or expired, or only part of it was copied. Make a new one at platform.claude.com/settings/keys.'); return; }
+    if (res === 'workspace' || res === 'badws') {
+      say(res === 'badws' ? 'That workspace ID wasn\'t found. Copy it again from Console › Settings › Workspaces (it starts with wrkspc_).' : 'This key works with more than one workspace, so Claude needs to know which one to use. Open <a href="https://platform.claude.com/settings/workspaces" target="_blank" rel="noopener">Console › Settings › Workspaces</a>, copy the ID of your workspace (it starts with wrkspc_, "Default" is fine), paste it below, and tap Save again.', true);
+      if (!wsIn) ak.insertAdjacentHTML('afterend', '<input id="aiws" class="tok" style="margin-top:8px;width:100%" placeholder="wrkspc_…" autocomplete="off" spellcheck="false" aria-label="Workspace ID">');
+      return;
+    }
+    LS.set('ai.key', v); LS.set('ai.keyAt', Date.now()); if (ws) LS.set('ai.ws', ws); else LS.del('ai.ws');
+    if (res === 'offline') toast('Saved. Couldn\'t reach Claude to test it right now.'); toast('Key saved on this device.'); go(); };
+  const ad = $('#aidel'); if (ad) ad.onclick = () => { LS.del('ai.key'); LS.del('ai.keyAt'); LS.del('ai.ws'); go(); };
 };
 
 // ---------- boot ----------

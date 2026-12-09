@@ -4,10 +4,12 @@
 import Anthropic from 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk/+esm';
 
 // Always send the key as an API key (x-api-key), never as a bearer token, and turn API errors into plain advice.
-function client(key) { return new Anthropic({ apiKey: String(key).trim(), authToken: null, dangerouslyAllowBrowser: true }); }
+// Identity-backed keys that cover several workspaces also need the workspace ID (saved in Settings).
+function client(key) { let ws = ''; try { ws = JSON.parse(localStorage.getItem('ai.ws') || '""') || ''; } catch {} return new Anthropic({ apiKey: String(key).trim(), authToken: null, dangerouslyAllowBrowser: true, ...(ws ? { defaultHeaders: { 'anthropic-workspace-id': ws } } : {}) }); }
 export function friendly(err) {
   const st = err && err.status, msg = String((err && err.message) || err);
-  if (st === 401 || /authentication|bearer|x-api-key/i.test(msg)) return new Error('Your Claude API key wasn\'t accepted. In Settings, remove it and paste a key from platform.claude.com › API keys. Those keys start with sk-ant-api.');
+  if (st === 401 || /authentication|bearer|x-api-key/i.test(msg)) return new Error('Your Claude API key wasn\'t accepted. It may have expired (personal keys last 30 days). In Settings, remove it and paste a new key from platform.claude.com/settings/keys.');
+  if (st === 400 && /workspace/i.test(msg)) return new Error('Claude needs your workspace ID for this key. In Settings, remove the key and save it again; it will ask for the ID.');
   if (st === 400 && /credit|balance|billing/i.test(msg)) return new Error('Your Claude account is out of credit. Add some at platform.claude.com › Billing.');
   if (st === 429) return new Error('Too many requests right now. Wait a minute and try again.');
   if (st === 529 || st === 503) return new Error('Claude is busy right now. Try again in a moment.');
