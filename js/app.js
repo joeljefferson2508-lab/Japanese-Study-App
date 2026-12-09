@@ -729,7 +729,9 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
       ${q.audioOnly ? `<div class="row" style="margin:14px 0 4px"><button class="btn pri" id="hear">${icon.say} Play</button><button class="btn" id="slow">Slower</button></div>` : ''}
       <div class="q">${q.audioOnly ? 'What did you hear?' : ruby(q.q)}</div>
       ${q.jp && !q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${q.noSay ? '' : sayBtn(q.jp)}</div>` : ''}
-      <div class="opts">${q.o.map((o, k) => `<button class="opt" data-k="${k}">${q.plainOpts ? esc(o) : `<span class="jp" style="font-size:1.1em;line-height:1.8">${ruby(o)}</span>`}</button>`).join('')}</div><div class="why" id="why"></div></div>`;
+      <div class="opts">${(() => { // choices that look the same in kanji (来ない/来ない) are shown in kana so they can be told apart
+        const pl = q.o.map(o => plain(o)), clash = pl.some((x, k) => pl.indexOf(x) !== k);
+        return q.o.map((o, k) => `<button class="opt" data-k="${k}">${q.plainOpts ? esc(o) : `<span class="jp" style="font-size:1.1em;line-height:1.8">${clash ? esc(kanaOf(o)) : ruby(o)}</span>`}</button>`).join(''); })()}</div><div class="why" id="why"></div></div>`;
     if (q.audioOnly) { const play = r => TTS.speak(plain(q.jp), $('#hear', box), r); $('#hear', box).onclick = () => play(); $('#slow', box).onclick = () => play(0.65); play(); }
     box.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       if (box.dataset.locked) return; box.dataset.locked = 1;
