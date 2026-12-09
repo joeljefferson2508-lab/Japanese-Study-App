@@ -25,9 +25,16 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
-      - run: npx electron-builder --win nsis --publish always
+      - run: npx electron-builder --win nsis --publish never
+      # Release tag v<version>: electron-updater in the installed app looks here for updates
+      - name: Publish to GitHub Releases
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          gh release view "v$v" >/dev/null 2>&1 || gh release create "v$v" --target "$GITHUB_SHA" --title "Japanese Study Hub for Windows $v" --notes "Download Japanese-Study-Hub-Setup-$v.exe below and run it. Windows may say it protected your PC because the installer isn't signed: choose More info, then Run anyway."
+          gh release upload "v$v" dist/*.exe dist/*.blockmap dist/latest.yml --clobber
       - uses: actions/upload-artifact@v4
         with:
           name: installer
