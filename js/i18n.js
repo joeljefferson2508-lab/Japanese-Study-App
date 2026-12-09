@@ -208,6 +208,17 @@
     "Chat with Claude using only grammar you've learned and words you know. Your mistakes get a gentle fix. Each reply costs well under a cent.": '習った文法と知っている単語だけでClaudeと会話します。間違いはやさしく直してくれます。1回の返信は1セント未満です。',
     'Refresh plan': 'プランを更新', 'Refreshing…': '更新中…', 'Plan refreshed.': 'プランを更新しました。',
     'Lesson passed and marked done.': 'レッスン合格。完了にしました。',
+    'Habits': 'くせ',
+    'Which particle fits?': 'どの助詞が合う？',
+    'Which sounds natural?': '自然なのはどっち？',
+    'Drill it': '練習する',
+    'Drill again': 'もう一度練習',
+    'Where it happened': '間違えたところ',
+    'Drill': '練習',
+    'Needs work': '要練習',
+    'Watching': '様子見',
+    'Retired': '卒業',
+    'Unnatural choices noticed in your writing and conversations. Three or more and it gets a drill; 8 right in a row retires it.': '作文や会話で見つかった不自然な使い方です。3回以上で練習が出て、8回連続で正解すると卒業です。',
     'Language': '言語', 'Interface language': '表示言語', 'Fonts': 'フォント', 'Interface font': 'UIフォント', 'Japanese font': '日本語フォント',
     'Lesson explanations and English translations stay in English so you can still follow them.': 'レッスンの説明と英訳は、理解しやすいよう英語のままです。',
     'Notebook': 'ノート', 'Sakura': '桜', 'Matcha': '抹茶', 'Ocean': '海', 'Hojicha': 'ほうじ茶', 'Wisteria': '藤', 'Sumi ink': '墨',
@@ -251,6 +262,7 @@
     'Sections': 'セクション', 'Loading…': '読み込み中…'
   };
   var RX = [
+    [/^Fix: (.+)$/, '直す：$1'], [/^Habit to fix: (.+)$/, '直したいくせ：$1'], [/^Fix a habit: (.+)$/, 'くせを直す：$1'], [/^Pattern noticed: (.+)\. There's a drill for it in What to work on\.$/, 'パターンを見つけました：$1。「取り組むべきこと」に練習があります。'],
     [/^Try: (.*)$/, '例：$1'],
     [/^Today's plan · (.+)$/, '今日のプラン・$1'], [/^(\d+) of (\d+) done$/, '$2件中$1件完了'], [/^(\d+)-day plan streak$/, 'プラン$1日連続'], [/^(\d+) due now$/, '今$1件'], [/^Grammar reviews \((\d+)\)$/, '文法の復習($1)'],
     [/^Clear your WaniKani reviews \((\d+)\)$/, 'WaniKaniの復習を終わらせる($1)'], [/^Learn (\d+) new WaniKani items$/, 'WaniKaniの新しいアイテムを$1個学ぶ'], [/^New lesson: (.+)$/, '新しいレッスン：$1'], [/^Weak grammar: (.+)$/, '苦手な文法：$1'], [/^Read a story: (.+)$/, '物語を読む：$1'],

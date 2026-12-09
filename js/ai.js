@@ -17,22 +17,27 @@ export function friendly(err) {
 
 async function call(key, body) { try { return await client(key).messages.create(body); } catch (e) { throw friendly(e); } }
 
+// Habit tags: kinds of mistakes the app tracks so repeated ones get a targeted drill.
+export const TAGS = ['wa_ga', 'ni_de', 'wo_ga', 'ni_e', 'ni_wo', 'to_ya', 'mo_wa', 'particle_other', 'politeness_mix', 'verb_form', 'adjective_form', 'tense', 'word_order', 'word_choice', 'other'];
+const TAG_HELP = 'Issue tags: wa_ga = は where が is better or the reverse; ni_de = に/で confusion; wo_ga = を/が confusion (including objects of 好き, 分かる, できる, ほしい); ni_e = に/へ; ni_wo = に/を (e.g. motion through a place); to_ya = と/や; mo_wa = も/は; particle_other = any other particle mistake; politeness_mix = mixing polite and plain style; verb_form = wrong conjugation; adjective_form = wrong adjective form; tense; word_order; word_choice = wrong or unnatural word; other.';
 const SCHEMA = {
   type: 'object',
   properties: {
     acceptable: { type: 'boolean', description: 'true if the answer is grammatical Japanese that correctly conveys the English prompt' },
     natural: { type: 'boolean', description: 'true if a native speaker would naturally say it this way in this context' },
     better: { type: 'string', description: 'the most natural Japanese for the prompt, close to the learner\'s answer; empty if their answer is already natural' },
-    note: { type: 'string', description: 'one or two short sentences in English explaining any error or unnaturalness; empty if none' }
+    note: { type: 'string', description: 'one or two short sentences in English explaining any error or unnaturalness; empty if none' },
+    issues: { type: 'array', description: 'specific mistakes or unnatural choices in the learner\'s answer; empty if none', items: { type: 'object', properties: { tag: { type: 'string', enum: TAGS }, note: { type: 'string', description: 'short English explanation of this one issue' } }, required: ['tag', 'note'], additionalProperties: false } }
   },
-  required: ['acceptable', 'natural', 'better', 'note'],
+  required: ['acceptable', 'natural', 'better', 'note', 'issues'],
   additionalProperties: false
 };
 
 export async function grade({ key, english, model, answer, lesson, known }) {
   const system = 'You grade short Japanese translations written by an English-speaking learner. ' +
     'Accept any phrasing that is grammatical and conveys the meaning, including dropped subjects, casual or polite style, kana instead of kanji, and different word order. ' +
-    'Mark it not natural only when a native speaker would clearly phrase it differently. Be encouraging and brief.';
+    'Mark it not natural only when a native speaker would clearly phrase it differently. Be encouraging and brief. ' +
+    'List each concrete mistake or unnatural choice in issues with one tag. ' + TAG_HELP;
   const user = `Lesson focus: ${lesson}\nGrammar the learner has studied so far: ${known}\nEnglish prompt: ${english}\nReference answer: ${model}\nLearner's answer: ${answer}`;
   const res = await call(key, {
     model: 'claude-opus-5-5',
@@ -95,9 +100,10 @@ const CHAT_SCHEMA = {
       properties: {
         ok: { type: 'boolean', description: 'true if the learner\'s last message was correct, natural Japanese (or there was no learner message yet)' },
         better: { type: 'string', description: 'a corrected or more natural version of the learner\'s last message, with {kanji|reading} ruby; empty if ok' },
-        note: { type: 'string', description: 'one short, kind sentence in English explaining the fix; empty if ok' }
+        note: { type: 'string', description: 'one short, kind sentence in English explaining the fix; empty if ok' },
+        issues: { type: 'array', description: 'specific mistakes or unnatural choices in the learner\'s answer; empty if none', items: { type: 'object', properties: { tag: { type: 'string', enum: TAGS }, note: { type: 'string', description: 'short English explanation of this one issue' } }, required: ['tag', 'note'], additionalProperties: false } }
       },
-      required: ['ok', 'better', 'note'], additionalProperties: false
+      required: ['ok', 'better', 'note', 'issues'], additionalProperties: false
     },
     reply: { type: 'string', description: 'your reply in Japanese, 1 to 3 short sentences, every word containing kanji marked as {kanji|reading}' },
     reply_en: { type: 'string', description: 'natural English translation of the reply' },
@@ -114,7 +120,7 @@ export async function chat({ key, scenario, grammar, notYet, kanji, vocab, histo
     'STRICT: use only grammar from the list of lessons the learner has studied. Never use a conjugation, form, particle pattern or ending that is not covered by those lessons, even a common one. When in doubt, say it more simply. ' +
     'Use kanji only from the learner\'s known kanji; write other words in kana. Prefer the learner\'s known vocabulary. Keep replies short (1 to 3 short sentences). ' +
     'Mark every word that contains kanji with ruby as {kanji|reading}, covering the whole word (okurigana outside the braces). Never write a kanji outside braces. ' +
-    'Also check the learner\'s last message: accept anything grammatical and understandable, including casual style and kana; only correct real mistakes or clearly unnatural phrasing.';
+    'Also check the learner\'s last message: accept anything grammatical and understandable, including casual style and kana; only correct real mistakes or clearly unnatural phrasing, and list each one in issues with a tag. ' + TAG_HELP;
   const ctx = `Scenario: ${scenario}\nLessons studied, the ONLY grammar allowed: ${grammar}\nNot learned yet, never use: ${notYet}\nKnown kanji: ${kanji}\nKnown vocabulary: ${vocab}`;
   const msgs = [{ role: 'user', content: ctx + '\n\n' + (history.length ? 'Conversation so far is below. Reply to the learner\'s last message.' : 'Start the conversation with a short greeting and a simple question that fits the scenario.') }];
   if (history.length) msgs[0].content += '\n\n' + history.map(m => (m.role === 'user' ? 'Learner: ' : 'You: ') + m.text).join('\n');

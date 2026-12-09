@@ -183,7 +183,7 @@ function go() {
   const [name, ...rest] = h.split('-');
   let view = routes[h] ? h : routes[name] ? name : 'home';
   const arg = routes[h] ? '' : rest.join('-');
-  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', chat: 'speak', greview: 'grammar', mined: 'grammar', write: 'grammar' }[view] || view)));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', habit: 'home', chat: 'speak', greview: 'grammar', mined: 'grammar', write: 'grammar' }[view] || view)));
   main.className = 'furi-' + S.furi;
   routes[view](arg);
   window.scrollTo(0, 0);
@@ -512,6 +512,10 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
         if (writeMatches(ans, q.jp)) { inp.classList.add('ok'); finish(true); why.innerHTML = `<p><b>Correct.</b></p>${model}<button class="btn pri" id="nx">Next</button>`; nextBtn(); return; }
         let g = null;
         if (LS.get('ai.key', '')) { why.innerHTML = `<p class="mute">Checking your answer…</p>`; try { g = await aiGrade(q, ans); } catch (err) { why.innerHTML = `<p class="small mute">AI check failed: ${esc(err.message || err)}</p>`; } }
+        // note habits: Claude's tagged issues, or a single swapped particle against the model
+        const issues = g && Array.isArray(g.issues) ? g.issues : [];
+        issues.forEach(it => recordHabit(it.tag, { ans, fix: g.better || plain(q.jp), note: it.note, en: q.q }));
+        if (!issues.length && !(g && g.acceptable)) { const t = particleSwap(ans, q.jp); if (t) recordHabit(t, { ans, fix: q.jp, note: '', en: q.q }); }
         if (g && g.acceptable) {
           inp.classList.add('ok'); finish(true);
           why.innerHTML = `<p><b>Correct.</b>${g.natural ? '' : ' It works, but a native speaker would more likely say:'}</p>${!g.natural && g.better ? `<div class="row"><div class="jp sp" lang="ja">${esc(g.better)}</div><button class="say" data-say="${esc(g.better)}" aria-label="Listen">${icon.say}</button></div>` : ''}${g.note ? `<p class="small">${esc(g.note)}</p>` : ''}${model}<button class="btn pri" id="nx">Next</button>`;
@@ -529,7 +533,7 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
     box.innerHTML = `<div class="card">${head}
       ${q.audioOnly ? `<div class="row" style="margin:14px 0 4px"><button class="btn pri" id="hear">${icon.say} Play</button><button class="btn" id="slow">Slower</button></div>` : ''}
       <div class="q">${q.audioOnly ? 'What did you hear?' : ruby(q.q)}</div>
-      ${q.jp && !q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>` : ''}
+      ${q.jp && !q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${q.noSay ? '' : sayBtn(q.jp)}</div>` : ''}
       <div class="opts">${q.o.map((o, k) => `<button class="opt" data-k="${k}">${q.plainOpts ? esc(o) : `<span class="jp" style="font-size:1.1em;line-height:1.8">${ruby(o)}</span>`}</button>`).join('')}</div><div class="why" id="why"></div></div>`;
     if (q.audioOnly) { const play = r => TTS.speak(plain(q.jp), $('#hear', box), r); $('#hear', box).onclick = () => play(); $('#slow', box).onclick = () => play(0.65); play(); }
     box.querySelectorAll('.opt').forEach(b => b.onclick = () => {
@@ -790,6 +794,7 @@ function focusItems() {
   const sk = LS.get('skill', {});
   const skills = Object.keys(SKILL).map(k => ({ k, a: acc((sk[k] || {}).log), n: ((sk[k] || {}).log || []).length })).filter(x => x.n >= 5).sort((p, q) => p.a - q.a);
   if (skills.length >= 2 && skills[0].a < 0.8) out.push({ t: `${SKILL[skills[0].k][0]} is your weakest skill`, d: `${Math.round(skills[0].a * 100)}% right lately, against ${Math.round(skills[skills.length - 1].a * 100)}% for ${SKILL[skills[skills.length - 1].k][0].toLowerCase()}.`, href: SKILL[skills[0].k][1], b: 'Practice ' + SKILL[skills[0].k][0].toLowerCase() });
+  const ah = activeHabits(); if (ah.length) out.push({ t: `Habit to fix: ${HABITS[ah[0].tag][0]}`, d: `Came up ${ah[0].n} times in your answers.${ah.length > 1 ? ` ${ah.length - 1} more habit${ah.length > 2 ? 's' : ''} below.` : ''}`, href: '#habit-' + ah[0].tag, b: 'Drill it' });
   const wl = weakLessons();
   if (wl.length) out.push({ t: `Grammar to review: ${plain(wl[0].l.title)}`, d: `${Math.round(wl[0].a * 100)}% right in recent questions.${wl.length > 1 ? ` ${wl.length - 1} more lesson${wl.length > 2 ? 's' : ''} below 75%.` : ''}`, href: '#practice-weak', b: 'Practice weak grammar' });
   if (WK.ready) { const le = WK.leeches(30); if (le.length >= 3) out.push({ t: `${le.length} WaniKani leeches`, d: 'Items you keep getting wrong: ' + le.slice(0, 5).map(x => x.s.data.characters || x.s.data.slug).join('、'), href: '#extra-leeches', b: 'Drill leeches' }); }
@@ -804,6 +809,7 @@ routes.focus = () => {
   main.innerHTML = `<h1>What to work on</h1><p class="mute">Built from your answers in quizzes and practice, and your WaniKani accuracy. It gets sharper the more you study.</p>
     ${out.length ? out.map(x => `<div class="card"><div class="row"><div class="sp"><h3 style="margin:0 0 4px">${esc(x.t)}</h3><span class="small mute">${esc(x.d)}</span></div><a class="btn pri" href="${x.href}">${esc(x.b)}</a></div></div>`).join('') : '<div class="card empty">Nothing stands out yet. Do a few quizzes and it will fill in.</div>'}
     <h2>Skills</h2><div class="card">${Object.keys(SKILL).map(k => { const log = (sk[k] || {}).log || [], a = acc(log); return `<div class="row" style="margin:6px 0"><span style="width:90px">${SKILL[k][0]}</span><div class="meter sp" style="margin:0"><i style="width:${a == null ? 0 : a * 100}%"></i></div><span class="small mute" style="width:92px;text-align:right">${a == null ? 'no data yet' : Math.round(a * 100) + '% of ' + log.length}</span></div>`; }).join('')}</div>
+    ${(() => { const h = LS.get('habits', {}), list = Object.entries(h).filter(([, x]) => x.n).sort((p, q) => q[1].n - p[1].n); return list.length ? `<h2>Habits</h2><p class="small mute">Unnatural choices noticed in your writing and conversations. Three or more and it gets a drill; 8 right in a row retires it.</p><ol class="lessons">${list.map(([tag, x]) => `<li class="${x.right >= 8 ? 'done' : ''}"><a href="#habit-${tag}"><span class="num">${x.right >= 8 ? '✓' : x.n}</span><span><b>${esc((HABITS[tag] || [tag])[0])}</b><br><span class="small mute">${x.right >= 8 ? 'Retired' : x.n >= 3 ? 'Needs work' : 'Watching'}</span></span><span class="small mute">${x.right ? 'run ' + x.right + '/8' : ''}</span></a></li>`).join('')}</ol>` : ''; })()}
     ${wl.length ? `<h2>Grammar below 75%</h2><ol class="lessons">${wl.map(x => `<li><a href="#lesson-${x.l.id}"><span class="num">${lessonIdx(x.l.id) + 1}</span><span><b>${ruby(x.l.title)}</b></span><span class="small mute">${Math.round(x.a * 100)}%</span></a></li>`).join('')}</ol>` : ''}
     ${WK.ready ? (() => { const le = WK.leeches(20); return le.length ? `<h2>WaniKani leeches</h2><p class="small mute">Missed often and still not sticking. Tap one to study it.</p><div class="nw">${le.map(x => `<a href="#item-${x.s.id}" class="nwi"><span class="jp" lang="ja">${esc(x.s.data.characters || x.s.data.slug)}</span><span class="m">${esc(x.s.data.meanings[0].meaning)}</span><span class="r">${x.pc}% right</span></a>`).join('')}</div>` : ''; })() : ''}`;
 };
@@ -939,6 +945,7 @@ function buildPlan() {
   const gd = dueCards().length; if (gd) t.push({ id: 'greview', icon: '文', t: `Grammar reviews (${Math.min(gd, 20)})`, why: 'Keeps the grammar you\'ve learned from fading.', href: '#greview', need: Math.min(gd, 20) });
   const nl = nextLesson(); if (nl && k >= 1) t.push({ id: 'lesson', icon: '課', t: `New lesson: ${plain(nl.title)}`, why: nl.short || '', href: '#lesson-' + nl.id, need: 1 });
   const wl = weakLessons().filter(x => done.has(x.l.id)); if (wl.length) t.push({ id: 'weak', icon: '弱', t: `Weak grammar: ${plain(wl[0].l.title)}${wl.length > 1 ? ` and ${wl.length - 1} more` : ''}`, why: `You've been getting ${Math.round(wl[0].a * 100)}% right on it lately.`, href: '#practice-weak', need: 15, focus: true });
+  const ah = activeHabits(); if (ah.length) t.push({ id: 'habit', icon: '癖', t: `Fix a habit: ${HABITS[ah[0].tag][0]}`, why: `It has come up ${ah[0].n} times in your answers.`, href: '#habit-' + ah[0].tag, need: 10, focus: true });
   if (WK.ready && WK.leeches(10).length >= 3) t.push({ id: 'leech', icon: '蛭', t: 'Drill your WaniKani leeches', why: 'The items you keep missing, with no SRS change.', href: '#extra-leeches', need: 1, focus: true });
   if (done.size) {
     const st = STORIES.find(x => storyOpen(x) && !storiesRead.has(x.id));
@@ -954,7 +961,7 @@ function buildPlan() {
 }
 // The plan is rebuilt when the day changes, and also when what it was built from changes (lessons finished on
 // another device, WaniKani data arriving after it was made): tasks already finished stay ticked.
-const planSig = () => done.size + '|' + (WK.ready ? 1 : 0) + '|' + (LS.get('ai.key', '') ? 1 : 0);
+const planSig = () => done.size + '|' + (WK.ready ? 1 : 0) + '|' + (LS.get('ai.key', '') ? 1 : 0) + '|' + activeHabits().map(h => h.tag).join(',');
 function rebuildPlan(old) {
   const keep = new Set(old ? old.tasks.filter(taskDone).map(t => t.id) : []);
   const fresh = buildPlan(); fresh.sig = planSig();
@@ -981,7 +988,7 @@ function taskDone(task) {
     default: return (d[task.id] || 0) >= task.need;
   }
 }
-const taskProg = task => { if (taskDone(task)) return ''; const d = daylog(), v = { greview: d.greview, weak: d.weak, read: d.read, listen: d.listen, speak: d.speak, write: d.write, chat: d.chat }[task.id]; return task.need > 1 && v != null ? Math.min(v, task.need) + ' / ' + task.need : ''; };
+const taskProg = task => { if (taskDone(task)) return ''; const d = daylog(), v = { habit: d.habit, greview: d.greview, weak: d.weak, read: d.read, listen: d.listen, speak: d.speak, write: d.write, chat: d.chat }[task.id]; return task.need > 1 && v != null ? Math.min(v, task.need) + ' / ' + task.need : ''; };
 function goalStreak() { const g = LS.get('goaldays', []); let n = 0; const d = new Date(); if (!g.includes(today())) d.setDate(d.getDate() - 1); for (;;) { const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!g.includes(k)) break; n++; d.setDate(d.getDate() - 1); } return n; }
 function planStatus() {
   const p = plan(), dn = p.tasks.filter(taskDone).length, all = p.tasks.length && dn === p.tasks.length;
@@ -1099,7 +1106,7 @@ routes.chat = () => {
         if (t === 2) out = null;
       }
       if (!out) { $('#cstat').textContent = 'Claude kept using grammar you haven\'t learned. Try sending again.'; return; }
-      const lastMe = [...log.msgs].reverse().find(m => m.role === 'user'); if (lastMe && !lastMe.corr && history.length) lastMe.corr = out.correction;
+      const lastMe = [...log.msgs].reverse().find(m => m.role === 'user'); if (lastMe && !lastMe.corr && history.length) { lastMe.corr = out.correction; (out.correction.issues || []).forEach(it => recordHabit(it.tag, { ans: lastMe.text, fix: out.correction.better, note: it.note, en: '' })); }
       log.msgs.push({ role: 'assistant', jp: out.reply, en: out.reply_en, sug: out.suggestion });
       LS.set('chat.log', log); render(); $('#cstat').textContent = '';
       TTS.speak(plain(out.reply));
@@ -1114,6 +1121,76 @@ routes.chat = () => {
   $('#cf').onsubmit = e => { e.preventDefault(); if (chatBusy) return; inp.value = Kana.toKana(inp.value, true); const t = inp.value.trim(); if (!t) return; log.msgs.push({ role: 'user', text: t }); inp.value = ''; LS.set('chat.log', log); render(); bump('chat'); markStudied(); ask(); };
   $('#hint').onclick = () => { const a = [...log.msgs].reverse().find(m => m.role === 'assistant'); if (a && a.sug) { $('#cstat').innerHTML = `Try: <span class="jp" lang="ja">${ruby(a.sug)}</span>`; } };
   const cm = $('#cmic'); if (cm) cm.onclick = async () => { cm.classList.add('on'); try { const alts = await Speech.listen(); inp.value = alts[0] || ''; inp.focus(); } catch (err) { if (/not-allowed|service-not-allowed/.test(err.message)) { Speech.broken = true; cm.remove(); } toast(err.message === 'no-speech' ? 'Didn\'t catch anything.' : 'Speech input isn\'t available here.'); } finally { cm.classList.remove('on'); } };
+};
+
+// ---------- habits: repeated unnatural choices (like は where が fits) ----------
+// Found by Claude when it checks writing answers and conversation messages, or, without a key, by spotting a single
+// swapped particle against the model answer. Three or more make it a habit with its own drill; a run of right
+// answers in that drill retires it.
+const HABITS = {
+  wa_ga: ['は vs が', ['は', 'が'], 'particles-wa-mo-ga', 'は sets the topic: what the sentence is about, often something already known. が picks out exactly which one: new information, answers to "who/what", question words, and the subject inside a description or a 好き/ある/いる sentence.'],
+  ni_de: ['に vs で', ['に', 'で'], 'verb-particles', 'に is where something is or goes, and points in time. で is where an action happens, and the means or tool.'],
+  wo_ga: ['を vs が', ['を', 'が'], 'verb-particles', 'を marks what an action is done to. が marks the subject, and the thing with 好き, 嫌い, 分かる, できる and ほしい.'],
+  ni_e: ['に vs へ', ['に', 'へ'], 'verb-particles', 'Both can mark where you go. へ is only direction; に is the destination and also time and existence.'],
+  ni_wo: ['に vs を', ['に', 'を'], 'verb-particles', 'に is a destination or target. With motion verbs, を marks the space you move through or leave.'],
+  to_ya: ['と vs や', ['と', 'や'], 'noun-particles', 'と lists everything there is. や gives a few examples out of more.'],
+  mo_wa: ['も vs は', ['も', 'は'], 'particles-wa-mo-ga', 'も means "also / too" and replaces は or が. Use は when there is no "also".'],
+  particle_other: ['Other particles', null, 'verb-particles', 'Check which role each word plays, then pick the particle for that role.'],
+  politeness_mix: ['Mixing polite and plain', null, 'polite-form', 'Keep one style in a sentence: all です/ます, or all plain. Inside a description before a noun, use plain forms.'],
+  verb_form: ['Verb forms', null, 'te-form', 'Check the verb group (る-verb or う-verb) and build the form step by step.'],
+  adjective_form: ['Adjective forms', null, 'adjectives', 'い-adjectives change themselves (高くない, 高かった) and never take だ; な-adjectives work like nouns (静かだ, 静かじゃない).'],
+  tense: ['Tense', null, 'past-tense', 'Match the time: dictionary form for now/later, た-form for things already done.'],
+  word_order: ['Word order', null, 'relative-clauses', 'The verb goes last, and a description goes right before the noun it describes.'],
+  word_choice: ['Word choice', null, null, 'Look at the suggested word and save the sentence to review it.'],
+  other: ['Other', null, null, '']
+};
+const PARTS = ['は', 'が', 'を', 'に', 'で', 'へ', 'と', 'や', 'も'];
+const pairTag = (a, b) => Object.keys(HABITS).find(k => HABITS[k][1] && HABITS[k][1].includes(a) && HABITS[k][1].includes(b));
+function recordHabit(tag, ex) {
+  if (!HABITS[tag] || tag === 'other') return;
+  const h = LS.get('habits', {}), x = h[tag] || (h[tag] = { n: 0, right: 0, ex: [] });
+  x.n++; x.right = 0; x.last = Date.now(); if (ex) x.ex = [ex, ...(x.ex || []).filter(e => e.ans !== ex.ans)].slice(0, 8);
+  LS.set('habits', h);
+  if (x.n === 3) toast(`Pattern noticed: ${HABITS[tag][0]}. There's a drill for it in What to work on.`);
+}
+// Without Claude: does the answer match the model if one particle is swapped?
+function particleSwap(ans, model) {
+  const a = Kana.toKana(ans, true);
+  for (let i = 0; i < a.length; i++) {
+    if (!PARTS.includes(a[i])) continue;
+    for (const p of PARTS) { if (p === a[i]) continue; const v = a.slice(0, i) + p + a.slice(i + 1); if (writeMatches(v, model)) return pairTag(a[i], p) || 'particle_other'; }
+  }
+  return null;
+}
+const activeHabits = () => { const h = LS.get('habits', {}); return Object.entries(h).filter(([, x]) => x.n >= 3 && x.right < 8).sort((p, q) => q[1].n - p[1].n).map(([tag, x]) => ({ tag, ...x })); };
+// Particle drill sentences: a particle sitting between words, in sentences from finished lessons
+function particleItems(pair) {
+  const out = [];
+  for (const l of unlocked()) for (const [jp, en] of l.ex.concat(l.read.lines)) {
+    if (wkOn() && unknownIn(jp).length) continue;
+    const re = /\}([はがをにでへとやも])(?=\{|[ァ-ヴ]|、)/g; let m;
+    while ((m = re.exec(jp))) if (pair.includes(m[1])) out.push({ jp, en, at: m.index + 1, p: m[1], lid: l.id });
+  }
+  return out;
+}
+routes.habit = tag => {
+  const H = HABITS[tag]; if (!H) return routes.focus();
+  const x = (LS.get('habits', {})[tag]) || { n: 0, right: 0, ex: [] };
+  main.innerHTML = `<p class="small"><a href="#focus">What to work on</a></p><h1>Fix: ${esc(H[0])}</h1>
+    <div class="card core"><p>${ruby(H[3])}</p>${H[2] && lessonIdx(H[2]) >= 0 ? `<p class="small" style="margin-top:8px"><a href="#lesson-${H[2]}">Review the lesson: ${esc(plain(L[lessonIdx(H[2])].title))}</a></p>` : ''}</div>
+    ${(x.ex || []).length ? `<h2>Where it happened</h2><ul class="ex">${x.ex.slice(0, 4).map(e => `<li>${e.fix ? sayBtn(e.fix) : '<span></span>'}<div><div class="small mute">You wrote: <span class="jp" lang="ja">${esc(e.ans)}</span></div>${e.fix ? `<div class="jp">${ruby(e.fix)}</div>` : ''}${e.note ? `<div class="small">${esc(e.note)}</div>` : ''}</div>${e.fix ? mineBtn(e.fix, e.en || '') : '<span></span>'}</li>`).join('')}</ul>` : ''}
+    <h2>Drill</h2><p class="small mute">Seen ${x.n} time${x.n === 1 ? '' : 's'}. Get 8 in a row right here and it's retired. ${x.right ? `Current run: ${x.right}.` : ''}</p><div id="quiz"></div>`;
+  let qs = [];
+  if (H[1]) {
+    const items = sample(particleItems(H[1]), 10);
+    qs = items.map(it => { const blank = it.jp.slice(0, it.at) + '＿' + it.jp.slice(it.at + 1); const o = H[1].slice(); return { q: 'Which particle fits?', jp: blank, o, a: o.indexOf(it.p), why: `${ruby(it.jp)}<br><span class="small mute">${esc(it.en)}</span>`, lid: it.lid, noSay: true }; });
+  }
+  const mine = (x.ex || []).filter(e => e.fix && e.ans && normJp(e.fix) !== normJp(e.ans)).map(e => { const o = shuffle([e.fix, e.ans]); return { q: 'Which sounds natural?', o, a: o.indexOf(e.fix), plainOpts: false, why: esc(e.note || '') }; });
+  if (H[2] && done.has(H[2])) qs = qs.concat(sample(L[lessonIdx(H[2])].quiz, H[1] ? 2 : 5).map(q => ({ ...q, lid: H[2] })));
+  qs = shuffle(qs.concat(mine.slice(0, 4))).slice(0, 12);
+  if (qs.length < 3) { $('#quiz').innerHTML = `<div class="card empty">Not enough practice sentences for this one yet. Review the lesson above, and the drill fills up as you finish more lessons.</div>`; return; }
+  runQuiz($('#quiz'), qs, (s, total = qs.length) => { const y = LS.get('habits', {})[tag] || {}; return `<p><b>${s} / ${total}</b>. ${y.right >= 8 ? 'Retired. Nice work.' : `Run of right answers: ${y.right || 0} of 8.`}</p><div class="row"><button class="btn pri" data-act="again">Drill again</button><a class="btn" href="#focus">What to work on</a></div>`; }, () => go(),
+    { onAnswer: (q, right) => { const h = LS.get('habits', {}); const y = h[tag] || (h[tag] = { n: 0, right: 0, ex: [] }); y.right = right ? (y.right || 0) + 1 : 0; LS.set('habits', h); bump('habit'); } });
 };
 
 // ---------- WaniKani sessions ----------
