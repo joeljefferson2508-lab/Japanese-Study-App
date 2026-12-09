@@ -121,7 +121,7 @@ const TTS = {
   silent: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=',
   element() { if (!TTS.el) { TTS.el = new Audio(); TTS.el.setAttribute('playsinline', ''); TTS.el.preload = 'auto'; } return TTS.el; },
   unlockAudio() { if (TTS.audioUnlocked) return; TTS.audioUnlocked = true; const a = TTS.element(); a.src = TTS.silent; a.play().catch(() => { TTS.audioUnlocked = false; }); },
-  stop() { const a = TTS.el; if (a) { a.pause(); a.onended = a.onerror = null; } if (TTS.ok()) speechSynthesis.cancel(); document.querySelectorAll('.say.on,.btn.on').forEach(b => b.classList.remove('on')); },
+  stop() { const a = TTS.el; if (a) { a.pause(); a.onended = a.onerror = null; } if (TTS.ok()) speechSynthesis.cancel(); document.querySelectorAll('.say.on,.btn.on:not(#mic)').forEach(b => b.classList.remove('on')); },
   playUrl(url, btn, rate) {
     return new Promise((res, rej) => {
       const a = TTS.element(); a.pause();
@@ -453,7 +453,7 @@ function lessonQuiz(l) {
   const exs = preferKnown(genFor(l).concat(l.ex));
   const writable = exs.filter(([jp]) => plain(jp).length <= 16 && !/[ァ-ヴ]{3,}/.test(plain(jp)));
   const [r1, r2, a1, a2] = sample(exs, 4);
-  const speak = S.speakQ !== false ? sample(speakable(exs), 2).map(([jp, en]) => ({ kind: 'speak', q: en, jp })) : [];
+  const speak = S.speakQ !== false ? sample(speakable(exs), 2).map(([jp, en]) => ({ kind: 'speak', q: en, jp, retry: true })) : [];
   return [
     ...sample(l.quiz, 3),
     meaningQ(r1, pool), meaningQ(r2, pool),
@@ -770,6 +770,7 @@ function speechWhy(code) {
     case 'language-not-supported': return { fallback: true, msg: 'This browser can\'t check Japanese speech.' };
     case 'no-start': case 'timeout': return { fallback: true, msg: 'This browser\'s speech checker didn\'t respond.' + (isEdge ? ' Chrome on a computer works more reliably.' : '') };
     case 'no-speech': return { msg: 'Didn\'t hear anything. Check that the right microphone is selected and try again, a little louder.' };
+    case 'stopped': return { msg: 'Stopped before anything was heard. Tap and try again.' };
     case 'aborted': case 'busy': return { msg: 'Listening was interrupted. Tap and try again.' };
     default: return { msg: 'Speech checking failed (' + esc(code) + '). Tap and try again.' };
   }
@@ -794,7 +795,10 @@ function speakCard(box, jp, en, { shadow = false, retry = false, onResult } = {}
     $('#sno', box).onclick = () => { out.querySelectorAll('button').forEach(b => b.disabled = true); settle(false); };
   };
   let recording = null;
+  let stopped = false;
   mic.onclick = async () => {
+    // tapping while listening means "I'm done": stop and grade what was heard
+    if (Speech.can() && mic.classList.contains('on')) { stopped = true; mic.innerHTML = micIcon + ' Checking…'; Speech.stop(); return; }
     TTS.stop();
     if (!Speech.can()) {
       if (!Speech.canRecord()) return selfMark(null);
@@ -802,18 +806,20 @@ function speakCard(box, jp, en, { shadow = false, retry = false, onResult } = {}
       try { recording = await Speech.record(); mic.innerHTML = '■ Stop'; mic.classList.add('on'); } catch (e) { selfMark(null); out.insertAdjacentHTML('afterbegin', `<p class="small warnline">${speechWhy(e.name === 'NotFoundError' ? 'audio-capture' : 'not-allowed').msg}</p>`); }
       return;
     }
-    if (mic.classList.contains('on')) { Speech.stop(); return; }
-    mic.classList.add('on'); mic.innerHTML = micIcon + ' Listening… (tap to stop)'; out.innerHTML = '';
+    stopped = false; mic.classList.add('on'); mic.innerHTML = micIcon + ' Listening… (tap when done)'; out.innerHTML = '';
     try {
-      const alts = await Speech.listen(); tries++;
+      const alts = await Speech.listen();
       const { score, heard } = speechScore(alts, jp), pct = Math.round(score * 100);
       const right = score >= 0.75;
+      // stopped before finishing the sentence: don't count it as a try
+      if (!right && stopped && score < 0.5) { out.innerHTML = `<p class="small mute" style="margin:0">Stopped early${heard ? ` (heard <span class="jp" lang="ja">${esc(heard)}</span>)` : ''}. Tap and say the whole sentence.</p>`; return; }
+      tries++;
       out.innerHTML = `<p style="margin:0"><b>${right ? (score >= 0.9 ? 'Great.' : 'Good, close enough.') : 'Not quite.'}</b> <span class="small mute">${pct}% match</span></p><p class="small" style="margin:4px 0">Heard: <span class="jp" lang="ja">${esc(heard)}</span></p>`;
       reveal();
       if (right || !retry || tries >= 3) settle(right);
       else if (!right) out.insertAdjacentHTML('beforeend', `<p class="small mute" style="margin:0">Listen to the model and try again${tries < 2 ? '' : ' (last try)'}.</p>`);
     } catch (err) {
-      const m = err.message, why = speechWhy(m);
+      const m = err.message, why = speechWhy(stopped && (m === 'no-speech' || m === 'aborted') ? 'stopped' : m);
       // the browser's speech checker can't work here: switch to record-and-compare for the rest of this visit
       if (why.fallback) { Speech.broken = true; Speech.lastWhy = why.msg; speakCard(box, jp, en, { shadow, retry, onResult }); $('#heard', box).innerHTML = `<p class="small warnline">${why.msg} You can record yourself and compare with the model instead.</p>`; return; }
       out.innerHTML = `<p class="small warnline">${why.msg}</p><button class="btn" id="selfm">Mark it myself</button>`;
