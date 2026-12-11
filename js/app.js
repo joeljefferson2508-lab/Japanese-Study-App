@@ -1283,6 +1283,10 @@ const GOALS = { light: ['Light', 0.5], normal: ['Normal', 1], heavy: ['Heavy', 1
 // New grammar lessons a day: your own number (Settings or Today's plan), or Auto = 1 a day (none on Light).
 const LPD_OPTS = [0, 1, 2, 3, 4, 5];
 const lessonsPerDay = () => S.lpd != null && S.lpd !== '' ? +S.lpd : GOALS[S.goal || 'heavy'][1] >= 1 ? 1 : 0;
+// New WaniKani items a day: your own number, or Auto = your lesson batch size.
+const WKPD_OPTS = [0, 3, 5, 10, 15, 20, 30];
+const wkPerDay = () => S.wkpd != null && S.wkpd !== '' ? +S.wkpd : +S.batch;
+const wkpdSelect = id => `<select id="${id}"><option value="">Auto (${+S.batch})</option>${WKPD_OPTS.map(n => `<option value="${n}"${S.wkpd != null && S.wkpd !== '' && +S.wkpd === n ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
 const lpdSelect = id => `<select id="${id}"><option value="">Auto (${GOALS[S.goal || 'heavy'][1] >= 1 ? 1 : 0})</option>${LPD_OPTS.map(n => `<option value="${n}"${S.lpd != null && S.lpd !== '' && +S.lpd === n ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
 function buildPlan() {
   seedCards();
@@ -1291,7 +1295,7 @@ function buildPlan() {
   const t = [];
   if (WK.ready) {
     const rev = WK.reviewQueue().length; if (rev) t.push({ id: 'wkrev', icon: '復', t: `Clear your WaniKani reviews (${rev})`, why: 'Reviews first keeps everything else easy.', href: '#review' });
-    if (WK.lessonQueue().length) t.push({ id: 'wkles', icon: '新', t: `Learn ${S.batch} new WaniKani items`, why: 'New kanji and words feed every other part of the app.', href: '#lessons', need: +S.batch });
+    if (WK.lessonQueue().length && wkPerDay()) t.push({ id: 'wkles', icon: '新', t: `Learn ${wkPerDay()} new WaniKani items`, why: 'New kanji and words feed every other part of the app.', href: '#lessons', need: wkPerDay() });
   }
   const cp = dueCheckpoint(); if (cp) t.push({ id: 'ckpt', icon: '試', t: `Checkpoint test: lessons 1–${cp.k}`, why: 'Checks everything so far: grammar, vocabulary, reading, listening and speaking.', href: '#checkpoint-' + cp.k, need: 1, focus: true });
   const gd = dueCards().length; if (gd) t.push({ id: 'greview', icon: '文', t: `Grammar reviews (${Math.min(gd, 20)})`, why: 'Keeps the grammar you\'ve learned from fading.', href: '#greview', need: Math.min(gd, 20) });
@@ -1318,7 +1322,7 @@ function buildPlan() {
 }
 // The plan is rebuilt when the day changes, and also when what it was built from changes (lessons finished on
 // another device, WaniKani data arriving after it was made): tasks already finished stay ticked.
-const planSig = () => lessonsPerDay() + '|' + done.size + '|' + (WK.ready ? 1 : 0) + '|' + (LS.get('ai.key', '') ? 1 : 0) + '|' + activeHabits().map(h => h.tag).join(',');
+const planSig = () => lessonsPerDay() + '|' + wkPerDay() + '|' + done.size + '|' + (WK.ready ? 1 : 0) + '|' + (LS.get('ai.key', '') ? 1 : 0) + '|' + activeHabits().map(h => h.tag).join(',');
 function rebuildPlan(old) {
   const keep = new Set(old ? old.tasks.filter(taskDone).map(t => t.id) : []);
   const fresh = buildPlan(); fresh.sig = planSig();
@@ -1396,7 +1400,9 @@ routes.today = () => {
     <p class="small mute">Did something outside the app, like WaniKani reviews on their site? Tap <b>Refresh plan</b> to sync and update it, or tap a task's circle to tick it off yourself.</p>
     <ol class="lessons plan-list">${p.tasks.map(x => { const ok = taskDone(x); return `<li class="${ok ? 'done' : ''}"><a href="${x.href}"><span class="num" data-tick="${x.id}" role="button" aria-label="${ok ? 'Mark not done' : 'Mark done'}">${ok ? '✓' : x.icon}</span><span><b>${esc(x.t)}</b>${x.focus ? ' <span class="pill focus">Focus</span>' : ''}<br><span class="small mute">${esc(x.why)}</span></span><span class="small mute" style="text-align:right">${ok ? '' : '~' + fmtMin(taskMins(x))}${taskProg(x) ? '<br>' + taskProg(x) : ''}</span></a></li>`; }).join('')}</ol>
     <div class="card set" style="margin-top:14px"><div class="field" style="margin:0"><span style="font-weight:600;font-size:14px">How much each day</span><div class="seg" role="group">${Object.entries(GOALS).map(([k, [nm]]) => `<button data-goal="${k}" aria-pressed="${(S.goal || 'heavy') === k}">${nm}</button>`).join('')}</div></div>
-      <div class="field" style="margin:12px 0 0"><label for="lpd2" style="font-weight:600;font-size:14px">New grammar lessons a day</label>${lpdSelect('lpd2')}</div></div>`;
+      <div class="field" style="margin:12px 0 0"><label for="lpd2" style="font-weight:600;font-size:14px">New grammar lessons a day</label>${lpdSelect('lpd2')}</div>
+      ${WK.hasToken() ? `<div class="field" style="margin:12px 0 0"><label for="wkpd2" style="font-weight:600;font-size:14px">New WaniKani items a day</label>${wkpdSelect('wkpd2')}</div>` : ''}</div>`;
+  const wk2 = $('#wkpd2'); if (wk2) wk2.onchange = e => { S.wkpd = e.target.value; saveS(); rebuildPlan(LS.get('plan', null)); go(); };
   $('#lpd2').onchange = e => { S.lpd = e.target.value; saveS(); rebuildPlan(LS.get('plan', null)); go(); };
   main.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = b.dataset.goal; saveS(); LS.del('plan'); go(); });
   main.querySelectorAll('[data-tick]').forEach(el => el.onclick = e => { e.preventDefault(); e.stopPropagation(); const d = daylog(), m = new Set(d.manual || []), id = el.dataset.tick; m.has(id) ? m.delete(id) : m.add(id); d.manual = [...m]; LS.set('daylog', d); go(); setTimeout(maybeCelebrate, 500); });
@@ -1831,6 +1837,7 @@ routes.settings = () => {
       <p class="small faint" style="margin:6px 0 0">${Speech.local() ? 'Your speech is checked by the built-in speech checker, on this device (nothing is sent anywhere).' : Speech.SR ? 'This browser can check your pronunciation with speech recognition (sent to your browser\'s speech service).' : 'This browser can\'t check speech automatically, so you record yourself and compare with the natural voice.'} In a quiz you can also tap "Can't talk right now" to skip them once.</p></div>
     <div class="card set"><h3>Lessons and reviews</h3>
       <div class="field"><label for="lpd">New grammar lessons a day</label>${lpdSelect('lpd')}<span class="small faint">How many new grammar lessons Today's plan gives you. Auto is 1 a day, or none on Light.</span></div>
+      <div class="field"><label for="wkpd">New WaniKani items a day</label>${wkpdSelect('wkpd')}<span class="small faint">How many new WaniKani items Today's plan gives you. Auto matches your lesson batch size.</span></div>
       <div class="field"><label for="bt">Lesson batch size</label><select id="bt">${[3, 5, 7, 10, 15].map(n => `<option>${n}</option>`).join('')}</select></div>
       <div class="field"><label for="or">Review order</label><select id="or"><option value="random">Random</option><option value="level">Lower levels first</option></select></div>
       <label class="check"><input type="checkbox" id="ap"> Play vocabulary audio after the reading</label></div>
@@ -1853,7 +1860,7 @@ routes.settings = () => {
   const bind = (id, key, conv = v => v, prop = 'value') => { const el = $('#' + id); el[prop] = S[key]; el.onchange = () => { S[key] = conv(el[prop]); saveS(); if (key === 'knownStage') refreshKnown(); }; };
   if (S.speech == null) S.speech = ''; if (!S.cloudVoice) S.cloudVoice = 'ja-JP-Neural2-B'; bind('sp', 'speech'); bind('cv', 'cloudVoice');
   const gkf = $('#gkf'); if (gkf) gkf.onsubmit = async e => { e.preventDefault(); const v = $('#gk').value.trim(); if (!v) return; LS.set('gcloud.key', v); try { await TTS.speakCloud('こんにちは。よろしくお願いします。'); toast('Natural voice is on.'); } catch (err) { toast('Natural voice: ' + err.message); } go(); };
-  const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); $('#lpd').onchange = e => { S.lpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked'); if (S.speakQ == null) S.speakQ = true; bind('spq', 'speakQ', Boolean, 'checked'); if (S.pitch == null) S.pitch = true; bind('pch', 'pitch', Boolean, 'checked'); $('#pch').addEventListener('change', () => { if (S.pitch) Pitch.load(); });
+  const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); $('#wkpd').onchange = e => { S.wkpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#lpd').onchange = e => { S.lpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked'); if (S.speakQ == null) S.speakQ = true; bind('spq', 'speakQ', Boolean, 'checked'); if (S.pitch == null) S.pitch = true; bind('pch', 'pitch', Boolean, 'checked'); $('#pch').addEventListener('change', () => { if (S.pitch) Pitch.load(); });
   const vl = $('#vl'), vlShow = () => $('#vlv').textContent = Math.round(TTS.vol() * 100) + '%'; vl.value = TTS.vol(); vlShow(); vl.oninput = () => { S.vol = +vl.value; vlShow(); saveS(); if (TTS.el) TTS.applyVol(TTS.el); }; vl.onchange = () => TTS.speak('{音量|おんりょう}はこのくらいです。'.replace(/\{([^|}]+)\|[^}]+\}/g, '$1'));
   const rt = $('#rt'); rt.value = S.rate; $('#rtv').textContent = S.rate + '×'; rt.oninput = () => { S.rate = +rt.value; $('#rtv').textContent = S.rate + '×'; saveS(); };
   $('#test').onclick = e => TTS.speak('今日はいい天気ですね。', e.currentTarget);
