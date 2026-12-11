@@ -40,7 +40,7 @@
     'Formal style, advanced patterns, 気 expressions, deeper particles, and native text': '書き言葉、上級文型、気の表現、助詞の深掘り、ネイティブの文章',
     "Earlier lessons aren't marked done yet. You can still study this one; its examples use their grammar.": '前のレッスンがまだ完了になっていません。このレッスンも学べますが、例文は前のレッスンの文法を使います。',
     'Core idea': '核心', "Tae Kim's chapter": 'Tae Kimの解説', 'Related Cure Dolly videos': 'Cure Dollyの関連動画',
-    'Key points': 'ポイント', 'Examples': '例文',
+    'Key points': 'ポイント', 'Examples': '例文', 'The lesson': '解説', 'Summary': 'まとめ', "Written for this app. It blends the coverage of Tae Kim's grammar guide with Cure Dolly's way of explaining how Japanese works.": 'このアプリのために書いた解説です。Tae Kimの文法ガイドの範囲と、Cure Dollyの日本語の仕組みの説明の仕方を組み合わせています。',
     'Tap a sentence to show its furigana, tap the English to reveal it, and press the speaker to hear it.': '文をタップするとふりがな、英語をタップすると訳が出ます。スピーカーで音声を再生できます。',
     'Play the whole passage': '全文を再生', 'Lesson quiz': 'レッスンクイズ',
     'Grammar, reading, listening and writing. Score 75% to finish the lesson.': '文法・読解・聴解・作文。75%以上でレッスン完了です。',

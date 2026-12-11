@@ -135,6 +135,7 @@ table.t{border-collapse:collapse;width:100%;font-size:15px;background:var(--card
 .t td,.t th{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left}.t th{font-size:13px;color:var(--soft)}
 .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius)}
 .core{border-left:3px solid var(--shu)}.core p{margin:0}
+.guide h3{margin:18px 0 6px;font-size:16px}.guide h3:first-child{margin-top:0}.guide p{margin:0 0 10px;line-height:1.75}.guide .guide-src{margin:14px 0 0}
 .ex{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .ex li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px;align-items:start;padding:8px 12px 8px 4px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line)}
 .jp{font-size:1.3em;line-height:2.05}

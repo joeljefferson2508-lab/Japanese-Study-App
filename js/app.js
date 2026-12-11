@@ -529,13 +529,13 @@ routes.lesson = id => {
   const tk = 'https://guidetojapanese.org/learn/grammar/' + l.tk;
   const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(l.dolly);
   const prevDone = L.slice(0, i).every(x => done.has(x.id));
-  const nw = newWords(l);
+  const nw = newWords(l), guide = window.GUIDES && GUIDES[l.id];
   main.innerHTML = `<p class="small"><a href="#grammar">Grammar</a> · Lesson ${i + 1} of ${L.length}</p>
     <h1>${ruby(l.title)}</h1>
     ${prevDone ? '' : `<p class="card small">Earlier lessons aren't marked done yet. You can still study this one; its examples use their grammar.</p>`}
-    ${l.core ? `<div class="card core"><h3>Core idea</h3><p>${ruby(l.core)}</p></div>` : ''}
+    ${guide ? `<h2>The lesson</h2><div class="card guide">${guide.map(([h, ...ps]) => `<h3>${esc(h)}</h3>${ps.map(p => `<p>${ruby(p)}</p>`).join('')}`).join('')}<p class="small faint guide-src">Written for this app. It blends the coverage of Tae Kim's grammar guide with Cure Dolly's way of explaining how Japanese works.</p></div>` : l.core ? `<div class="card core"><h3>Core idea</h3><p>${ruby(l.core)}</p></div>` : ''}
     <div class="row" style="margin-top:12px">${l.tk ? `<a class="btn" href="${tk}" target="_blank" rel="noopener">Tae Kim's chapter</a>` : ''}${l.dolly ? `<a class="btn" href="${yt}" target="_blank" rel="noopener">Related Cure Dolly videos</a>` : ''}</div>
-    <h2>Key points</h2><ul class="pts">${l.points.map(p => `<li>${ruby(p)}</li>`).join('')}</ul>
+    <h2>${guide ? 'Summary' : 'Key points'}</h2><ul class="pts">${l.points.map(p => `<li>${ruby(p)}</li>`).join('')}</ul>
     ${l.table ? `<div class="scroll"><table class="t">${l.table.map((r, ri) => `<tr>${r.map(c => ri ? `<td class="jp" style="font-size:17px;line-height:1.9">${ruby(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div>` : ''}
     ${nw.length ? `<h2>New words</h2><div class="card newwords"><p class="small mute" style="margin:0 0 10px">Words this lesson uses that you haven't learned yet. Have a quick look before the examples. Kanji words are underlined in sentences; tap one to see its meaning. Once you finish this lesson (or get one right in the drill), it counts as known everywhere in the app.</p>
       <div class="nw">${nw.map(w => `<${w.id ? `a href="#item-${w.id}"` : 'div'} class="nwi"><span class="jp" lang="ja">${esc(w.b)}</span>${w.r ? `<span class="r" lang="ja">${esc(w.r)}</span>` : ''}${pa(w.b, w.r || w.b)}<span class="m">${esc(w.m || '')}</span></${w.id ? 'a' : 'div'}>`).join('')}</div>
