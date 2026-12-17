@@ -545,7 +545,7 @@ routes.lesson = id => {
     <div class="row" style="margin-bottom:8px"><button class="btn" id="partsbtn" aria-pressed="${S.parts ? 'true' : 'false'}">Sentence parts</button><span class="small mute parts-key" ${S.parts ? '' : 'hidden'}><span class="pt pt-n">word</span> <span class="pt pt-p">particle</span> <span class="pt pt-v">verb / adjective</span> <span class="pt pt-a">ending</span></span></div>
     <div class="${S.parts ? 'showparts' : ''}" id="exwrap">${exList(byKnown(l.ex), l.id)}</div>
     <h2>Build it yourself</h2><p class="small mute">Put the pieces in order to make the Japanese for each English sentence.</p><div class="card" id="bg"></div>
-    ${wkOn() ? `<h2>Your WaniKani sentences</h2><div class="card" id="gen"></div>` : ''}
+    <h2>${wkOn() ? 'Your WaniKani sentences' : 'More example sentences'}</h2><div class="card" id="gen"></div>
     <h2>Reading: ${esc(l.read.title)}</h2>${l.read.note ? `<p class="small mute">${esc(l.read.note)}</p>` : ''}
     <div class="row" style="margin-bottom:8px"><button class="btn" id="playall">${icon.say} Play the whole passage</button><button class="btn" id="shadow">Shadow it</button></div>
     <div class="${S.parts ? 'showparts' : ''}" id="rdwrap">${exList(l.read.lines, l.id)}</div>
@@ -573,31 +573,88 @@ routes.lesson = id => {
   }, act => { if (act === 'done') { const before = STORIES.filter(storyOpen).length; done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); bump('lesson'); seedCards(); const ns = STORIES.filter(storyOpen); toast(ns.length > before ? 'Lesson done. New story unlocked: ' + ns[ns.length - 1].en + '!' : 'Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); }, { saveKey: qkey, state: rq.state });
 };
 
-// Fresh example sentences written by Claude from the learner's WaniKani words (needs a Claude API key).
+// More example sentences for a lesson, found on the device: WaniKani's example sentences for words you've started
+// (given furigana from WaniKani's readings), stories and passages you've opened, and other lessons' sentences.
+// Each one has this lesson's grammar, uses only grammar up to this lesson, and (with WaniKani) only words you know.
+// With a Claude key there's also an optional button to have Claude write new ones.
 const genFor = l => (LS.get('gen.' + l.id, null) || { list: [] }).list;
+// Lessons with no rule in js/grammar.js: what a sentence needs to show the lesson's grammar
+const LESSON_MARK = {
+  'state-of-being': /だ|じゃない|じゃなかった/, 'particles-wa-mo-ga': /[はもが]/, 'adjectives': /[しいかく]い|な[{一-龯ぁ-ゖ]|くない/, 'verb-particles': /[をにでへ]/,
+  'noun-particles': /[とやの]/, 'adverbs-endings': /[よね][。！？]|[よね]$|く[^な]|に[^はがを]/, 'kosoado': /[こそあど](?:れ|こ|の|んな|ちら)/,
+  'addressing-people': /さん|くん|ちゃん|先生|あなた|君/, 'questions': /か[。？！]|か$|？|誰|だれ|何|なに|なん|どこ|いつ|どう|どれ|どの/,
+  'numbers-counters': /[0-9０-９一二三四五六七八九十百千万]|ひとつ|ふたつ|いくつ|いくら|何[人本枚匹時]/, 'ki-expressions': /気/,
+  'double-particles': /には|では|へは|とは|にも|でも|からは|までは|との|への|での|からの/, 'mou-mada': /もう|まだ/, 'nante-nanka': /なんて|なんか/
+};
+const hasLessonGrammar = (jp, l) => Grammar.RULES.some(r => r[0] === l.id) ? spotRanges(jp, l.id).length > 0 : LESSON_MARK[l.id] ? LESSON_MARK[l.id].test(plain(jp)) : true;
+// Furigana for a WaniKani sentence from WaniKani's own readings: {kanji|reading} for every kanji word, or null if any is unclear
+let wkRubyIdx = null;
+function wkAnnotate(jp) {
+  if (!WK.ready) return null;
+  if (!wkRubyIdx || wkRubyIdx.sig !== WK.subjects.size) { const m = new Map(); for (const x of WK.subjects.values()) { const w = wkRuby(x); if (w) { const a = m.get(w.b) || []; a.push({ ...w, known: studyVocab.has(x.data.characters) }); m.set(w.b, a); } } wkRubyIdx = { sig: WK.subjects.size, m }; }
+  const M = wkRubyIdx.m, K = /[一-龯々]/; let out = '', i = 0;
+  while (i < jp.length) {
+    if (!K.test(jp[i])) { out += jp[i++]; continue; }
+    let j = i; while (j < jp.length && K.test(jp[j])) j++;
+    let hit = null;
+    for (let n = j - i; n >= 1 && !hit; n--) {
+      const b = jp.slice(i, i + n), e = i + n;
+      const ok = w => (!w.pre || jp.slice(i - w.pre.length, i) === w.pre) && (w.ok ? e === j && (w.ok.length === 1 ? /[ぁ-ゖ]/.test(jp[e] || '') : jp[e] === w.ok[0]) : true);
+      const score = w => (w.ok && jp.startsWith(w.ok, e) ? 4 : 0) + (w.pre ? 2 : 0) + (w.known ? 1 : 0);
+      const c = (M.get(b) || []).filter(ok).sort((p, q) => score(q) - score(p))[0];
+      if (c) hit = [b, c.rs[0]];
+    }
+    if (!hit) return null;
+    out += `{${hit[0]}|${hit[1]}}`; i += hit[0].length;
+  }
+  return out;
+}
+// WaniKani example sentences for words you've started, with furigana (worked out once per sync)
+let wkAnn = null;
+function wkAnnotated() {
+  if (!WK.ready) return [];
+  const sig = WK.subjects.size + '|' + WK.assignments.size + '|' + studyVocab.size;
+  if (wkAnn && wkAnn.sig === sig) return wkAnn.list;
+  const list = [];
+  for (const x of WK.contextSentences(1)) { if (x.jp.length > 40) continue; const a = wkAnnotate(x.jp); if (a) list.push([a, x.en]); }
+  wkAnn = { sig, list }; return list;
+}
+function foundSentences(l, i) {
+  const allowed = new Set(L.slice(0, i + 1).map(x => x.id)), own = new Set(l.ex.map(([jp]) => plain(jp))), seen = new Set(), out = [];
+  const add = (jp, en, src) => { const k = plain(jp); if (!jp || !en || own.has(k) || seen.has(k) || k.length > 40) return; seen.add(k); out.push([jp, en, src]); };
+  wkAnnotated().forEach(([jp, en]) => add(jp, en, 'wk'));
+  STORIES.filter(storyOpen).forEach(st => storyLines(st).forEach(([jp, en]) => add(jp, en, 'story')));
+  L.forEach(x => (done.has(x.id) || x === l ? x.read.lines : []).concat(x !== l ? x.ex : []).forEach(([jp, en]) => add(jp, en, 'app')));
+  return out.filter(([jp]) => Grammar.fits(jp, allowed) && hasLessonGrammar(jp, l) && unknownIn(jp).length <= (wkOn() ? 0 : 99));
+}
 function genBox(l, i) {
-  const box = $('#gen'), key = aiKey(), list = genFor(l);
+  const box = $('#gen'), key = aiKey(), list = genFor(l), pool = foundSentences(l, i), wkN = pool.filter(x => x[2] === 'wk').length;
+  const intro = wkOn() ? `Sentences with this lesson's grammar from WaniKani's examples for words you've started, plus stories and other lessons. They only use grammar up to this lesson and words you know, and they're also used in this lesson's quiz.` : `Sentences with this lesson's grammar from stories and other lessons, using only grammar up to this lesson. They're also used in this lesson's quiz.${WK.ready ? '' : ' Connect WaniKani in Settings to get sentences built around your own vocabulary too.'}`;
   const body = list.length
-    ? `<p class="small mute" style="margin:0 0 8px">Written for you from kanji and words you've started on WaniKani, using only grammar up to this lesson. They're also used in this lesson's quiz.</p>${exList(list)}<div class="row" style="margin-top:10px"><button class="btn" id="genb">Write a new set</button></div>`
-    : key && keyKind(key) !== 'ok' ? `<p class="small" style="margin:0">The key saved in <a href="#settings">Settings</a> doesn't look complete. Remove it there and paste a new one from platform.claude.com/settings/keys.</p>`
-    : key ? `<p class="small mute" style="margin:0 0 10px">Get 10 new sentences for this lesson, written by Claude from the kanji and vocabulary you've started on WaniKani. Takes about half a minute and costs a few cents.</p><button class="btn pri" id="genb">Write sentences for me</button>`
-    : `<p class="small mute" style="margin:0">Add a Claude API key in <a href="#settings">Settings</a> to get sentences written from your own WaniKani words.</p>`;
-  box.innerHTML = body + '<p class="small" id="genmsg" style="margin:8px 0 0"></p>';
-  const btn = $('#genb', box); if (!btn) return;
-  btn.onclick = async () => {
-    btn.disabled = true; btn.textContent = 'Writing sentences…'; $('#genmsg', box).textContent = '';
+    ? `<p class="small mute" style="margin:0 0 8px">${intro}</p>${exList(list)}<div class="row" style="margin-top:10px">${pool.length > list.length ? '<button class="btn" id="genb">Find a new set</button>' : ''}</div>`
+    : pool.length ? `<p class="small mute" style="margin:0 0 10px">${pool.length} more sentence${pool.length === 1 ? '' : 's'} with this grammar${wkN ? `, ${wkN} from your WaniKani words` : ''}. Get up to 10 of them here.</p><button class="btn pri" id="genb">Find sentences for me</button>`
+    : `<p class="small mute" style="margin:0">No other sentences with this grammar fit what you know yet. More turn up as you learn more ${wkOn() ? 'WaniKani vocabulary and ' : ''}lessons.</p>`;
+  const aiRow = key && keyKind(key) === 'ok' ? `<div class="row" style="margin-top:8px"><button class="btn quiet" id="genai">Or have Claude write new ones</button></div>` : '';
+  box.innerHTML = body + aiRow + '<p class="small" id="genmsg" style="margin:8px 0 0"></p>';
+  const btn = $('#genb', box);
+  if (btn) btn.onclick = () => {
+    const prev = new Set(list.map(([jp]) => plain(jp))), fresh = pool.filter(([jp]) => !prev.has(plain(jp)));
+    const pick = sample(fresh.length >= 10 ? fresh : pool, 10).map(([jp, en]) => [jp, en]);
+    LS.set('gen.' + l.id, { at: Date.now(), list: pick }); genBox(l, i);
+  };
+  const ab = $('#genai', box);
+  if (ab) ab.onclick = async () => {
+    ab.disabled = true; ab.textContent = 'Writing sentences…'; $('#genmsg', box).textContent = '';
     try {
       const vocab = [...WK.assignments.values()].filter(a => a.data.srs_stage >= 1).sort((x, y) => y.data.srs_stage - x.data.srs_stage).map(a => WK.subjects.get(a.data.subject_id))
         .filter(x => x && x.object.includes('vocabulary') && !x.data.hidden_at).slice(0, 900).map(x => x.data.characters + ': ' + ((x.data.readings || []).find(r => r.primary) || { reading: '' }).reading).concat([...taught]).join(', ');
       const allowed = new Set(L.slice(0, i + 1).map(x => x.id));
       const mod = await import('./ai.js');
       const out = await mod.generateSentences({ key, lesson: plain(l.title) + ' (' + l.short + ')', points: l.points.map(plain), examples: l.ex.slice(0, 6).map(([jp]) => plain(jp)), grammarSoFar: L.slice(0, i + 1).map(x => plain(x.title) + ' (' + plain(x.short) + ')').join('; '), notYet: [...new Set(Grammar.RULES.filter(r => lessonIdx(r[0]) > i).map(r => r[1]))].join('; '), kanji: [...new Set([...studyKanji, ...taughtKanji()])].join(''), vocab });
-      // keep sentences that use at most one word outside what you've started, with every kanji marked
       const ok = out.map(x => [String(x.jp || ''), String(x.en || '')]).filter(([jp, en]) => jp && en && !/[一-龯]/.test(jp.replace(/\{[^}]*\}/g, '')) && unknownIn(jp).length <= 1 && Grammar.fits(jp, allowed));
-      if (!ok.length) throw new Error('None of the sentences fit your WaniKani words and the grammar you know. Try again.');
-      LS.set('gen.' + l.id, { at: Date.now(), list: ok });
-      genBox(l, i);
-    } catch (err) { btn.disabled = false; btn.textContent = list.length ? 'Write a new set' : 'Write sentences for me'; $('#genmsg', box).textContent = 'Could not write sentences: ' + (err.message || err); }
+      if (!ok.length) throw new Error('None of the sentences fit your words and the grammar you know. Try again.');
+      LS.set('gen.' + l.id, { at: Date.now(), list: ok }); genBox(l, i);
+    } catch (err) { ab.disabled = false; ab.textContent = 'Or have Claude write new ones'; $('#genmsg', box).textContent = 'Could not write sentences: ' + (err.message || err); }
   };
 }
 
@@ -640,12 +697,48 @@ function writeMatches(answer, model) {
   return dropTopic !== pat && new RegExp('^' + dropTopic + '$').test(a);
 }
 
+// ---------- built-in answer checking (js/grader.js): works with no account or key ----------
+// Kanji the learner types are read with the model's readings first, then every reading in the app's lessons and stories
+// and the learner's WaniKani vocabulary.
+// A WaniKani word split into kana before, kanji, and okurigana after, with the reading of the kanji part (食べる → 食 た)
+function wkRuby(x) {
+  if (!x || x.object !== 'vocabulary' || x.data.hidden_at) return null;
+  const m = (x.data.characters || '').match(/^([ぁ-ゖ]*)([一-龯々]+)([ぁ-ゖ]*)$/); if (!m) return null;
+  const [, pre, b, ok] = m, out = [];
+  for (const rd of (x.data.readings || []).filter(r => r.accepted_answer !== false)) { const r = Kana.kataToHira(rd.reading); if (r.startsWith(pre) && r.endsWith(ok) && r.length > pre.length + ok.length) out.push({ r: r.slice(pre.length, r.length - ok.length), primary: rd.primary }); }
+  return out.length ? { pre, b, ok, rs: out.sort((p, q) => q.primary - p.primary).map(o => o.r) } : null;
+}
+let jpDict = null;
+function readingDict() {
+  const sig = WK.ready ? WK.subjects.size : 0;
+  if (jpDict && jpDict.sig === sig) return jpDict.map;
+  const map = new Map(), add = (b, r) => { const x = map.get(b) || []; if (!x.includes(r)) { x.push(r); map.set(b, x); } };
+  const scan = jp => String(jp).replace(/\{([^|}]+)\|([^}]+)\}/g, (_, b, r) => { add(b, r); return ''; });
+  L.forEach(l => l.ex.concat(l.read.lines, genFor(l)).forEach(([jp]) => scan(jp)));
+  STORIES.forEach(st => storyLines(st).forEach(([jp]) => scan(jp)));
+  if (WK.ready) for (const x of WK.subjects.values()) { const w = wkRuby(x); if (w) w.rs.forEach(r => add(w.b, r)); }
+  jpDict = { sig, map }; return map;
+}
+// Other sentences in the app with the same English count as right answers too
+let enIdx = null;
+const enKey = s => String(s).toLowerCase().replace(/[‘’]/g, "'").replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ').trim();
+function sameEnglish(en, jp) {
+  if (!enIdx) {
+    enIdx = new Map(); const add = ([j, e]) => { if (!e) return; const k = enKey(e), x = enIdx.get(k) || []; if (!x.includes(j)) x.push(j); enIdx.set(k, x); };
+    L.forEach(l => l.ex.concat(l.read.lines).forEach(add)); STORIES.forEach(st => storyLines(st).forEach(add));
+  }
+  return (enIdx.get(enKey(en)) || []).filter(x => x !== jp);
+}
+const localGrade = (q, ans) => Grader.check(ans, q.jp, { alts: sameEnglish(q.q, q.jp), parts: sentParts(q.jp), dict: readingDict(), esc });
+const diffBox = d => d ? `<div class="diff"><div><span class="small mute">You wrote</span><span class="jp" lang="ja">${d.mine}</span></div><div><span class="small mute">Model, in kana</span><span class="jp" lang="ja">${d.model}</span></div></div>` : '';
+
+// Optional second opinion from Claude, only for answers the built-in checker marks wrong, and only with a key.
 async function aiGrade(q, answer) {
   const key = aiKey();
   if (!key) return null;
   const mod = await import('./ai.js');
-  const known = unlocked(q.lesson.id).map(x => plain(x.title)).join('; ');
-  return mod.grade({ key, english: q.q, model: plain(q.jp), answer, lesson: plain(q.lesson.title), known });
+  const known = (q.lesson ? unlocked(q.lesson.id) : unlocked()).map(x => plain(x.title)).join('; ');
+  return mod.grade({ key, english: q.q, model: plain(q.jp), answer, lesson: q.lesson ? plain(q.lesson.title) : 'mixed review', known });
 }
 
 // Quiz runner: multiple choice (reading, listening, grammar) and written answers.
@@ -705,20 +798,28 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
         const why = $('#why', box);
         const model = `<p class="small mute" style="margin:8px 0 2px">Model answer</p><div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>`;
         if (writeMatches(ans, q.jp)) { inp.classList.add('ok'); finish(true); why.innerHTML = `<p><b>Correct.</b></p>${model}<button class="btn pri" id="nx">Next</button>`; nextBtn(); return; }
+        const r = localGrade(q, ans);
+        if (r.ok) {
+          inp.classList.add('ok'); finish(true);
+          why.innerHTML = `<p><b>Correct.</b>${r.kind === 'typo' ? '' : r.note ? ' <span>' + esc(r.note) + '</span>' : ''}</p>${r.kind === 'typo' ? `<p class="small">${esc(r.note)}</p>${diffBox(r.typo)}` : ''}${r.kind === 'alt' ? `<div class="row"><div class="jp sp">${ruby(r.src || q.jp)}</div></div>` : ''}${model}<button class="btn pri" id="nx">Next</button>`;
+          nextBtn(); return;
+        }
+        // a particle swapped or left out, or the wrong tense or form at the end: note the habit
+        const ptag = r.particle ? (r.particle.used ? pairTag(r.particle.want, r.particle.used) || 'particle_other' : 'particle_other') : null;
+        const tag = ptag || (r.issue && r.issue !== 'other' ? r.issue : null);
         let g = null;
-        if (LS.get('ai.key', '')) { why.innerHTML = `<p class="mute">Checking your answer…</p>`; try { g = await aiGrade(q, ans); } catch (err) { why.innerHTML = `<p class="small mute">AI check failed: ${esc(err.message || err)}</p>`; } }
-        // note habits: Claude's tagged issues, or a single swapped particle against the model
-        const issues = g && Array.isArray(g.issues) ? g.issues : [];
-        issues.forEach(it => recordHabit(it.tag, { ans, fix: g.better || plain(q.jp), note: it.note, en: q.q }));
-        if (!issues.length && !(g && g.acceptable)) { const t = particleSwap(ans, q.jp); if (t) recordHabit(t, { ans, fix: q.jp, note: '', en: q.q }); }
+        if (aiKey() && keyKind(aiKey()) === 'ok' && !ptag) { why.innerHTML = `<p class="mute">Checking your answer…</p>`; try { g = await aiGrade(q, ans); } catch (err) { g = null; } }
         if (g && g.acceptable) {
           inp.classList.add('ok'); finish(true);
           why.innerHTML = `<p><b>Correct.</b>${g.natural ? '' : ' It works, but a native speaker would more likely say:'}</p>${!g.natural && g.better ? `<div class="row"><div class="jp sp" lang="ja">${esc(g.better)}</div><button class="say" data-say="${esc(g.better)}" aria-label="Listen">${icon.say}</button></div>` : ''}${g.note ? `<p class="small">${esc(g.note)}</p>` : ''}${model}<button class="btn pri" id="nx">Next</button>`;
           nextBtn(); return;
         }
+        const issues = g && Array.isArray(g.issues) ? g.issues : [];
+        if (issues.length) issues.forEach(it => recordHabit(it.tag, { ans, fix: g.better || plain(q.jp), note: it.note, en: q.q }));
+        else if (tag) recordHabit(tag, { ans, fix: q.jp, note: r.note || '', en: q.q });
+        const pnote = r.particle ? `<span>You used</span> ${r.particle.used ? `<b class="jp">${esc(r.particle.used)}</b>` : '<span>no particle</span>'} <span>where</span> <b class="jp">${esc(r.particle.want)}</b> <span>fits.</span> ${ptag && HABITS[ptag] ? `<span class="small">${ruby(HABITS[ptag][3])}</span>` : ''}` : `<span>${esc(r.note || '')}</span>`;
         inp.classList.add('bad'); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
-        why.innerHTML = `<p><b>Not quite.</b>${g && g.note ? ' ' + esc(g.note) : ''}</p>${g && g.better ? `<div class="row"><div class="jp sp" lang="ja">${esc(g.better)}</div><button class="say" data-say="${esc(g.better)}" aria-label="Listen">${icon.say}</button></div>` : ''}${model}
-          ${g ? '' : `<p class="small mute">${LS.get('ai.key', '') ? '' : 'Your answer may still be fine. Add a Claude API key in Settings to have any phrasing checked.'}</p>`}
+        why.innerHTML = `<p><b>Not quite.</b> ${g && g.note ? esc(g.note) : pnote}</p>${g && g.better ? `<div class="row"><div class="jp sp" lang="ja">${esc(g.better)}</div><button class="say" data-say="${esc(g.better)}" aria-label="Listen">${icon.say}</button></div>` : ''}${r.particle ? '' : diffBox(r.typo)}${model}
           <div class="row"><button class="btn" id="ovr">Mark as right</button><button class="btn" id="later">Retry later</button><span class="sp"></span><button class="btn pri" id="nx">Next</button></div>`;
         finish(false); wrongActs(q, () => inp.classList.replace('bad', 'ok')); nextBtn();
       };
@@ -1049,6 +1150,7 @@ function track(q, right) {
   const sk = LS.get('skill', {}), s = sk[k] || (sk[k] = { log: [] });
   s.log = (s.log || []).concat(right ? 1 : 0).slice(-50); LS.set('skill', sk); bump(k);
   const lid = q.lid || (q.key && q.key.split(':')[0]) || q.lessonId || (q.lesson && q.lesson.id);
+  if (lid && lessonIdx(lid) >= 0 && !right && !q.cid && done.has(lid)) gNudge(lid);
   if (lid && lessonIdx(lid) >= 0) { const lm = LS.get('lessonmiss', {}), m = lm[lid] || (lm[lid] = { log: [] }); m.log = (m.log || []).concat(right ? 1 : 0).slice(-20); LS.set('lessonmiss', lm); }
 }
 const acc = log => log && log.length ? log.reduce((a, b) => a + b, 0) / log.length : null;
@@ -1062,6 +1164,7 @@ function focusItems() {
   const skills = Object.keys(SKILL).map(k => ({ k, a: acc((sk[k] || {}).log), n: ((sk[k] || {}).log || []).length })).filter(x => x.n >= 5).sort((p, q) => p.a - q.a);
   if (skills.length >= 2 && skills[0].a < 0.8) out.push({ t: `${SKILL[skills[0].k][0]} is your weakest skill`, d: `${Math.round(skills[0].a * 100)}% right lately, against ${Math.round(skills[skills.length - 1].a * 100)}% for ${SKILL[skills[skills.length - 1].k][0].toLowerCase()}.`, href: SKILL[skills[0].k][1], b: 'Practice ' + SKILL[skills[0].k][0].toLowerCase() });
   const ah = activeHabits(); if (ah.length) out.push({ t: `Habit to fix: ${HABITS[ah[0].tag][0]}`, d: `Came up ${ah[0].n} times in your answers.${ah.length > 1 ? ` ${ah.length - 1} more habit${ah.length > 2 ? 's' : ''} below.` : ''}`, href: '#habit-' + ah[0].tag, b: 'Drill it' });
+  const gl = gLeeches(); if (gl.length) { const ids = [...new Set(gl.filter(x => x.id.startsWith('q:')).map(x => x.id.split(':')[1]))]; out.push({ t: `${gl.length} grammar review card${gl.length === 1 ? '' : 's'} keep slipping`, d: ids.length ? 'Missed again and again in reviews: ' + ids.slice(0, 3).map(id => plain(L[lessonIdx(id)].title)).join(', ') + '. Rereading the lesson usually fixes it.' : 'Saved sentences you keep missing in reviews. Look at them again in My saved sentences.', href: ids.length ? '#lesson-' + ids[0] : '#mined', b: ids.length ? 'Reread the lesson' : 'See them' }); }
   const wl = weakLessons();
   if (wl.length) out.push({ t: `Grammar to review: ${plain(wl[0].l.title)}`, d: `${Math.round(wl[0].a * 100)}% right in recent questions.${wl.length > 1 ? ` ${wl.length - 1} more lesson${wl.length > 2 ? 's' : ''} below 75%.` : ''}`, href: '#practice-weak', b: 'Practice weak grammar' });
   if (WK.ready) { const le = WK.leeches(30); if (le.length >= 3) out.push({ t: `${le.length} WaniKani leeches`, d: 'Items you keep getting wrong: ' + le.slice(0, 5).map(x => x.s.data.characters || x.s.data.slug).join('、'), href: '#extra-leeches', b: 'Drill leeches' }); }
@@ -1147,7 +1250,7 @@ let mined = LS.get('mined', []);
 const saveMined = () => LS.set('mined', mined);
 function seedCards() {
   gsrs = LS.get('gsrs', {}); let ch = false;
-  for (const l of L) if (done.has(l.id)) l.quiz.forEach((q, k) => { const id = 'q:' + l.id + ':' + k; if (!gsrs[id]) { gsrs[id] = { s: 0, due: Date.now() }; ch = true; } });
+  for (const l of L) if (done.has(l.id)) l.quiz.forEach((q, k) => { const id = 'q:' + l.id + ':' + k; if (!gsrs[id]) { gsrs[id] = { s: 1, due: gDue(1) }; ch = true; } });
   for (const m of mined) if (!gsrs[m.id]) { gsrs[m.id] = { s: 0, due: Date.now() }; ch = true; }
   if (ch) saveG();
 }
@@ -1214,21 +1317,44 @@ function variantQ(l) {
   }
   return null;
 }
+// A review card as a question. Saved sentences: reading, then listening from stage 3, then writing it yourself from
+// stage 5. Lesson cards: usually a fresh sentence with the same grammar; from stage 4 sometimes a sentence to write;
+// now and then (and always for a leech) the original question.
 function cardQ(id) {
+  const c = gsrs[id] || { s: 0 };
   if (id.startsWith('m:')) {
     const m = mined.find(x => x.id === id), pool = mined.map(x => [x.jp, x.en]).concat(unlocked().flatMap(l => l.ex));
-    const listen = (gsrs[id] || {}).s >= 3 && Math.random() < 0.5;
+    const r = Math.random();
+    if (c.s >= 5 && r < 0.35 && plain(m.jp).length <= 24) return { ...writeQ([m.jp, m.en], null), cid: id };
+    const listen = c.s >= 3 && r < 0.65;
     return { ...meaningQ([m.jp, m.en], pool, listen ? 'listen' : 'read'), audioOnly: listen, cid: id };
   }
   const [, lid, k] = id.split(':'), l = L[lessonIdx(lid)];
-  // usually a fresh sentence with the same grammar; now and then the original question
-  const v = Math.random() < 0.75 ? variantQ(l) : null;
-  return v ? { ...v, cid: id } : { ...l.quiz[+k], lid, cid: id };
+  if (!isLeech(c)) {
+    if (c.s >= 4 && Math.random() < 0.25) { const ws = preferKnown(l.ex.concat(genFor(l))).filter(([jp]) => plain(jp).length <= 18 && !/[ァ-ヴ]{3,}/.test(plain(jp))); if (ws.length) return { ...writeQ(sample(ws, 1)[0], l), lid, cid: id }; }
+    const v = Math.random() < 0.75 ? variantQ(l) : null;
+    if (v) return { ...v, cid: id };
+  }
+  return { ...l.quiz[+k], lid, cid: id };
 }
+// Due times are rounded down to the hour, like WaniKani, so reviews arrive in batches instead of one at a time.
+const gDue = s => { const t = Date.now() + GINT[Math.min(8, s)] * 3600000; return t - t % 3600000; };
+// Right: one stage up. Wrong: down one stage, or two from Solid and above, never below 1. Misses are counted, and
+// a card missed 4 or more times after it reached Solid is a leech: What to work on lists it and reviews use its original question.
 function gAnswer(id, right) {
   const c = gsrs[id] || { s: 0 };
   const s = right ? Math.min(9, c.s + 1) : Math.max(1, c.s - (c.s >= 5 ? 2 : 1));
-  gsrs[id] = { s, due: Date.now() + GINT[Math.min(8, s)] * 3600000 }; saveG();
+  const x = { ...c, s, due: gDue(s), last: Date.now() };
+  if (!right) { x.miss = (c.miss || 0) + 1; if (c.s >= 5) x.lapse = (c.lapse || 0) + 1; }
+  gsrs[id] = x; saveG();
+}
+const isLeech = c => c && c.s < 9 && ((c.lapse || 0) >= 2 || (c.miss || 0) >= 4);
+const gLeeches = () => Object.entries(gsrs).filter(([id, c]) => isLeech(c) && cardOk(id)).map(([id, c]) => ({ id, c }));
+// A miss on a finished lesson anywhere in the app (mixed practice, writing, checkpoints) brings one of that
+// lesson's grammar cards back within 4 hours, without changing its stage.
+function gNudge(lid) {
+  const soon = Date.now() + 4 * 3600000, cands = Object.entries(gsrs).filter(([id, c]) => id.startsWith('q:' + lid + ':') && c.s < 9 && c.due > soon).sort((p, q) => p[1].s - q[1].s);
+  if (cands.length) { cands[0][1].due = soon - soon % 3600000; saveG(); }
 }
 const gForecast = () => { const now = Date.now(); return Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due > now && c.due - now < 86400000 && cardOk(id)).length; };
 routes.greview = () => {
@@ -1271,7 +1397,7 @@ routes.write = () => {
   let exs = pool.flatMap(l => l.ex.map(ex => [ex, l]));
   if (wkOn()) exs = exs.filter(([ex]) => !unknownIn(ex[0]).length);
   exs = exs.filter(([[jp]]) => plain(jp).length <= 18 && !/[ァ-ヴ]{3,}/.test(plain(jp)));
-  main.innerHTML = `<h1>Writing</h1><p class="mute">Turn English into Japanese. Type in romaji and it becomes kana. Any correct phrasing counts${LS.get('ai.key', '') ? ', and Claude checks answers that don\'t match the model' : ''}.</p><div id="quiz"></div>`;
+  main.innerHTML = `<h1>Writing</h1><p class="mute">Turn English into Japanese. Type in romaji and it becomes kana. Any correct phrasing counts: kana or kanji, polite or plain style, a different word order, and small typos are forgiven.</p><div id="quiz"></div>`;
   if (exs.length < 4) { $('#quiz').innerHTML = `<div class="card empty">Finish lesson 1 to unlock writing practice.</div>`; return; }
   const rq = resumable('quiz.write', () => sample(exs, 8).map(([ex, l]) => ({ ...writeQ(ex, l), lid: l.id }))), qs = rq.qs;
   runQuiz($('#quiz'), qs, (s, total = qs.length) => `<p><b>${s} / ${total}</b> written correctly.</p><button class="btn pri" data-act="again">Another round</button>`, () => go(), { saveKey: 'quiz.write', state: rq.state });
@@ -1523,8 +1649,8 @@ routes.chat = () => {
 };
 
 // ---------- habits: repeated unnatural choices (like は where が fits) ----------
-// Found by Claude when it checks writing answers and conversation messages, or, without a key, by spotting a single
-// swapped particle against the model answer. Three or more make it a habit with its own drill; a run of right
+// Found by the built-in checker when a written answer has a swapped or missing particle, the wrong tense or a wrong
+// form at the end (and by Claude in conversation messages, for people who use the chat). Three or more make it a habit with its own drill; a run of right
 // answers in that drill retires it.
 const HABITS = {
   wa_ga: ['は vs が', ['は', 'が'], 'particles-wa-mo-ga', 'は sets the topic: what the sentence is about, often something already known. が picks out exactly which one: new information, answers to "who/what", question words, and the subject inside a description or a 好き/ある/いる sentence.'],
@@ -1551,15 +1677,6 @@ function recordHabit(tag, ex) {
   x.n++; x.right = 0; x.last = Date.now(); if (ex) x.ex = [ex, ...(x.ex || []).filter(e => e.ans !== ex.ans)].slice(0, 8);
   LS.set('habits', h);
   if (x.n === 3) toast(`Pattern noticed: ${HABITS[tag][0]}. There's a drill for it in What to work on.`);
-}
-// Without Claude: does the answer match the model if one particle is swapped?
-function particleSwap(ans, model) {
-  const a = Kana.toKana(ans, true);
-  for (let i = 0; i < a.length; i++) {
-    if (!PARTS.includes(a[i])) continue;
-    for (const p of PARTS) { if (p === a[i]) continue; const v = a.slice(0, i) + p + a.slice(i + 1); if (writeMatches(v, model)) return pairTag(a[i], p) || 'particle_other'; }
-  }
-  return null;
 }
 const activeHabits = () => { const h = LS.get('habits', {}); return Object.entries(h).filter(([, x]) => x.n >= 3 && x.right < 8).sort((p, q) => q[1].n - p[1].n).map(([tag, x]) => ({ tag, ...x })); };
 // Particle drill sentences: a particle sitting between words, in sentences from finished lessons
@@ -1814,8 +1931,8 @@ routes.settings = () => {
       : `<p class="small mute">${JA ? '<a href="https://www.wanikani.com/settings/personal_access_tokens" target="_blank" rel="noopener">WaniKani › Settings › API tokens</a> で個人用アクセストークンを作成してください。レッスンと復習の結果をWaniKaniに送るため、<b>assignments:start</b> と <b>reviews:create</b> にチェックを入れてください。' : 'Create a personal access token at <a href="https://www.wanikani.com/settings/personal_access_tokens" target="_blank" rel="noopener">WaniKani › Settings › API tokens</a>. Tick <b>assignments:start</b> and <b>reviews:create</b> so lessons and reviews are sent back to WaniKani.'}</p>
         <form id="tok" class="row"><input id="tokv" class="tok sp" placeholder="Paste your WaniKani API token" autocomplete="off" spellcheck="false" aria-label="WaniKani API token"><button class="btn pri">Connect</button></form>`}
       <p class="small faint" id="syncmsg" style="margin:8px 0 0">The token stays on this device and is only sent to WaniKani.</p></div>
-    <div class="card set"><h3>Writing answers (optional AI check)</h3>
-      <p class="small mute">${JA ? '作文の答えは、まず内蔵の解答と照合します。Claude APIキーがあれば、それ以外の答えもClaudeが確認し、正しい言い方ならどれでも正解にして、より自然な言い方があれば提案します。1回のチェックは1セント未満です。キーは<a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>で取得できます。' : 'Written answers are first checked against built-in answers. With a Claude API key, anything else is checked by Claude, which accepts any correct phrasing and suggests a more natural one when needed. Each check costs well under a cent. Get a key from the <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>.'}</p>
+    <div class="card set"><h3>Claude (optional)</h3>
+      <p class="small mute">${JA ? 'アプリのすべての機能はClaudeなしで動きます。作文の答えは内蔵のチェッカーが確認します（かな・漢字、丁寧体・普通体、語順、小さな打ち間違いもOK）。Claude APIキーは会話練習にだけ必要です。キーがあれば、内蔵チェッカーが不正解にした答えをClaudeがもう一度確認し、例文を新しく書くこともできます。キーは<a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>で取得できます。' : 'Everything in the app works without Claude. Written answers are checked on your device: kana or kanji, polite or plain style, a different word order and small typos are all fine. A Claude API key is only needed for the Conversation partner. With one, Claude also takes a second look at answers the built-in checker marks wrong, and can write extra example sentences. Get a key from the <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>.'}</p>
       ${hasKey ? `<div class="row"><span class="sp">${keyKind(LS.get('ai.key', '')) === 'ok' ? 'Key saved on this device.' + (keyExpiry() ? ` It expires around <b>${keyExpiry().toLocaleDateString([], { month: 'short', day: 'numeric' })}</b>; make a new one at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com/settings/keys</a> before then and paste it here.` : '') + (LS.get('ai.ws', '') ? ` Workspace ${esc(LS.get('ai.ws', ''))}.` : '') : '<b>' + keyProblem(LS.get('ai.key', '')) + '</b> Remove it and paste a new one.'}</span><button class="btn" id="aidel">Remove key</button></div>` : `<form id="aik" class="row"><input id="aikv" class="tok sp" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" aria-label="Claude API key"><button class="btn pri">Save</button></form>`}
       <p class="small faint" style="margin:8px 0 0">The key stays on this device and is only sent to api.anthropic.com.</p></div>
     <div class="card set"><h3>Furigana</h3>

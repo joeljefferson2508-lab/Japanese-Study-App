@@ -272,7 +272,36 @@
     "That isn't a Claude API key. Make one at platform.claude.com › API keys; it starts with sk-ant-api.": 'Claude APIキーではありません。platform.claude.com › API keys で作成してください(sk-ant-api で始まります)。',
     'Sections': 'セクション', 'Loading…': '読み込み中…'
   };
+  Object.assign(EXACT, {
+    // built-in answer checker and found sentences (no Claude needed)
+    'Claude (optional)': 'Claude（任意）', 'More example sentences': 'もっと例文', 'Your WaniKani sentences': 'WaniKaniの例文',
+    'Find sentences for me': '例文を探す', 'Find a new set': '別の例文を探す', 'Or have Claude write new ones': 'Claudeに新しく書いてもらう',
+    "Sentences with this lesson's grammar from WaniKani's examples for words you've started, plus stories and other lessons. They only use grammar up to this lesson and words you know, and they're also used in this lesson's quiz.": 'このレッスンの文法を使った例文です。WaniKaniで始めた単語の例文、ストーリー、ほかのレッスンから集めました。このレッスンまでの文法と知っている単語だけを使い、このレッスンのクイズにも出ます。',
+    "Sentences with this lesson's grammar from stories and other lessons, using only grammar up to this lesson. They're also used in this lesson's quiz.": 'このレッスンの文法を使った例文を、ストーリーとほかのレッスンから集めました。このレッスンまでの文法だけを使い、このレッスンのクイズにも出ます。',
+    "Sentences with this lesson's grammar from stories and other lessons, using only grammar up to this lesson. They're also used in this lesson's quiz. Connect WaniKani in Settings to get sentences built around your own vocabulary too.": 'このレッスンの文法を使った例文を、ストーリーとほかのレッスンから集めました。このレッスンまでの文法だけを使い、このレッスンのクイズにも出ます。設定でWaniKaniを接続すると、自分の単語を使った例文も出てきます。',
+    'No other sentences with this grammar fit what you know yet. More turn up as you learn more WaniKani vocabulary and lessons.': 'この文法を使い、知っている範囲に収まる例文はまだありません。WaniKaniの単語やレッスンが進むと増えていきます。',
+    'No other sentences with this grammar fit what you know yet. More turn up as you learn more lessons.': 'この文法を使い、知っている範囲に収まる例文はまだありません。レッスンが進むと増えていきます。',
+    'That matches another way the app says this.': 'アプリにある別の言い方と一致しました。',
+    "Your answer is polite and the model is plain. Both are right; use polite style with people you don't know well.": 'あなたの答えは丁寧体、模範解答は普通体です。どちらも正解です。よく知らない人には丁寧体を使いましょう。',
+    'Your answer is in plain style and the model is polite. Both are right; plain style is for friends and family.': 'あなたの答えは普通体、模範解答は丁寧体です。どちらも正解です。普通体は友達や家族に使います。',
+    "Your phrases are in a different order from the model. That's fine in Japanese as long as the verb stays at the end.": '語順が模範解答と違いますが、動詞が最後にあれば日本語では大丈夫です。',
+    'Small typo, counted as right. Check the spelling:': '小さな打ち間違いなので正解にしました。つづりを確認しましょう：',
+    'The English is a question, so end with か (or a rising ？ in casual speech).': '英文は質問なので、最後に「か」をつけましょう(くだけた話し方なら上がり調子の「？」)。',
+    "The English isn't a question, so leave off the か.": '英文は質問ではないので、「か」はつけません。',
+    'The English is about the past, so the ending needs the past form.': '英文は過去のことなので、文末を過去形にしましょう。',
+    "The English isn't about the past, so leave the ending in the present form.": '英文は過去のことではないので、文末は現在形のままにしましょう。',
+    'The English is negative, so the ending needs a negative form.': '英文は否定なので、文末を否定形にしましょう。',
+    "The English isn't negative, so the ending shouldn't be either.": '英文は否定ではないので、文末も否定にしません。',
+    'Check the adjective form at the end.': '文末の形容詞の形を確認しましょう。', 'Check the form of the verb at the end.': '文末の動詞の形を確認しましょう。',
+    'You wrote': 'あなたの答え', 'Model, in kana': '模範解答(かな)', 'You used': '使った助詞：', 'no particle': '助詞なし', 'where': '、ここに合うのは', 'fits.': 'です。',
+    'Any correct phrasing counts: kana or kanji, polite or plain style, a different word order, and small typos are forgiven.': '正しい言い方ならどれでも正解です。かなでも漢字でも、丁寧体でも普通体でも、語順が違っても、小さな打ち間違いもOKです。',
+    'Turn English into Japanese. Type in romaji and it becomes kana. Any correct phrasing counts: kana or kanji, polite or plain style, a different word order, and small typos are forgiven.': '英語を日本語にしましょう。ローマ字で打つとかなになります。正しい言い方ならどれでも正解です。かなでも漢字でも、丁寧体でも普通体でも、語順が違っても、小さな打ち間違いもOKです。',
+    'Saved sentences you keep missing in reviews. Look at them again in My saved sentences.': '復習で何度も間違える保存した例文です。「保存した例文」でもう一度見てみましょう。',
+    'Reread the lesson': 'レッスンを読み直す', 'See them': '見る'
+  });
   var RX = [
+    [/^(\d+) more sentences? with this grammar(?:, (\d+) from your WaniKani words)?\. Get up to 10 of them here\.$/, (m, n, w) => 'この文法を使った例文があと' + n + '個あります' + (w ? '(WaniKaniの単語から' + w + '個)' : '') + '。ここで最大10個表示できます。'],
+    [/^(\d+) grammar review cards? keep slipping$/, '何度も間違える文法カード：$1枚'], [/^Missed again and again in reviews: (.+)\. Rereading the lesson usually fixes it\.$/, '復習で何度も間違えています：$1。レッスンを読み直すとたいてい直ります。'],
     [/^Answer with the highlighted (onyomi|kunyomi|nanori) reading(.*)$/, (m, t, rest) => 'ハイライトされた' + ({ onyomi: '音読み', kunyomi: '訓読み', nanori: '名乗り' })[t] + 'で答えてください' + (/other accepted/.test(rest) ? '(ほかの正解の読みでも可)' : '') + '。' + (/Faded/.test(rest) ? '薄い読みは復習では正解になりません。' : '')],
     [/^Answer with the highlighted reading(.*)$/, (m, rest) => 'ハイライトされた読みで答えてください' + (/other accepted/.test(rest) ? '(ほかの正解の読みでも可)' : '') + '。' + (/Faded/.test(rest) ? '薄い読みは復習では正解になりません。' : '')],
     [/^(\d+) of (\d+) done · about (.+) left$/, '$2件中$1件完了・残り約$3'], [/^~(\d+) min$/, '約$1分'], [/^~(\d+) h (.*)$/, '約$1時間$2'],

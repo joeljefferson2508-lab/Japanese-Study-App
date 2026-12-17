@@ -310,3 +310,8 @@ mark.gp,.pt.gp{background:color-mix(in srgb,var(--shu) 18%,transparent);color:in
 .dg-ctl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .dg-out{font-size:1.25em;margin:8px 0}
 .dg-note{margin:6px 0 0}
+/* built-in answer checker: what differs between your answer and the model */
+.diff{display:grid;gap:4px;margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--sunk)}
+.diff>div{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.diff>div>.small{min-width:7.5em}
+.diff ins{text-decoration:none;color:var(--ok);background:var(--ok-soft);border-radius:3px;padding:0 1px}
+.diff del{text-decoration:line-through;color:var(--bad);background:var(--bad-soft);border-radius:3px;padding:0 1px}
