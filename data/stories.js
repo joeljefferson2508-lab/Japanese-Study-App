@@ -3,6 +3,33 @@
 // paras: paragraphs of [japanese with {kanji|reading} ruby, english] lines. q: comprehension questions (English).
 window.STORIES = [
 {
+  id: 'rain', after: 'transitive', title: '{雨|あめ}と{卵|たまご}', en: 'Rain and eggs',
+  blurb: 'A rainy day off, an empty fridge, and a trip to the shop. Only だ, plain verbs, the past and negative, and を・に・へ・で.',
+  paras: [
+    [['{今日|きょう}は{雨|あめ}だ。{外|そと}は{暗|くら}い。', 'Today it\'s raining. It\'s dark outside.'],
+     ['{私|わたし}は{窓|まど}を{開|あ}けた。{寒|さむ}かった。', 'I opened the window. It was cold.'],
+     ['すぐ{窓|まど}を{閉|し}めた。', 'I closed the window right away.'],
+     ['{今日|きょう}は{学校|がっこう}に{行|い}かない。{休|やす}みだ。', 'I\'m not going to school today. It\'s a day off.']],
+    [['{私|わたし}は{台所|だいどころ}に{行|い}った。', 'I went to the kitchen.'],
+     ['{冷蔵庫|れいぞうこ}を{開|あ}けた。{卵|たまご}がなかった。', 'I opened the fridge. There were no eggs.'],
+     ['{牛乳|ぎゅうにゅう}もなかった。', 'There was no milk either.'],
+     ['{私|わたし}は{店|みせ}に{行|い}く。', 'I\'ll go to the shop.']],
+    [['{外|そと}に{出|で}た。{雨|あめ}は{強|つよ}かった。', 'I went outside. The rain was heavy.'],
+     ['{傘|かさ}がない！{私|わたし}は{家|いえ}に{戻|もど}った。', 'No umbrella! I went back into the house.'],
+     ['{傘|かさ}を{取|と}った。{店|みせ}へ{歩|ある}いた。', 'I took an umbrella. I walked to the shop.'],
+     ['{店|みせ}で{卵|たまご}を{買|か}った。{牛乳|ぎゅうにゅう}も{買|か}った。', 'At the shop I bought eggs. I bought milk too.']],
+    [['{家|いえ}に{帰|かえ}った。{電気|でんき}をつけた。', 'I came home. I turned on the light.'],
+     ['{部屋|へや}は{明|あか}るい。{暖|あたた}かい。', 'The room is bright. It\'s warm.'],
+     ['{私|わたし}は{台所|だいどころ}で{卵|たまご}を{食|た}べた。おいしかった。', 'I ate eggs in the kitchen. They were tasty.'],
+     ['{雨|あめ}は{嫌|きら}いじゃない。', 'I don\'t dislike the rain.']]
+  ],
+  q: [
+    { q: 'Why isn\'t the narrator going to school?', o: ['It\'s a day off', 'They are sick', 'The rain is too strong', 'The school is closed for repairs'], a: 0 },
+    { q: 'What was missing from the fridge?', o: ['Eggs and milk', 'Only bread', 'Fish', 'Nothing'], a: 0 },
+    { q: 'Why did the narrator go back into the house?', o: ['They had no umbrella', 'They forgot money', 'It got dark', 'The shop was closed'], a: 0 }
+  ]
+},
+{
   id: 'yuki', after: 'adverbs-endings', title: '{白|しろ}い{猫|ねこ}', en: 'The white cat',
   blurb: 'A cat in the park goes missing on a rainy day. Plain casual Japanese: だ, verbs, past tense and relative clauses.',
   paras: [
@@ -175,6 +202,34 @@ window.STORIES = [
   ]
 },
 {
+  id: 'gift', after: 'giving-receiving', title: '{黒|くろ}いケーキ', en: 'The black cake',
+  blurb: 'A birthday present that doesn\'t go to plan. て-form, ている, can, want, if, quoting, trying, and giving and receiving.',
+  paras: [
+    [['{来週|らいしゅう}は{友達|ともだち}の{美咲|みさき}さんの{誕生日|たんじょうび}だ。', 'Next week is my friend Misaki\'s birthday.'],
+     ['{去年|きょねん}、{美咲|みさき}さんは{私|わたし}に{本|ほん}をくれた。', 'Last year Misaki gave me a book.'],
+     ['{今年|ことし}は{私|わたし}が{何|なに}かあげたい。', 'This year I want to give her something.'],
+     ['でも、{何|なに}をあげればいいか{分|わ}からない。', 'But I don\'t know what I should give.']],
+    [['{母|はは}に{聞|き}いてみた。', 'I tried asking my mother.'],
+     ['{母|はは}は「{手作|てづく}りのケーキはどう？」と{言|い}った。', 'My mother said, "How about a homemade cake?"'],
+     ['{私|わたし}はケーキが{作|つく}れない。', 'I can\'t make cakes.'],
+     ['でも、{母|はは}が{作|つく}り{方|かた}を{教|おし}えてくれた。', 'But my mother taught me how to make one.']],
+    [['{土曜日|どようび}に、{母|はは}と{台所|だいどころ}に{立|た}った。', 'On Saturday I stood in the kitchen with my mother.'],
+     ['{卵|たまご}を{割|わ}って、{砂糖|さとう}を{入|い}れて、よく{混|ま}ぜた。', 'I cracked the eggs, put in the sugar, and mixed it well.'],
+     ['オーブンに{入|い}れて、しばらく{待|ま}った。{台所|だいどころ}はいいにおいがした。', 'I put it in the oven and waited a while. The kitchen smelled good.'],
+     ['でも、ケーキは{少|すこ}し{黒|くろ}くなってしまった。', 'But the cake ended up a little black.']],
+    [['{月曜日|げつようび}、{美咲|みさき}さんにケーキをあげた。', 'On Monday I gave Misaki the cake.'],
+     ['{美咲|みさき}さんは「{黒|くろ}いケーキ？」と{言|い}って、{笑|わら}った。', 'Misaki said, "A black cake?" and laughed.'],
+     ['でも、{全部|ぜんぶ}{食|た}べてくれた。', 'But she ate all of it.'],
+     ['そして、「{来年|らいねん}は{一緒|いっしょ}に{作|つく}ろう」と{言|い}った。{私|わたし}はとてもうれしかった。', 'And she said, "Let\'s make one together next year." I was very happy.']]
+  ],
+  q: [
+    { q: 'What did Misaki give the narrator last year?', o: ['A book', 'A cake', 'A scarf', 'Nothing'], a: 0 },
+    { q: 'Who taught the narrator how to make the cake?', o: ['Their mother', 'Misaki', 'A teacher', 'A video'], a: 0 },
+    { q: 'What went wrong with the cake?', o: ['It got a little burnt', 'It had no sugar', 'It fell on the floor', 'It was too small'], a: 0 },
+    { q: 'What did Misaki suggest?', o: ['Making one together next year', 'Buying a cake next time', 'Never making cake again', 'Going to a café'], a: 0 }
+  ]
+},
+{
   id: 'scarf', after: 'casual-speech', title: '{青|あお}いマフラー', en: 'The blue scarf',
   blurb: 'Hunting for a birthday present. という, てみる, giving and receiving, requests, counters and casual speech.',
   paras: [
@@ -280,6 +335,32 @@ window.STORIES = [
   ]
 },
 {
+  id: 'move', after: 'easy-hard', title: '{大阪|おおさか}の{隣|となり}の{人|ひと}', en: 'The neighbor in Osaka',
+  blurb: 'Moving to a new city for work. Passive, こと, maybe, only, too much, seems and hearsay, comparisons, and easy and hard to do.',
+  paras: [
+    [['{先月|せんげつ}、{会社|かいしゃ}に{言|い}われて、{大阪|おおさか}に{引|ひ}っ{越|こ}すことになった。', 'Last month my company told me to move, so I ended up moving to Osaka.'],
+     ['{大阪|おおさか}は{東京|とうきょう}より{家賃|やちん}が{安|やす}いらしい。', 'Apparently rent in Osaka is cheaper than in Tokyo.'],
+     ['でも、{大阪|おおさか}には{友達|ともだち}が{一人|ひとり}しかいない。', 'But I have only one friend in Osaka.'],
+     ['{少|すこ}し{寂|さび}しくなるかもしれない。', 'I might get a little lonely.']],
+    [['{新|あたら}しい{部屋|へや}は{駅|えき}から{近|ちか}くて、{住|す}みやすそうだった。', 'The new apartment was close to the station and looked easy to live in.'],
+     ['でも、{荷物|にもつ}が{多|おお}すぎて、{一人|ひとり}で{運|はこ}ぶのは{大変|たいへん}だった。', 'But I had too much stuff, and carrying it by myself was hard work.'],
+     ['{引|ひ}っ{越|こ}し{屋|や}さんに{手伝|てつだ}ってもらった。', 'I had the movers help me.']],
+    [['{隣|となり}の{部屋|へや}には、おばあさんが{住|す}んでいる。', 'An old woman lives in the apartment next door.'],
+     ['{挨拶|あいさつ}に{行|い}くと、おばあさんは「{大阪|おおさか}は{初|はじ}めて？」と{聞|き}いた。', 'When I went to say hello, she asked, "Is this your first time in Osaka?"'],
+     ['{大阪|おおさか}の{言葉|ことば}は{少|すこ}し{分|わ}かりにくい。', 'The way people talk in Osaka is a little hard to understand.'],
+     ['でも、おばあさんはゆっくり{話|はな}してくれた。「{困|こま}ったら、いつでも{来|き}てね」', 'But she spoke slowly for me. "If you\'re ever in trouble, come over any time."']],
+    [['{次|つぎ}の{日|ひ}、おばあさんが{手作|てづく}りのおにぎりをくれた。', 'The next day she gave me some homemade rice balls.'],
+     ['{思|おも}ったより、{大阪|おおさか}の{生活|せいかつ}は{楽|たの}しくなりそうだ。', 'Life in Osaka looks like it\'ll be more fun than I thought.'],
+     ['{東京|とうきょう}に{帰|かえ}るより、ここにいる{方|ほう}がいいかもしれない。', 'Staying here might even be better than going back to Tokyo.']]
+  ],
+  q: [
+    { q: 'Why did the narrator move to Osaka?', o: ['Their company told them to', 'For cheaper rent', 'To be near a friend', 'To go to school'], a: 0 },
+    { q: 'Who helped carry the boxes?', o: ['The movers', 'The neighbor', 'A friend from Tokyo', 'Nobody'], a: 0 },
+    { q: 'What did the neighbor give the narrator?', o: ['Homemade rice balls', 'A map of Osaka', 'A key', 'A cake'], a: 0 },
+    { q: 'How does the narrator feel at the end?', o: ['Life in Osaka might be fun', 'They want to go back to Tokyo soon', 'They are still lonely', 'They don\'t like the neighbor'], a: 0 }
+  ]
+},
+{
   id: 'village', after: 'mama', title: '{東京|とうきょう}から{村|むら}へ', en: 'From Tokyo to the village',
   blurb: 'Moving from the city to a small village. Comparisons, やすい and にくい, ずに and ないで, ながら, とたん, うちに and まま.',
   paras: [
@@ -344,6 +425,33 @@ window.STORIES = [
     { q: 'Who was the letter addressed to?', o: ['The narrator\'s grandmother', 'The narrator\'s mother', 'The narrator', 'A friend of the grandfather'], a: 0 },
     { q: 'What was the grandfather usually like?', o: ['He didn\'t like to put his feelings into words', 'He talked about his feelings all the time', 'He wrote letters every day', 'He threw everything away'], a: 0 },
     { q: 'Where is the letter now?', o: ['Next to a photo of the grandparents', 'At the grave', 'Back in the drawer', 'Thrown away'], a: 0 }
+  ]
+},
+{
+  id: 'diary', after: 'nante-nanka', title: '{中学生|ちゅうがくせい}の{日記|にっき}', en: 'The middle-school diary',
+  blurb: 'An old diary and a forgotten dream. だらけ, まい, 気になる, がち, つつ, がる, もう and まだ, なんか and なんて, さえ.',
+  paras: [
+    [['{部屋|へや}を{片付|かたづ}けていたら、{机|つくえ}の{奥|おく}からほこりだらけの{日記|にっき}が{見|み}つかった。', 'While I was tidying my room, I found a dust-covered diary at the back of my desk.'],
+     ['{中学生|ちゅうがくせい}の{時|とき}に{書|か}いた{日記|にっき}だ。', 'It was a diary I wrote in middle school.'],
+     ['{読|よ}むまいと{思|おも}ったが、{気|き}になって{開|ひら}いてしまった。', 'I told myself I wouldn\'t read it, but I was curious and opened it anyway.']],
+    [['「{将来|しょうらい}は{絶対|ぜったい}に{漫画家|まんがか}になる」と{書|か}いてあった。', '"When I grow up I\'m definitely going to be a manga artist," it said.'],
+     ['{毎日|まいにち}{絵|え}を{描|か}きつつ、{勉強|べんきょう}はさぼりがちだった。', 'I drew every day, and tended to skip studying.'],
+     ['{漫画|まんが}なんか{何|なん}の{役|やく}にも{立|た}たない、と{父|ちち}に{言|い}われた{日|ひ}もあった。', 'There was even a day my father told me manga was no use for anything.'],
+     ['その{日|ひ}は{悔|くや}しがって、{一晩中|ひとばんじゅう}{泣|な}いたと{書|か}いてある。', 'It says I was so frustrated that day that I cried all night.']],
+    [['{今|いま}の{私|わたし}は{会社員|かいしゃいん}で、{絵|え}はもう{描|か}いていない。', 'These days I work at a company, and I don\'t draw anymore.'],
+     ['{夢|ゆめ}なんて{子供|こども}の{頃|ころ}の{話|はなし}だ、とずっと{思|おも}っていた。', 'I had always thought dreams were just something from childhood.'],
+     ['でも、{最後|さいご}のページには、こう{書|か}いてあった。', 'But on the last page, this was written:'],
+     ['「{大人|おとな}の{私|わたし}へ。まだ{絵|え}を{描|か}いている？」', '"To grown-up me. Are you still drawing?"']],
+    [['{日記|にっき}を{閉|と}じたとたん、{涙|なみだ}が{出|で}た。', 'The moment I closed the diary, tears came.'],
+     ['{次|つぎ}の{日曜日|にちようび}、{私|わたし}は{新|あたら}しいペンを{買|か}った。', 'The next Sunday, I bought a new pen.'],
+     ['{上手|じょうず}に{描|か}けなくても、{描|か}く{気|き}さえあれば{十分|じゅうぶん}だ。', 'Even if I can\'t draw well, as long as I want to draw, that\'s enough.'],
+     ['{中学生|ちゅうがくせい}の{私|わたし}に、{今度|こんど}は{私|わたし}が{返事|へんじ}を{書|か}こうと{思|おも}う。', 'This time, I think I\'ll write a reply to my middle-school self.']]
+  ],
+  q: [
+    { q: 'What did the narrator want to be as a child?', o: ['A manga artist', 'A teacher', 'A company worker', 'A writer'], a: 0 },
+    { q: 'What did the narrator\'s father say?', o: ['Manga was useless', 'Keep drawing', 'Study art at school', 'Nothing about it'], a: 0 },
+    { q: 'What was written on the last page?', o: ['A question to their grown-up self', 'A drawing of their father', 'A list of manga', 'A goodbye'], a: 0 },
+    { q: 'What does the narrator do the next Sunday?', o: ['Buys a new pen', 'Throws the diary away', 'Calls their father', 'Quits their job'], a: 0 }
   ]
 },
 {

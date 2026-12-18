@@ -3,6 +3,8 @@
 // translations) and WaniKani item data are left as they are.
 (function () {
   var EXACT = {
+    // handwriting, daily goal and streak, word reviews, tap-to-look-up, shadow check
+    'Your best yet.': '自己ベスト更新中。', 'A rest day kept it going.': '休みの日で連続記録が続きました。', 'Study today to keep it.': '今日勉強すれば記録が続きます。', 'min today': '分(今日)', 'Goal met ✓': '目標達成 ✓', 'Plan not finished yet': 'プランはまだ途中です', 'goal met': '目標達成', 'studied': '勉強した', 'rest day': '休みの日', 'Change goal': '目標を変える', 'Daily goal': '毎日の目標', 'Finish today\'s plan': '今日のプランを終える', 'What counts as a goal day for your streak calendar.': 'カレンダーで「目標達成」と数える条件です。', 'Finish today\'s plan, or study for a set number of minutes. Goal days show on your streak calendar.': '今日のプランを終えるか、決めた時間だけ勉強するか。目標を達成した日は連続記録のカレンダーに表示されます。', 'Daily goal · finish today\'s plan': '毎日の目標・今日のプランを終える', 'Handwriting': '手書き', 'Draw kana and kanji, stroke by stroke': 'かなと漢字を一画ずつ書く', '筆 Handwriting practice: draw kana and kanji': '筆 手書き練習：かなと漢字を書く', 'Write each character with your finger, a pen or the mouse. Every stroke is checked as you go: its shape, where it starts, its direction and its order. New characters start as tracing; once you\'ve written one cleanly, you write it from memory.': '指、ペン、マウスで一文字ずつ書きます。一画ごとに形・書き始めの位置・向き・書き順をチェックします。新しい文字はなぞり書きから始め、一度きれいに書けたら次からは何も見ずに書きます。', 'Hiragana': 'ひらがな', 'Katakana': 'カタカナ', 'Always show the outline to trace': 'いつもお手本をなぞる', 'Show me': 'お手本を見る', 'Hint': 'ヒント', 'Skip': 'スキップ', 'in hiragana': 'ひらがなで', 'in katakana': 'カタカナで', 'No stroke data for this character.': 'この文字の書き順データがありません。', 'Clean. Every stroke right, in order.': '完璧。すべての画を正しい順番で書けました。', 'Right stroke, wrong direction. Start from the other end.': '画は合っていますが、向きが逆です。反対の端から書きましょう。', 'Follow the highlighted stroke.': '色のついた画をなぞりましょう。', 'Start at the dot. Here is the stroke.': '点から書き始めましょう。これがその画です。', 'Not quite. Try that stroke again.': '惜しい。その画をもう一度。', 'Keep practising this one.': 'この文字はもう少し練習しましょう。', 'Good.': 'いいですね。', 'Clean.': '完璧。', 'Next time, from memory.': '次はお手本なしで。', 'It will come up again soon.': 'またすぐに出てきます。', 'written cleanly.': '文字をきれいに書けました。', 'Sentence writing': '作文', 'Handwriting: 5 characters': '手書き：5文字', 'Writing kanji and kana by hand, stroke by stroke, makes them stick.': '漢字やかなを一画ずつ手で書くと、しっかり覚えられます。', 'Finish a lesson or connect WaniKani first': '先にレッスンを終えるか、WaniKaniを接続してください', 'Characters': '文字', 'Drawing area': '書くところ', 'The last five weeks': '最近5週間', 'characters written by hand': '文字を手書き', 'Review now': '今すぐ復習', 'Shadow and check me': 'シャドーイング＋発音チェック', '■ Your turn: say it': '■ あなたの番：言ってみて', 'Tap a word to look it up, or the space around words to hear the sentence and see its English.': '単語をタップすると意味を調べられます。単語の間をタップすると文を聞いて英訳を見られます。', 'Particle': '助詞', 'Written here as': 'ここでの形：', 'New word': '新しい単語', 'Questions from lessons you\'ve finished, sentences you\'ve saved, and words your lessons and stories taught you come back on a spaced schedule, like WaniKani, so they stick. Right answers push a card further out; misses bring it back sooner.': '終えたレッスンの問題、保存した文、レッスンや物語で習った単語が、WaniKaniのように間隔をあけて出てくるので、しっかり身につきます。正解すると次の出題が先に延び、間違えると早めに戻ってきます。',
     // navigation
     'Home': 'ホーム', 'Search': '検索', 'Grammar': '文法', 'Reading': '読解', 'Listening': '聴解', 'Settings': '設定',
     // dashboard
@@ -306,6 +308,26 @@
     'Reread the lesson': 'レッスンを読み直す', 'See them': '見る'
   });
   var RX = [
+    [/^Daily goal · (\d+) minutes$/, '毎日の目標・$1分'],
+    [/^(\d+) minutes of study$/, '$1分勉強する'],
+    [/^Best: (\d+) days\.$/, '最高記録：$1日。'],
+    [/^(\d+) min to go$/, 'あと$1分'],
+    [/^(\d+)-day goal streak$/, '目標$1日連続'],
+    [/^Character (\d+) of (\d+) · Trace$/, '$1文字目 / $2・なぞり書き'],
+    [/^Character (\d+) of (\d+) · From memory$/, '$1文字目 / $2・お手本なし'],
+    [/^(\d+) clean$/, 'きれいに$1文字'],
+    [/^Trace the grey strokes in order, starting at the dot\. (\d+) strokes?\.$/, '点から始めて、灰色の画を順番になぞりましょう。全$1画。'],
+    [/^Write it from memory\. (\d+) strokes?\.$/, 'お手本なしで書きましょう。全$1画。'],
+    [/^Stroke (\d+) of (\d+)\.$/, '$2画中$1画目。'],
+    [/^That's stroke (\d+)\. Stroke (\d+) comes first\.$/, 'それは$1画目です。先に$2画目を書きましょう。'],
+    [/^Done, with (\d+) slips?\.$/, '書けました。ミスは$1回。'],
+    [/^(\d+) strokes?, (\d+) slips?\.$/, '全$1画、ミス$2回。'],
+    [/^(\d+) strokes?\.$/, '全$1画。'],
+    [/^(\d+) due now · (\d+) more in the next 24 h · (\d+) words in your deck$/, '今$1件・24時間以内にあと$2件・単語$3個'],
+    [/^Which word means “(.+)”\?$/, '「$1」という意味の単語は？'],
+    [/^(\d+) words? from your lessons keep slipping$/, 'レッスンで習った単語$1個がなかなか覚えられていません'],
+    [/^(\d+) of (\d+) lines clear \(average (\d+)% match\)\.( Tap the red ones to hear them again\.)?$/, function (m, a, b, c, d) { return b + '文中' + a + '文がはっきり言えました(平均一致率' + c + '%)。' + (d ? '赤い文をタップしてもう一度聞きましょう。' : ''); }],
+    [/^Daily goal reached: (\d+) minutes\. お疲れさま！$/, '毎日の目標達成：$1分。お疲れさま！'],
     [/^(\d+) more sentences? with this grammar(?:, (\d+) from your WaniKani words)?\. Get up to 10 of them here\.$/, (m, n, w) => 'この文法を使った例文があと' + n + '個あります' + (w ? '(WaniKaniの単語から' + w + '個)' : '') + '。ここで最大10個表示できます。'],
     [/^(\d+) grammar review cards? keep slipping$/, '何度も間違える文法カード：$1枚'], [/^Missed again and again in reviews: (.+)\. Rereading the lesson usually fixes it\.$/, '復習で何度も間違えています：$1。レッスンを読み直すとたいてい直ります。'],
     [/^Answer with the highlighted (onyomi|kunyomi|nanori) reading(.*)$/, (m, t, rest) => 'ハイライトされた' + ({ onyomi: '音読み', kunyomi: '訓読み', nanori: '名乗り' })[t] + 'で答えてください' + (/other accepted/.test(rest) ? '(ほかの正解の読みでも可)' : '') + '。' + (/Faded/.test(rest) ? '薄い読みは復習では正解になりません。' : '')],

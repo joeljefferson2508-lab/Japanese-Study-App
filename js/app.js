@@ -147,6 +147,39 @@ function sentParts(jp) {
   return out;
 }
 const PART_NAME = { n: 'word', v: 'verb / adjective (the engine)', p: 'particle', a: 'ending', s: '' };
+// ---------- tap-to-look-up (data/glossary.js: words of every lesson and story sentence, meanings from JMdict) ----------
+const GL = window.GLOSS || { w: [], s: {} };
+const glossByWord = new Map(); GL.w.forEach(x => { if (!glossByWord.has(x[0])) glossByWord.set(x[0], x); });
+function glossUnits(jp) { const code = GL.s[plain(jp)]; if (!code) return null; let at = 0; return code.split(' ').map(u => { const [n, k] = u.split('.'); const r = { s: at, e: at + +n, k }; at += +n; return r; }); }
+// a sentence with every word (and particle) wrapped so it can be tapped
+function glossJp(jp) { const us = glossUnits(jp); if (!us) return ruby(jp); return rubyRanges(jp, us.filter(u => u.k !== '-').map(u => ({ s: u.s, e: u.e, open: `<span class="w" data-g="${u.k}" data-s="${u.s}" data-e="${u.e}">`, close: '</span>' }))); }
+const PGLOSS = { は: ['topic marker: "as for…"', 'particles-wa-mo-ga'], が: ['subject marker (also "but" between clauses)', 'particles-wa-mo-ga'], も: ['"also, too"', 'particles-wa-mo-ga'], を: ['marks the thing the action is done to', 'verb-particles'], に: ['target: to, at, in (a time or place), for', 'verb-particles'], へ: ['direction: toward', 'verb-particles'], で: ['where or with what something is done; by means of', 'verb-particles'], と: ['"and" (between nouns), "with"; also quotes and "when"', 'noun-particles'], や: ['"and" (among other things)', 'noun-particles'], の: ['links nouns: "of", \'s; also explains (のだ)', 'noun-particles'], か: ['question marker; "or"', 'questions'], ね: ['"right?", seeking agreement', 'adverbs-endings'], よ: ['"I tell you", adds new information', 'adverbs-endings'], から: ['"from"; after a sentence: "because"', 'te-form'], まで: ['"until, up to, as far as"', 'verb-particles'], より: ['"than"; "from" (formal)', 'comparison'], けど: ['"but, although"', 'te-form'], けれど: ['"but, although"', 'te-form'], し: ['"and what\'s more" (listing reasons)', 'casual-speech'], って: ['casual quote: "(they) said…"; casual は', 'quoting'], ので: ['"because, so" (softer than から)', 'te-form'], のに: ['"even though; in order to"', 'te-form'], ながら: ['"while (doing)"', 'timing'], ばかり: ['"nothing but; just (did)"', 'amounts'], だけ: ['"only, just"', 'amounts'], しか: ['"only" (with a negative verb)', 'amounts'], ほど: ['"to the extent of; as … as"', 'amounts'], など: ['"and so on, things like"', 'nante-nanka'], な: ['"don\'t!" (command), or a casual sentence ending', 'requests-commands'], わ: ['soft sentence ending (emphasis)', 'adverbs-endings'], ぞ: ['strong sentence ending (emphasis)', 'adverbs-endings'], さ: ['casual sentence filler or ending', 'casual-speech'], ば: ['"if" (conditional)', 'conditionals'], たら: ['"if, when" (conditional)', 'conditionals'], ても: ['"even if"', 'must-may'], でも: ['"even"; "but"', 'even-sae'], て: ['て-form: links actions, "and then"', 'te-form'], さえ: ['"even"', 'even-sae'], すら: ['"even"', 'even-sae'] };
+let lookupEl = null;
+const closeLookup = () => { if (lookupEl) { lookupEl.remove(); lookupEl = null; } document.querySelectorAll('.storyp .w.on').forEach(x => x.classList.remove('on')); };
+document.addEventListener('pointerdown', e => { if (lookupEl && !e.target.closest('.lookup, .storyp .w')) closeLookup(); }, true);
+addEventListener('hashchange', closeLookup); addEventListener('resize', closeLookup);
+function showLookup(span, jp) {
+  closeLookup(); span.classList.add('on');
+  const t = plain(jp), surf = t.slice(+span.dataset.s, +span.dataset.e), k = span.dataset.g;
+  let html;
+  if (k === 'p') {
+    const pg = PGLOSS[surf], l = pg && L[lessonIdx(pg[1])];
+    html = `<div class="lw" lang="ja">${esc(surf)}</div><div class="small mute">Particle</div><div class="lm">${esc(pg ? pg[0] : 'a particle or small grammar word')}</div>${l ? `<div class="row"><a class="pill" href="#lesson-${l.id}">${esc(plain(l.short || l.title))}</a></div>` : ''}`;
+  } else {
+    const [w, r, m0] = GL.w[+k], v = WK.ready ? subjectByChars(w) : null, wk = v && v.object !== 'kanji' && v.object !== 'radical' ? v : null;
+    const fresh = wkOn() && /[一-龯]/.test(w) && !wordKnown(w);
+    const gr = surf !== w ? Grammar.needs(surf).map(n => L[lessonIdx(n.id)]).filter(Boolean) : [];
+    html = `<div class="row"><span class="lw" lang="ja">${esc(w)}</span>${r ? `<span class="lr" lang="ja">${esc(r)}</span>` : ''}${pa(w, r || w)}<span class="sp"></span><button class="say" data-say="${esc(w)}" aria-label="Listen">${icon.say}</button></div>
+      <div class="lm">${esc(m0)}</div>${surf !== w ? `<div class="small mute">Written here as <span class="jp" lang="ja">${esc(surf)}</span></div>` : ''}
+      <div class="row" style="margin-top:6px">${fresh ? '<span class="pill focus">New word</span>' : ''}${gr.map(l => `<a class="pill" href="#lesson-${l.id}">${esc(plain(l.short || l.title))}</a>`).join('')}${wk ? `<a class="pill lv" href="#item-${wk.id}">WaniKani</a>` : ''}</div>`;
+  }
+  lookupEl = document.createElement('div'); lookupEl.className = 'lookup'; lookupEl.setAttribute('role', 'dialog'); lookupEl.innerHTML = html; document.body.append(lookupEl);
+  fillPitch(lookupEl);
+  const b = span.getBoundingClientRect(), w = lookupEl.offsetWidth, h = lookupEl.offsetHeight;
+  const x = Math.max(12, Math.min(innerWidth - w - 12, b.left + b.width / 2 - w / 2)), below = b.bottom + 8 + h < innerHeight - 70;
+  lookupEl.style.left = x + 'px'; lookupEl.style.top = (below ? b.bottom + 8 : Math.max(8, b.top - h - 8)) + 'px';
+  bump('lookup');
+}
 // A lesson example: grammar of this lesson marked, and parts tagged for the "Sentence parts" view
 function lessonJp(jp, lid) {
   const parts = sentParts(jp), spots = lid ? spotRanges(jp, lid) : [];
@@ -312,7 +345,7 @@ function go() {
   const [name, ...rest] = h.split('-');
   let view = routes[h] ? h : routes[name] ? name : 'home';
   const arg = routes[h] ? '' : rest.join('-');
-  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', habit: 'home', chat: 'speak', greview: 'grammar', mined: 'grammar', write: 'grammar' }[view] || view)));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', habit: 'home', chat: 'speak', greview: 'grammar', mined: 'grammar', write: 'grammar', draw: 'grammar' }[view] || view)));
   main.className = 'furi-' + S.furi;
   routes[view](arg);
   window.scrollTo(0, 0);
@@ -322,12 +355,7 @@ addEventListener('hashchange', go);
 // ---------- study streak ----------
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 function markStudied() { const days = LS.get('days', []); const t = today(); if (days[days.length - 1] !== t) { days.push(t); LS.set('days', days.slice(-400)); } }
-function streak() {
-  const days = new Set(LS.get('days', [])); let n = 0; const d = new Date();
-  if (!days.has(today())) d.setDate(d.getDate() - 1);
-  while (days.has(d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate())) { n++; d.setDate(d.getDate() - 1); }
-  return n;
-}
+function streak() { return streakInfo().len; }
 const searchIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
 
 // ---------- what you know: kanji and vocabulary counts ----------
@@ -428,6 +456,7 @@ routes.home = () => {
     <a class="searchbar" href="#search">${searchIcon}<span>Search kanji, vocabulary, radicals and grammar</span></a>
     ${(() => { const ex = keyExpiry(); if (!ex) return ''; const d = Math.ceil((ex - Date.now()) / 86400000); return d <= 4 ? `<div class="notice"><span class="sp">${d > 0 ? `Your Claude key expires in ${d} day${d === 1 ? '' : 's'}.` : 'Your Claude key has probably expired.'} Make a new one at platform.claude.com/settings/keys and paste it in Settings.</span><a class="btn" href="#settings">Settings</a></div>` : ''; })()}
     ${planCard(true)}
+    ${streakCard()}
     ${wkHtml}
     ${knownCard()}
     <h2>Grammar</h2>
@@ -439,6 +468,7 @@ routes.home = () => {
     <div class="acts">
       <a class="act" href="#greview"><span class="ic">文</span><span><b>Grammar reviews</b><span>${(seedCards(), dueCards().length)} due now</span></span></a>
       <a class="act" href="#write"><span class="ic">書</span><span><b>Writing</b><span>English to Japanese</span></span></a>
+      <a class="act" href="#draw"><span class="ic">筆</span><span><b>Handwriting</b><span>Draw kana and kanji, stroke by stroke</span></span></a>
       <a class="act" href="#practice"><span class="ic">練</span><span><b>Mixed practice</b><span>${done.size ? '15 questions from ' + done.size + ' lessons' : 'Unlocks after lesson 1'}</span></span></a>
       <a class="act" href="#reading"><span class="ic">読</span><span><b>Reading</b><span>${unlocked().length} passages${WK.ready ? ' + WaniKani sentences' : ''}</span></span></a>
       <a class="act" href="#listen"><span class="ic">聴</span><span><b>Listening</b><span>Hear it, pick the meaning</span></span></a>
@@ -613,7 +643,7 @@ routes.lesson = id => {
     <h2>Build it yourself</h2><p class="small mute">Put the pieces in order to make the Japanese for each English sentence.</p><div class="card" id="bg"></div>
     <h2>${wkOn() ? 'Your WaniKani sentences' : 'More example sentences'}</h2><div class="card" id="gen"></div>
     <h2>Reading: ${esc(l.read.title)}</h2>${l.read.note ? `<p class="small mute">${esc(l.read.note)}</p>` : ''}
-    <div class="row" style="margin-bottom:8px"><button class="btn" id="playall">${icon.say} Play the whole passage</button><button class="btn" id="shadow">Shadow it</button></div>
+    <div class="row" style="margin-bottom:8px"><button class="btn" id="playall">${icon.say} Play the whole passage</button><button class="btn" id="shadow">Shadow it</button>${Speech.can() ? '<button class="btn" id="shadowck">Shadow and check me</button>' : ''}</div>
     <div class="${S.parts ? 'showparts' : ''}" id="rdwrap">${exList(l.read.lines, l.id)}</div>
     <h2>Lesson quiz</h2><p class="small mute">Grammar, reading, listening and writing. Score 75% to finish the lesson.</p><div id="quiz"></div>`;
   if ($('#gen')) genBox(l, i);
@@ -627,6 +657,7 @@ routes.lesson = id => {
     dr.remove(); runQuiz($('#nwq'), qs, sc => `<p><b>${sc} / ${qs.length}</b> new words.</p>`, () => {}, { onAnswer: (q, right) => { if (right) teach([q.word]); } });
   };
   $('#shadow').onclick = e => shadowRun(l.read.lines, e.currentTarget, [...$('#playall').closest('.row').nextElementSibling.querySelectorAll('li')]);
+  const sck = $('#shadowck'); if (sck) sck.onclick = e => shadowRun(l.read.lines, e.currentTarget, [...$('#playall').closest('.row').nextElementSibling.querySelectorAll('li')], true);
   $('#playall').onclick = async e => { for (const [jp] of l.read.lines) { if (!document.body.contains(e.target)) break; await TTS.speak(plain(jp), e.currentTarget); } };
   // lesson quiz: hand-written questions + meaning questions from this lesson's examples
   const qkey = 'quiz.lesson.' + l.id, rq = resumable(qkey, () => lessonQuiz(l)), qs = rq.qs;
@@ -1011,16 +1042,19 @@ routes.story = id => {
   main.innerHTML = `<p class="small"><a href="#stories">Stories</a></p><h1 class="jp">${ruby(st.title)}</h1><p class="mute" style="margin-top:-6px">${esc(st.en)}. ${esc(st.blurb)}</p>
     ${gr.length ? `<p class="small"><span class="mute">Grammar in this story:</span> ${gr.map(l => `<a class="pill" href="#lesson-${l.id}">${esc(plain(l.short || l.title))}</a>`).join(' ')}</p>` : ''}
     ${nw.length ? `<div class="card newwords"><h3>New words</h3><p class="small mute" style="margin:0 0 10px">Words in this story you haven't learned yet. Kanji words are underlined in the story; tap one for its meaning. They count as known once you finish the story.</p><div class="nw">${nw.map(w => `<${w.id ? `a href="#item-${w.id}"` : 'div'} class="nwi"><span class="jp" lang="ja">${esc(w.b)}</span>${w.r ? `<span class="r" lang="ja">${esc(w.r)}</span>` : ''}${pa(w.b, w.r || w.b)}<span class="m">${esc(w.m || '')}</span></${w.id ? 'a' : 'div'}>`).join('')}</div></div>` : ''}
-    <div class="row stickyplay" style="margin:12px 0"><button class="btn pri" id="playall">${icon.say} Play the story</button><button class="btn" id="ear" aria-pressed="${listenOnly}">${listenOnly ? 'Show the text' : 'Listen only'}</button><button class="btn" id="sten">Show English</button><button class="btn" id="shadow">Shadow it</button></div>
-    <p class="small mute">Tap a sentence to hear it and see its English.</p>
-    <div id="storytext" class="${listenOnly ? 'earonly' : ''}">${(() => { let n = 0; return st.paras.map(p => `<div class="card para"><p class="jp storyp" lang="ja">${p.map(([jp]) => `<span class="sent" data-i="${n++}">${ruby(jp)}</span>`).join('')}</p><p class="tr small" hidden></p><p class="enp small mute" hidden>${esc(p.map(x => x[1]).join(' '))}</p></div>`).join(''); })()}</div>
+    <div class="row stickyplay" style="margin:12px 0"><button class="btn pri" id="playall">${icon.say} Play the story</button><button class="btn" id="ear" aria-pressed="${listenOnly}">${listenOnly ? 'Show the text' : 'Listen only'}</button><button class="btn" id="sten">Show English</button><button class="btn" id="shadow">Shadow it</button>${Speech.can() ? '<button class="btn" id="shadowck">Shadow and check me</button>' : ''}</div>
+    <p class="small mute">Tap a word to look it up, or the space around words to hear the sentence and see its English.</p>
+    <div id="storytext" class="${listenOnly ? 'earonly' : ''}">${(() => { let n = 0; return st.paras.map(p => `<div class="card para"><p class="jp storyp" lang="ja">${p.map(([jp]) => `<span class="sent" data-i="${n++}">${glossJp(jp)}</span>`).join('')}</p><p class="tr small" hidden></p><p class="enp small mute" hidden>${esc(p.map(x => x[1]).join(' '))}</p></div>`).join(''); })()}</div>
     <h2>Check your understanding</h2><p class="small mute">Questions about the story, plus a couple of lines to catch by ear.</p><div id="quiz"></div>`;
   TTS.prefetch(lines.map(([jp]) => plain(jp)));
   $('#ear').onclick = () => { sessionStorage.setItem('storyEar', listenOnly ? '0' : '1'); go(); };
   const lis = [...main.querySelectorAll('#storytext .sent')];
   $('#shadow').onclick = e => shadowRun(lines, e.currentTarget, lis);
+  const sck = $('#shadowck'); if (sck) sck.onclick = e => shadowRun(lines, e.currentTarget, lis, true);
   $('#sten').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); e.currentTarget.textContent = on ? 'Hide English' : 'Show English'; main.querySelectorAll('.enp').forEach(x => x.hidden = !on); };
-  lis.forEach(sp => sp.onclick = () => { const k = +sp.dataset.i, tr = sp.closest('.para').querySelector('.tr'); lis.forEach(x => x.classList.toggle('now', x === sp)); tr.hidden = false; tr.innerHTML = `<span class="sp">${esc(lines[k][1])}</span>${mineBtn(lines[k][0], lines[k][1])}`; TTS.speak(plain(lines[k][0])).then(() => sp.classList.remove('now')); });
+  lis.forEach(sp => sp.onclick = e => { const k = +sp.dataset.i, tr = sp.closest('.para').querySelector('.tr'), w = e.target.closest('.w'); lis.forEach(x => x.classList.toggle('now', x === sp)); tr.hidden = false; tr.innerHTML = `<span class="sp">${esc(lines[k][1])}</span>${sayBtn(lines[k][0])}${mineBtn(lines[k][0], lines[k][1])}`;
+    if (w && !listenOnly) { showLookup(w, lines[k][0]); return; }
+    TTS.speak(plain(lines[k][0])).then(() => sp.classList.remove('now')); });
   $('#playall').onclick = async e => {
     const b = e.currentTarget;
     if (b.dataset.on) { delete b.dataset.on; TTS.stop(); b.innerHTML = icon.say + ' Play the story'; return; }
@@ -1230,7 +1264,8 @@ function focusItems() {
   const skills = Object.keys(SKILL).map(k => ({ k, a: acc((sk[k] || {}).log), n: ((sk[k] || {}).log || []).length })).filter(x => x.n >= 5).sort((p, q) => p.a - q.a);
   if (skills.length >= 2 && skills[0].a < 0.8) out.push({ t: `${SKILL[skills[0].k][0]} is your weakest skill`, d: `${Math.round(skills[0].a * 100)}% right lately, against ${Math.round(skills[skills.length - 1].a * 100)}% for ${SKILL[skills[skills.length - 1].k][0].toLowerCase()}.`, href: SKILL[skills[0].k][1], b: 'Practice ' + SKILL[skills[0].k][0].toLowerCase() });
   const ah = activeHabits(); if (ah.length) out.push({ t: `Habit to fix: ${HABITS[ah[0].tag][0]}`, d: `Came up ${ah[0].n} times in your answers.${ah.length > 1 ? ` ${ah.length - 1} more habit${ah.length > 2 ? 's' : ''} below.` : ''}`, href: '#habit-' + ah[0].tag, b: 'Drill it' });
-  const gl = gLeeches(); if (gl.length) { const ids = [...new Set(gl.filter(x => x.id.startsWith('q:')).map(x => x.id.split(':')[1]))]; out.push({ t: `${gl.length} grammar review card${gl.length === 1 ? '' : 's'} keep slipping`, d: ids.length ? 'Missed again and again in reviews: ' + ids.slice(0, 3).map(id => plain(L[lessonIdx(id)].title)).join(', ') + '. Rereading the lesson usually fixes it.' : 'Saved sentences you keep missing in reviews. Look at them again in My saved sentences.', href: ids.length ? '#lesson-' + ids[0] : '#mined', b: ids.length ? 'Reread the lesson' : 'See them' }); }
+  const wl0 = gLeeches().filter(x => x.id.startsWith('v:')); if (wl0.length) out.push({ t: `${wl0.length} word${wl0.length === 1 ? '' : 's'} from your lessons keep slipping`, d: 'Missed again and again in reviews: ' + wl0.slice(0, 4).map(x => x.id.slice(2) + ' (' + (vInfo(x.id.slice(2)) || {}).m + ')').join(', ') + '.', href: '#greview', b: 'Review now' });
+  const gl = gLeeches().filter(x => !x.id.startsWith('v:')); if (gl.length) { const ids = [...new Set(gl.filter(x => x.id.startsWith('q:')).map(x => x.id.split(':')[1]))]; out.push({ t: `${gl.length} grammar review card${gl.length === 1 ? '' : 's'} keep slipping`, d: ids.length ? 'Missed again and again in reviews: ' + ids.slice(0, 3).map(id => plain(L[lessonIdx(id)].title)).join(', ') + '. Rereading the lesson usually fixes it.' : 'Saved sentences you keep missing in reviews. Look at them again in My saved sentences.', href: ids.length ? '#lesson-' + ids[0] : '#mined', b: ids.length ? 'Reread the lesson' : 'See them' }); }
   const wl = weakLessons();
   if (wl.length) out.push({ t: `Grammar to review: ${plain(wl[0].l.title)}`, d: `${Math.round(wl[0].a * 100)}% right in recent questions.${wl.length > 1 ? ` ${wl.length - 1} more lesson${wl.length > 2 ? 's' : ''} below 75%.` : ''}`, href: '#practice-weak', b: 'Practice weak grammar' });
   if (WK.ready) { const le = WK.leeches(30); if (le.length >= 3) out.push({ t: `${le.length} WaniKani leeches`, d: 'Items you keep getting wrong: ' + le.slice(0, 5).map(x => x.s.data.characters || x.s.data.slug).join('、'), href: '#extra-leeches', b: 'Drill leeches' }); }
@@ -1297,7 +1332,7 @@ function maybeCelebrate() {
 }
 routes['done-today'] = () => {
   const { p } = planStatus(), d = daylog(), n = goalStreak(), mins = p.tasks.reduce((a, t) => a + (t.mins || 0), 0);
-  const bits = [[d.greview, 'grammar reviews'], [d.lesson, 'lesson'], [d.story, 'story'], [d.passage, 'passage'], [d.listen, 'listening answers'], [d.speak, 'sentences spoken'], [d.write, 'sentences written'], [d.chat, 'chat messages'], [d.weak, 'weak-spot answers'], [d.habit, 'habit drills']].filter(x => x[0]);
+  const bits = [[d.greview, 'grammar reviews'], [d.lesson, 'lesson'], [d.story, 'story'], [d.passage, 'passage'], [d.listen, 'listening answers'], [d.speak, 'sentences spoken'], [d.write, 'sentences written'], [d.chat, 'chat messages'], [d.draw, 'characters written by hand'], [d.weak, 'weak-spot answers'], [d.habit, 'habit drills']].filter(x => x[0]);
   main.innerHTML = `<div class="card empty donecard"><div class="stamp">済</div><h1>Done for today</h1><p class="jp" lang="ja" style="font-size:1.2em;margin:0">お疲れさまでした！</p>
     <p class="mute">You finished all ${p.tasks.length} tasks in today's plan${n > 1 ? `, and that's <b>${n} days</b> in a row` : n === 1 ? '. Day one of a new streak' : ''}.</p>
     ${bits.length ? `<p class="small">${bits.map(([v, t]) => `<span class="pill">${v} ${t}</span>`).join(' ')}</p>` : ''}
@@ -1318,10 +1353,32 @@ function seedCards() {
   gsrs = LS.get('gsrs', {}); let ch = false;
   for (const l of L) if (done.has(l.id)) l.quiz.forEach((q, k) => { const id = 'q:' + l.id + ':' + k; if (!gsrs[id]) { gsrs[id] = { s: 1, due: gDue(1) }; ch = true; } });
   for (const m of mined) if (!gsrs[m.id]) { gsrs[m.id] = { s: 0, due: Date.now() }; ch = true; }
+  // words the app taught you (lesson and story New words, quick drills) that WaniKani doesn't already review.
+  // A big first batch is spread out, 15 a day, so it doesn't arrive all at once.
+  const fresh = [...taught].filter(w => !gsrs['v:' + w] && cardOk('v:' + w));
+  fresh.forEach((w, i) => { const t = i < 15 ? gDue(1) : Date.now() + Math.floor(i / 15) * 86400000; gsrs['v:' + w] = { s: 1, due: t - t % 3600000 }; ch = true; });
   if (ch) saveG();
 }
+// Word cards: meaning from the app's kana word list, the dictionary, or WaniKani
+const KVM = new Map(); for (const list of Object.values(window.KANA_VOCAB || {})) for (const [w, m] of list) if (!KVM.has(w)) KVM.set(w, m);
+function vInfo(w) {
+  const g = glossByWord.get(w);
+  const m = KVM.get(w) || (g && g[2]) || (WK.ready && /[一-龯]/.test(w) ? wordMeaning(w).m : '');
+  return m ? { w, r: g && g[1] ? g[1] : '', m } : null;
+}
+// WaniKani reviews this word itself (you've started it there), so the app doesn't
+const wkReviews = w => WK.ready && studyVocab.has(w);
 const dueCards = (now = Date.now()) => Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due <= now && cardOk(id)).map(([id]) => id);
-const cardOk = id => id.startsWith('m:') ? mined.some(m => m.id === id) : (([, lid, k]) => { const l = L[lessonIdx(lid)]; return l && l.quiz[k]; })(id.split(':'));
+const cardOk = id => id.startsWith('m:') ? mined.some(m => m.id === id) : id.startsWith('v:') ? (w => taught.has(w) && !wkReviews(w) && !!vInfo(w))(id.slice(2)) : (([, lid, k]) => { const l = L[lessonIdx(lid)]; return l && l.quiz[k]; })(id.split(':'));
+// A word card: pick the meaning (stages 1-2), hear it and pick the meaning (3-4), then from the meaning pick the word (5+)
+function wordQ(id) {
+  const c = gsrs[id] || { s: 0 }, w = id.slice(2), v = vInfo(w), jp = v.r ? `{${w}|${v.r}}` : w;
+  const others = shuffle([...taught].filter(x => x !== w).map(vInfo).filter(x => x && x.m !== v.m)).concat(sample(GL.w, 12).map(([b, r, m]) => ({ w: b, r, m })).filter(x => x.w !== w && x.m !== v.m));
+  const why = `<span class="jp" lang="ja">${ruby(jp)}</span> ${sayBtn(w)} ${esc(v.m)}`;
+  if (c.s >= 5) { const o = shuffle([jp, ...[...new Map(others.map(x => [x.w, x.r ? `{${x.w}|${x.r}}` : x.w])).values()].slice(0, 3)]); return { kind: 'vocab', q: `Which word means “${v.m}”?`, o, a: o.indexOf(jp), plainOpts: false, why, whyHtml: true, cid: id }; }
+  const o = shuffle([v.m, ...[...new Set(others.map(x => x.m))].slice(0, 3)]);
+  return { kind: 'vocab', q: 'What does this word mean?', jp, o, a: o.indexOf(v.m), plainOpts: true, audioOnly: c.s >= 3, why, whyHtml: true, cid: id };
+}
 // ---------- fresh versions of grammar questions ----------
 // Same kind of question, a different sentence each time: the lesson's grammar is blanked out of a sentence you can read
 // (lesson examples, stories you've opened, your WaniKani sentences, Claude sentences), and you pick the piece that fits.
@@ -1388,6 +1445,7 @@ function variantQ(l) {
 // now and then (and always for a leech) the original question.
 function cardQ(id) {
   const c = gsrs[id] || { s: 0 };
+  if (id.startsWith('v:')) return wordQ(id);
   if (id.startsWith('m:')) {
     const m = mined.find(x => x.id === id), pool = mined.map(x => [x.jp, x.en]).concat(unlocked().flatMap(l => l.ex));
     const r = Math.random();
@@ -1427,9 +1485,10 @@ routes.greview = () => {
   seedCards();
   const due = dueCards();
   const counts = [0, 0, 0, 0, 0]; Object.values(gsrs).forEach(c => counts[c.s === 0 ? 0 : c.s <= 4 ? 1 : c.s <= 6 ? 2 : c.s <= 8 ? 3 : 4]++);
-  main.innerHTML = `<h1>Grammar reviews</h1><p class="mute">Questions from lessons you've finished and sentences you've saved come back on a spaced schedule, like WaniKani, so they stick. Right answers push a card further out; misses bring it back sooner.</p>
+  const nWords = Object.keys(gsrs).filter(id => id.startsWith('v:') && cardOk(id)).length;
+  main.innerHTML = `<h1>Grammar reviews</h1><p class="mute">Questions from lessons you've finished, sentences you've saved, and words your lessons and stories taught you come back on a spaced schedule, like WaniKani, so they stick. Right answers push a card further out; misses bring it back sooner.</p>
     <div class="stages card" style="margin-bottom:12px">${[['New'], ['Learning'], ['Solid'], ['Strong'], ['Done']].map(([n], k) => `<div><b>${counts[k]}</b><span>${n}</span></div>`).join('')}</div>
-    <div class="row small mute" style="margin-bottom:10px"><span class="sp">${due.length} due now · ${gForecast()} more in the next 24 h</span><a href="#mined">My saved sentences (${mined.length})</a></div><div id="quiz"></div>`;
+    <div class="row small mute" style="margin-bottom:10px"><span class="sp">${due.length} due now · ${gForecast()} more in the next 24 h${nWords ? ` · ${nWords} words in your deck` : ''}</span><a href="#mined">My saved sentences (${mined.length})</a></div><div id="quiz"></div>`;
   if (!due.length && !LS.get('quiz.greview', null)) { $('#quiz').innerHTML = `<div class="card empty">${Object.keys(gsrs).length ? 'All caught up. Come back later.' : 'Finish a grammar lesson, or save a sentence, to get your first cards.'}</div>`; return; }
   const answered = new Map();
   const rq = resumable('quiz.greview', () => shuffle(due.sort((a, b) => gsrs[a].due - gsrs[b].due).slice(0, 20)).map(cardQ)), qs = rq.qs;
@@ -1463,11 +1522,120 @@ routes.write = () => {
   let exs = pool.flatMap(l => l.ex.map(ex => [ex, l]));
   if (wkOn()) exs = exs.filter(([ex]) => !unknownIn(ex[0]).length);
   exs = exs.filter(([[jp]]) => plain(jp).length <= 18 && !/[ァ-ヴ]{3,}/.test(plain(jp)));
-  main.innerHTML = `<h1>Writing</h1><p class="mute">Turn English into Japanese. Type in romaji and it becomes kana. Any correct phrasing counts: kana or kanji, polite or plain style, a different word order, and small typos are forgiven.</p><div id="quiz"></div>`;
+  main.innerHTML = `<h1>Writing</h1><p class="small"><a class="btn" href="#draw">筆 Handwriting practice: draw kana and kanji</a></p><p class="mute">Turn English into Japanese. Type in romaji and it becomes kana. Any correct phrasing counts: kana or kanji, polite or plain style, a different word order, and small typos are forgiven.</p><div id="quiz"></div>`;
   if (exs.length < 4) { $('#quiz').innerHTML = `<div class="card empty">Finish lesson 1 to unlock writing practice.</div>`; return; }
   const rq = resumable('quiz.write', () => sample(exs, 8).map(([ex, l]) => ({ ...writeQ(ex, l), lid: l.id }))), qs = rq.qs;
   runQuiz($('#quiz'), qs, (s, total = qs.length) => `<p><b>${s} / ${total}</b> written correctly.</p><button class="btn pri" data-act="again">Another round</button>`, () => go(), { saveKey: 'quiz.write', state: rq.state });
 };
+
+// ---------- handwriting ----------
+// Kana by romaji, kanji by meaning and reading (WaniKani) or by a word it's in. Strokes are checked one at a time
+// for shape, place, direction and order (js/draw.js). A character starts in trace mode until you've written it cleanly once.
+const HIRA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだでどばびぶべぼぱぴぷぺぽ';
+const ROMA = 'a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa wo n ga gi gu ge go za ji zu ze zo da de do ba bi bu be bo pa pi pu pe po'.split(' ');
+const toKata = t => t.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+let drawStats = LS.get('draw.stats', {});
+// a word the kanji is in, with the kanji blanked out: "□べる (たべる, to eat)"
+const kanjiWord = c => { const ws = GL.w.filter(([w]) => w.includes(c) && w.length > 1); const best = ws.find(([w]) => taught.has(w) || studyVocab.has(w)) || ws[0]; return best ? { w: best[0], r: best[1], m: best[2] } : null; };
+function drawPool(kind) {
+  if (kind === 'hira' || kind === 'kata') return [...HIRA].map((c, i) => ({ c: kind === 'kata' ? toKata(c) : c, p: ROMA[i], sub: kind === 'kata' ? 'katakana' : 'hiragana' }));
+  const out = [], seen = new Set();
+  const add = (c, x) => { if (seen.has(c)) return; seen.add(c); out.push(x); };
+  if (WK.ready) {
+    const ks = [...WK.subjects.values()].filter(x => x.object === 'kanji' && !x.data.hidden_at && studyKanji.has(x.data.characters));
+    // learning (not yet Guru) first, then the rest
+    ks.sort((a, b) => (knownKanji.has(a.data.characters) ? 1 : 0) - (knownKanji.has(b.data.characters) ? 1 : 0));
+    for (const x of ks) add(x.data.characters, { c: x.data.characters, p: x.data.meanings[0].meaning, r: (x.data.readings || []).filter(r => r.primary).map(r => r.reading).join('、'), sub: 'kanji', learning: !knownKanji.has(x.data.characters) });
+  }
+  for (const c of taughtKanji()) if (isKanji(c)) { const w = kanjiWord(c); if (w) add(c, { c, word: w, sub: 'kanji' }); }
+  return out;
+}
+function drawPick(pool, n) {
+  // never written, then most missed, then longest ago; learning kanji count as never written until clean once
+  const now = Date.now(), score = x => { const st = drawStats[x.c]; if (!st) return 1000 + (x.learning ? 500 : 0) + Math.random() * 100; return (st.miss || 0) * 30 / (1 + (st.ok || 0)) + Math.min(300, (now - (st.t || 0)) / 86400000 * 10) + Math.random() * 40; };
+  return pool.map(x => [x, score(x)]).sort((a, b) => b[1] - a[1]).slice(0, Math.max(n * 3, 12)).map(x => x[0]).sort(() => Math.random() - 0.5).slice(0, n);
+}
+routes.draw = () => {
+  const kanjiOk = drawPool('kanji').length >= 3, kind = sessionStorage.getItem('drawSet') || (kanjiOk ? 'kanji' : 'hira');
+  const pool = drawPool(kind === 'kanji' && !kanjiOk ? 'hira' : kind), items = drawPick(pool, 5);
+  main.innerHTML = `<p class="small"><a href="#write">Writing</a></p><h1>Handwriting</h1><p class="mute">Write each character with your finger, a pen or the mouse. Every stroke is checked as you go: its shape, where it starts, its direction and its order. New characters start as tracing; once you've written one cleanly, you write it from memory.</p>
+    <div class="seg" role="group" aria-label="Characters" style="margin-bottom:12px"><button data-ds="hira" aria-pressed="${kind === 'hira'}">Hiragana</button><button data-ds="kata" aria-pressed="${kind === 'kata'}">Katakana</button><button data-ds="kanji" aria-pressed="${kind === 'kanji'}"${kanjiOk ? '' : ' disabled title="Finish a lesson or connect WaniKani first"'}>Kanji</button></div>
+    <label class="row small" style="margin-bottom:10px"><input type="checkbox" id="dtrace" ${S.drawTrace ? 'checked' : ''}> Always show the outline to trace</label>
+    <div class="card" id="dbox"></div>`;
+  main.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => { sessionStorage.setItem('drawSet', b.dataset.ds); go(); });
+  $('#dtrace').onchange = e => { S.drawTrace = e.target.checked; saveS(); go(); };
+  const box = $('#dbox'); let i = 0, clean = 0;
+  const show = async () => {
+    if (i >= items.length) {
+      box.innerHTML = `<p><b>${clean} / ${items.length}</b> written cleanly.</p><div class="row"><button class="btn pri" id="dagain">Another five</button><a class="btn" href="#write">Sentence writing</a></div>${nextPlanHtml()}`;
+      $('#dagain').onclick = () => go(); return;
+    }
+    const x = items[i], st = drawStats[x.c] || {}, mode = S.drawTrace || !st.ok ? 'trace' : 'memory';
+    const prompt = x.sub !== 'kanji' ? `<div class="big">${esc(x.p)}</div><div class="small mute">${x.sub === 'katakana' ? 'in katakana' : 'in hiragana'}</div>`
+      : x.p ? `<div class="big">${esc(x.p)}</div><div class="small mute" lang="ja">${esc(x.r || '')}${(() => { const w = kanjiWord(x.c); return w ? ` · as in <span class="jp">${esc(w.w.replaceAll(x.c, '□'))}</span> (${esc(w.r || w.w)})` : ''; })()}</div>`
+      : `<div class="big jp" lang="ja">${esc(x.word.w.replaceAll(x.c, '□'))}</div><div class="small mute">${esc(x.word.r)} · ${esc(x.word.m)}</div>`;
+    box.innerHTML = `<div class="row small mute"><span>Character ${i + 1} of ${items.length} · ${mode === 'trace' ? 'Trace' : 'From memory'}</span><span class="sp"></span><span>${clean} clean</span></div><div class="prog" style="margin-top:6px"><i style="width:${i / items.length * 100}%"></i></div>
+      <div class="drawq" style="margin:12px 0">${prompt}</div><div id="dpad"></div>
+      <div class="row" style="margin-top:10px;justify-content:center"><button class="btn" id="ddemo">Show me</button><button class="btn" id="dhint">Hint</button><button class="btn" id="dredo">Start over</button><button class="btn quiet" id="dskip">Skip</button></div><div id="dres"></div>`;
+    const b = await Draw.board($('#dpad'), x.c, { mode, onDone: r => {
+      $('#ddemo').closest('.row').hidden = true;
+      if (!r) { $('#dres').innerHTML = '<button class="btn pri" id="dnx">Next</button>'; $('#dnx').onclick = () => { i++; show(); }; return; }
+      const ok = r.misses <= Math.max(1, Math.floor(r.strokes / 4)); if (ok) clean++;
+      const s0 = drawStats[x.c] || {}; drawStats[x.c] = { ok: (s0.ok || 0) + (ok ? 1 : 0), miss: (s0.miss || 0) + (ok ? 0 : 1), t: Date.now() }; LS.set('draw.stats', drawStats);
+      bump('draw'); markStudied();
+      $('#dres').innerHTML = `<div class="row" style="margin-top:12px"><span class="drawans" lang="ja">${esc(x.c)}</span><span class="sp"><b>${ok ? (r.misses ? 'Good.' : 'Clean.') : 'Keep practising this one.'}</b><br><span class="small mute"><span>${r.strokes} stroke${r.strokes === 1 ? '' : 's'}${r.misses ? `, ${r.misses} slip${r.misses === 1 ? '' : 's'}` : ''}.</span> <span>${ok ? (mode === 'trace' ? 'Next time, from memory.' : '') : 'It will come up again soon.'}</span></span></span>${x.sub === 'kanji' ? '' : sayBtn(x.c)}<button class="btn pri" id="dnx">Next</button></div>`;
+      $('#dnx').onclick = () => { i++; show(); }; $('#dnx').focus();
+    } });
+    $('#ddemo').onclick = () => b.demo && b.demo();
+    $('#dhint').onclick = () => b.hint && b.hint();
+    $('#dredo').onclick = () => show();
+    $('#dskip').onclick = () => { i++; show(); };
+  };
+  show();
+};
+
+// ---------- daily goal, study time and streak ----------
+// Study time: counted while the app is open and you've touched it in the last 90 seconds (or audio is playing).
+let lastInput = Date.now(), secAcc = 0;
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true, capture: true }));
+setInterval(() => {
+  if (document.visibilityState !== 'visible' || (Date.now() - lastInput > 90000 && !(window.speechSynthesis && speechSynthesis.speaking))) return;
+  secAcc += 15;
+  if (secAcc >= 60) { const d = daylog(); d.sec = (d.sec || 0) + secAcc; secAcc = 0; LS.set('daylog', d); goalCheck(); }
+}, 15000);
+const studyMin = () => Math.floor(((daylog().sec || 0) + secAcc) / 60);
+const DGOAL_OPTS = [10, 15, 20, 30, 45, 60, 90];
+const goalMins = () => +S.dgoal || 0;   // 0 = the goal is finishing today's plan
+const goalMet = () => goalMins() ? studyMin() >= goalMins() : planStatus().all;
+function goalCheck() { if (!goalMins() || studyMin() < goalMins()) return; const g = LS.get('goaldays', []); if (!g.includes(today())) { g.push(today()); LS.set('goaldays', g.slice(-400)); toast(`Daily goal reached: ${goalMins()} minutes. お疲れさま！`); } }
+const dgoalSelect = id => `<select id="${id}"><option value="">Finish today's plan</option>${DGOAL_OPTS.map(n => `<option value="${n}"${goalMins() === n ? ' selected' : ''}>${n} minutes of study</option>`).join('')}</select>`;
+const dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+// Streak: days in a row you studied. One missed day a week is forgiven as a rest day, as long as you studied the day before it.
+function streakInfo() {
+  const days = new Set(LS.get('days', [])), rests = new Set(); let n = 0, idx = 0, lastRest = -99; const d = new Date();
+  if (!days.has(today())) { d.setDate(d.getDate() - 1); idx = 1; }
+  for (;;) {
+    const k = dayKey(d);
+    if (days.has(k)) n++;
+    else { const prev = new Date(d); prev.setDate(prev.getDate() - 1); if (days.has(dayKey(prev)) && idx - lastRest >= 7 && (n || idx <= 1)) { rests.add(k); lastRest = idx; } else break; }
+    d.setDate(d.getDate() - 1); idx++;
+  }
+  const len = n ? n + rests.size : 0;
+  const best = Math.max(len, LS.get('beststreak', 0)); if (best > LS.get('beststreak', 0)) LS.set('beststreak', best);
+  return { len, studied: n, rests: n ? rests : new Set(), best };
+}
+function streakCard() {
+  const si = streakInfo(), days = new Set(LS.get('days', [])), goals = new Set(LS.get('goaldays', [])), gm = goalMins(), mins = studyMin();
+  // five weeks, Monday first, ending this week
+  const end = new Date(); end.setHours(0, 0, 0, 0); const start = new Date(end); start.setDate(end.getDate() - ((end.getDay() + 6) % 7) - 28);
+  const cells = []; for (let d = new Date(start); cells.length < 35; d.setDate(d.getDate() + 1)) { const k = dayKey(d), fut = d > end; cells.push(`<i class="${goals.has(k) ? 'g' : days.has(k) ? 's' : si.rests.has(k) ? 'r' : ''}${k === today() ? ' t' : ''}${fut ? ' f' : ''}" title="${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}${goals.has(k) ? ': goal met' : days.has(k) ? ': studied' : si.rests.has(k) ? ': rest day' : ''}"></i>`); }
+  const met = goalMet();
+  return `<div class="card"><div class="row"><div class="sp"><span class="small mute">Daily goal · ${gm ? gm + ' minutes' : 'finish today\'s plan'}</span><h3 style="margin:2px 0 0">${si.len ? `${si.len}-day streak` : 'Start a streak today'}</h3><span class="small mute">${si.best > si.len ? `<span>Best: ${si.best} days.</span> ` : si.len > 1 ? '<span>Your best yet.</span> ' : ''}${si.rests.size ? '<span>A rest day kept it going.</span> ' : ''}${days.has(today()) ? '' : si.len ? '<span>Study today to keep it.</span>' : ''}</span></div>
+    <div style="text-align:right"><b style="font-size:20px">${mins}</b> <span class="small mute">min today</span><br><span class="small ${met ? '' : 'mute'}">${met ? 'Goal met ✓' : gm ? `${Math.max(0, gm - mins)} min to go` : 'Plan not finished yet'}</span></div></div>
+    ${gm ? `<div class="meter"><i style="width:${Math.min(100, mins / gm * 100)}%"></i></div>` : ''}
+    <div class="cal" aria-label="The last five weeks">${(document.documentElement.lang === 'ja' ? ['月', '火', '水', '木', '金', '土', '日'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S']).map(x => `<b>${x}</b>`).join('')}${cells.join('')}</div>
+    <div class="row small mute" style="margin-top:8px"><span><i class="calkey g"></i> goal met</span><span><i class="calkey s"></i> studied</span><span><i class="calkey r"></i> rest day</span><span class="sp"></span><a href="#today">Change goal</a></div></div>`;
+}
 
 // ---------- today's plan ----------
 // A plan made once a day: every skill gets a task, your weakest skill gets extra, and weak grammar and leeches get targeted work.
@@ -1507,6 +1675,7 @@ function buildPlan() {
     skill('listen', '聴', 'Listening practice', '#listen', 10, 'Catch sentences by ear.');
     skill('speak', '話', 'Speaking practice', '#speak', 10, 'Say sentences out loud; shadowing builds rhythm.');
     skill('write', '書', 'Writing practice', '#write', 8, 'Build sentences yourself.');
+    if (k >= 1) t.push({ id: 'draw', icon: '筆', t: 'Handwriting: 5 characters', why: 'Writing kanji and kana by hand, stroke by stroke, makes them stick.', href: '#draw', need: 5 });
     if (LS.get('ai.key', '') && k >= 1) t.push({ id: 'chat', icon: '会', t: 'Conversation with Claude', why: 'A short chat using only grammar and words you know.', href: '#chat', need: k > 1 ? 8 : 5 });
   }
   t.sort((a, b) => (b.focus ? 1 : 0) - (a.focus ? 1 : 0));
@@ -1559,6 +1728,7 @@ function taskMins(task) {
     case 'listen': sec = left(task.need) * secsPer('listen', 20); break;
     case 'speak': sec = left(task.need) * secsPer('speak', 35); break;
     case 'write': sec = left(task.need) * secsPer('write', 45); break;
+    case 'draw': sec = left(task.need) * 40; break;
     case 'chat': sec = left(task.need) * 50; break;
     case 'ckpt': sec = 28 * 22; break;
     default: sec = 300;
@@ -1566,8 +1736,9 @@ function taskMins(task) {
   return Math.max(1, Math.round(sec / 60));
 }
 const fmtMin = m => m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60 ? m % 60 + ' min' : '') : m + ' min';
-const taskProg = task => { if (taskDone(task)) return ''; const d = daylog(), v = { lesson: d.lesson, habit: d.habit, greview: d.greview, weak: d.weak, read: d.read, listen: d.listen, speak: d.speak, write: d.write, chat: d.chat }[task.id]; return task.need > 1 && v != null ? Math.min(v, task.need) + ' / ' + task.need : ''; };
-function goalStreak() { const g = LS.get('goaldays', []); let n = 0; const d = new Date(); if (!g.includes(today())) d.setDate(d.getDate() - 1); for (;;) { const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!g.includes(k)) break; n++; d.setDate(d.getDate() - 1); } return n; }
+const taskProg = task => { if (taskDone(task)) return ''; const d = daylog(), v = { lesson: d.lesson, habit: d.habit, greview: d.greview, weak: d.weak, read: d.read, listen: d.listen, speak: d.speak, write: d.write, chat: d.chat, draw: d.draw }[task.id]; return task.need > 1 && v != null ? Math.min(v, task.need) + ' / ' + task.need : ''; };
+function goalStreak() { // days in a row the daily goal was met
+ const g = LS.get('goaldays', []); let n = 0; const d = new Date(); if (!g.includes(today())) d.setDate(d.getDate() - 1); for (;;) { const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!g.includes(k)) break; n++; d.setDate(d.getDate() - 1); } return n; }
 function planStatus() {
   const p = plan(), dn = p.tasks.filter(taskDone).length, all = p.tasks.length && dn === p.tasks.length;
   if (all) { const g = LS.get('goaldays', []); if (!g.includes(today())) { g.push(today()); LS.set('goaldays', g.slice(-400)); } }
@@ -1584,17 +1755,20 @@ function nextPlanHtml() {
 }
 const planCard = (compact) => { const { p, dn, all } = planStatus(); const next = p.tasks.find(x => !taskDone(x));
   return `<div class="card plan"><div class="row"><div class="sp"><span class="small mute">Today's plan · ${GOALS[p.goal][0]}</span><h3 style="margin:2px 0 0">${all ? 'Done for today. お疲れさま！' : next ? esc(next.t) : 'Nothing planned'}</h3>${!all && next ? `<span class="small mute">${esc(next.why)} (~${fmtMin(taskMins(next))})</span>` : ''}</div>${!all && next ? `<a class="btn pri" href="${next.href}">Go</a>` : ''}</div>
-    <div class="meter"><i style="width:${p.tasks.length ? dn / p.tasks.length * 100 : 0}%"></i></div><div class="row small mute"><span class="sp">${dn} of ${p.tasks.length} done${all ? '' : ` · about ${fmtMin(p.tasks.reduce((a, t) => a + taskMins(t), 0))} left`}</span>${goalStreak() ? `<span>${goalStreak()}-day plan streak</span>` : ''}${compact ? '<a href="#today">See the whole plan</a>' : '<button class="btn quiet" id="replan" style="min-height:32px">Refresh plan</button>'}</div></div>`; };
+    <div class="meter"><i style="width:${p.tasks.length ? dn / p.tasks.length * 100 : 0}%"></i></div><div class="row small mute"><span class="sp">${dn} of ${p.tasks.length} done${all ? '' : ` · about ${fmtMin(p.tasks.reduce((a, t) => a + taskMins(t), 0))} left`}</span>${goalStreak() ? `<span>${goalStreak()}-day goal streak</span>` : ''}${compact ? '<a href="#today">See the whole plan</a>' : '<button class="btn quiet" id="replan" style="min-height:32px">Refresh plan</button>'}</div></div>`; };
 routes.today = () => {
   const { p } = planStatus();
   main.innerHTML = `<h1>Today's plan</h1><p class="mute">Made fresh each morning from where you are: reviews first, then your weakest areas, then every skill. Tasks tick off on their own as you do them. Times are estimates that adjust to your own pace as you study.</p>
     ${planCard(false)}
+    ${streakCard()}
     <p class="small mute">Did something outside the app, like WaniKani reviews on their site? Tap <b>Refresh plan</b> to sync and update it, or tap a task's circle to tick it off yourself.</p>
     <ol class="lessons plan-list">${p.tasks.map(x => { const ok = taskDone(x); return `<li class="${ok ? 'done' : ''}"><a href="${x.href}"><span class="num" data-tick="${x.id}" role="button" aria-label="${ok ? 'Mark not done' : 'Mark done'}">${ok ? '✓' : x.icon}</span><span><b>${esc(x.t)}</b>${x.focus ? ' <span class="pill focus">Focus</span>' : ''}<br><span class="small mute">${esc(x.why)}</span></span><span class="small mute" style="text-align:right">${ok ? '' : '~' + fmtMin(taskMins(x))}${taskProg(x) ? '<br>' + taskProg(x) : ''}</span></a></li>`; }).join('')}</ol>
     <div class="card set" style="margin-top:14px"><div class="field" style="margin:0"><span style="font-weight:600;font-size:14px">How much each day</span><div class="seg" role="group">${Object.entries(GOALS).map(([k, [nm]]) => `<button data-goal="${k}" aria-pressed="${(S.goal || 'heavy') === k}">${nm}</button>`).join('')}</div></div>
+      <div class="field" style="margin:12px 0 0"><label for="dg2" style="font-weight:600;font-size:14px">Daily goal</label>${dgoalSelect('dg2')}<span class="small faint">What counts as a goal day for your streak calendar.</span></div>
       <div class="field" style="margin:12px 0 0"><label for="lpd2" style="font-weight:600;font-size:14px">New grammar lessons a day</label>${lpdSelect('lpd2')}</div>
       ${WK.hasToken() ? `<div class="field" style="margin:12px 0 0"><label for="wkpd2" style="font-weight:600;font-size:14px">New WaniKani items a day</label>${wkpdSelect('wkpd2')}</div>` : ''}</div>`;
   const wk2 = $('#wkpd2'); if (wk2) wk2.onchange = e => { S.wkpd = e.target.value; saveS(); rebuildPlan(LS.get('plan', null)); go(); };
+  $('#dg2').onchange = e => { S.dgoal = e.target.value; saveS(); goalCheck(); go(); };
   $('#lpd2').onchange = e => { S.lpd = e.target.value; saveS(); rebuildPlan(LS.get('plan', null)); go(); };
   main.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { S.goal = b.dataset.goal; saveS(); LS.del('plan'); go(); });
   main.querySelectorAll('[data-tick]').forEach(el => el.onclick = e => { e.preventDefault(); e.stopPropagation(); const d = daylog(), m = new Set(d.manual || []), id = el.dataset.tick; m.has(id) ? m.delete(id) : m.add(id); d.manual = [...m]; LS.set('daylog', d); go(); setTimeout(maybeCelebrate, 500); });
@@ -1602,22 +1776,40 @@ routes.today = () => {
 };
 
 // ---------- shadowing ----------
-// Plays each line, then leaves a gap about as long as the line for you to say it back.
-async function shadowRun(lines, btn, els) {
-  if (btn.dataset.on) { delete btn.dataset.on; TTS.stop(); return; }
+// Plays each line, then leaves a gap about as long as the line for you to say it back. With check on, it listens
+// instead of waiting, scores each line with the speech checker, and marks it green or red.
+async function shadowRun(lines, btn, els, check = false) {
+  if (btn.dataset.on) { delete btn.dataset.on; TTS.stop(); if (check) Speech.stop(); return; }
   const label = btn.innerHTML; btn.dataset.on = 1; btn.innerHTML = '■ Stop';
+  (els || []).forEach(x => { x.classList.remove('ok', 'miss'); const sc = x.querySelector('.shscore'); if (sc) sc.remove(); });
+  const scores = [];
   for (let k = 0; k < lines.length; k++) {
     if (!btn.dataset.on || !document.body.contains(btn)) break;
     const el = els && els[k]; (els || []).forEach(x => x.classList.toggle('now', x === el)); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     await TTS.speak(plain(lines[k][0]));
     if (!btn.dataset.on) break;
     if (el) el.classList.add('turn');
-    btn.innerHTML = '■ Your turn…';
-    await new Promise(r => setTimeout(r, (700 + plain(lines[k][0]).length * 190) / Math.min(1.2, Math.max(0.6, +S.rate))));
+    if (check && Speech.can()) {
+      btn.innerHTML = '■ Your turn: say it';
+      try {
+        const alts = await Speech.listen(), { score } = speechScore(alts, lines[k][0]), pct = Math.round(score * 100);
+        scores.push(score);
+        if (el) { el.classList.add(score >= 0.75 ? 'ok' : 'miss'); el.insertAdjacentHTML('beforeend', `<span class="shscore">${pct}%</span>`); }
+      } catch (err) {
+        const why = speechWhy(err.message);
+        if (!btn.dataset.on) break;
+        if (why.fallback) { Speech.broken = true; toast(why.msg.replace(/<[^>]+>/g, '') + ' Carrying on without the check.'); check = false; }
+        else { scores.push(0); if (el) { el.classList.add('miss'); el.insertAdjacentHTML('beforeend', '<span class="shscore">–</span>'); } }
+      }
+    } else {
+      btn.innerHTML = '■ Your turn…';
+      await new Promise(r => setTimeout(r, (700 + plain(lines[k][0]).length * 190) / Math.min(1.2, Math.max(0.6, +S.rate))));
+    }
     if (el) el.classList.remove('turn'); btn.innerHTML = '■ Stop';
     bump('speak');
   }
   (els || []).forEach(x => x.classList.remove('now', 'turn')); delete btn.dataset.on; if (document.body.contains(btn)) btn.innerHTML = label;
+  if (scores.length) { const good = scores.filter(x => x >= 0.75).length; toast(`${good} of ${scores.length} lines clear (average ${Math.round(scores.reduce((a, b) => a + b, 0) / scores.length * 100)}% match).${good < scores.length ? ' Tap the red ones to hear them again.' : ''}`); }
 }
 
 // ---------- pitch accent ----------
@@ -2019,6 +2211,7 @@ routes.settings = () => {
       <label class="check"><input type="checkbox" id="spq"> Speaking questions in lesson quizzes</label>
       <p class="small faint" style="margin:6px 0 0">${Speech.local() ? 'Your speech is checked by the built-in speech checker, on this device (nothing is sent anywhere).' : Speech.SR ? 'This browser can check your pronunciation with speech recognition (sent to your browser\'s speech service).' : 'This browser can\'t check speech automatically, so you record yourself and compare with the natural voice.'} In a quiz you can also tap "Can't talk right now" to skip them once.</p></div>
     <div class="card set"><h3>Lessons and reviews</h3>
+      <div class="field"><label for="dg">Daily goal</label>${dgoalSelect('dg')}<span class="small faint">Finish today's plan, or study for a set number of minutes. Goal days show on your streak calendar.</span></div>
       <div class="field"><label for="lpd">New grammar lessons a day</label>${lpdSelect('lpd')}<span class="small faint">How many new grammar lessons Today's plan gives you. Auto is 1 a day, or none on Light.</span></div>
       <div class="field"><label for="wkpd">New WaniKani items a day</label>${wkpdSelect('wkpd')}<span class="small faint">How many new WaniKani items Today's plan gives you. Auto matches your lesson batch size.</span></div>
       <div class="field"><label for="bt">Lesson batch size</label><select id="bt">${[3, 5, 7, 10, 15].map(n => `<option>${n}</option>`).join('')}</select></div>
@@ -2026,7 +2219,7 @@ routes.settings = () => {
       <label class="check"><input type="checkbox" id="ap"> Play vocabulary audio after the reading</label></div>
     ${window.Offline ? Offline.card() : ''}
     <details class="card set"><summary>Grammar progress</summary><p class="small mute" style="margin-top:10px">${done.size} lessons marked done.</p><button class="btn" id="reset">Reset grammar progress</button></details>
-    <details class="card set"><summary>Credits</summary><p class="small" style="margin-top:10px">${JA ? `文法の順序と範囲は<a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a>(CC BY-NC-SA 3.0)に従っています。「核心」のメモは<a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>の考え方をもとにしています。レッスンの文章・例文・練習問題はすべて、個人の非営利学習用にこのアプリのために書かれたものです。WaniKaniのデータはWaniKani APIを通じてあなたのアカウントから取得しています。ピッチアクセントのデータは<a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a>(CC BY-SA 4.0)によります。いずれの団体とも提携していません。` : `Grammar order and scope follow <a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a> (CC BY-NC-SA 3.0). The "core idea" notes draw on concepts taught by <a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>. All lesson text, sentences and exercises are written for this app for personal, non-commercial study. WaniKani data comes from your own account through the WaniKani API. Pitch accent data from <a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a> (CC BY-SA 4.0). Sync QR codes: qrcode-generator by Kazuhiko Arase (MIT). Not affiliated with any of them.`}</p></details>`;
+    <details class="card set"><summary>Credits</summary><p class="small" style="margin-top:10px">${JA ? `文法の順序と範囲は<a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a>(CC BY-NC-SA 3.0)に従っています。「核心」のメモは<a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>の考え方をもとにしています。レッスンの文章・例文・練習問題はすべて、個人の非営利学習用にこのアプリのために書かれたものです。WaniKaniのデータはWaniKani APIを通じてあなたのアカウントから取得しています。ピッチアクセントのデータは<a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a>(CC BY-SA 4.0)によります。単語の意味は<a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a>(EDRDG、CC BY-SA 4.0)、書き順のデータは<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>(Ulrich Apel、CC BY-SA 3.0)によります。いずれの団体とも提携していません。` : `Grammar order and scope follow <a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a> (CC BY-NC-SA 3.0). The "core idea" notes draw on concepts taught by <a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>. All lesson text, sentences and exercises are written for this app for personal, non-commercial study. WaniKani data comes from your own account through the WaniKani API. Pitch accent data from <a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a> (CC BY-SA 4.0). Word meanings for tap-to-look-up and word reviews from <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a> (EDRDG, CC BY-SA 4.0). Stroke-order data for handwriting from <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a> by Ulrich Apel (CC BY-SA 3.0). Sync QR codes: qrcode-generator by Kazuhiko Arase (MIT). Not affiliated with any of them.`}</p></details>`;
   if (window.Offline) Offline.bind(main);
   const busy = (btn, on) => { btn.disabled = on; };
   const ss = $('#syncsimple'); if (ss) ss.onclick = async () => { busy(ss, true); $('#syncstat').textContent = 'Setting up…'; try { await Sync.createSimple(); toast('Sync is on.'); go(); } catch (err) { busy(ss, false); $('#syncstat').textContent = err.message; } };
@@ -2043,7 +2236,7 @@ routes.settings = () => {
   const bind = (id, key, conv = v => v, prop = 'value') => { const el = $('#' + id); el[prop] = S[key]; el.onchange = () => { S[key] = conv(el[prop]); saveS(); if (key === 'knownStage') refreshKnown(); }; };
   if (S.speech == null) S.speech = ''; if (!S.cloudVoice) S.cloudVoice = 'ja-JP-Neural2-B'; bind('sp', 'speech'); bind('cv', 'cloudVoice');
   const gkf = $('#gkf'); if (gkf) gkf.onsubmit = async e => { e.preventDefault(); const v = $('#gk').value.trim(); if (!v) return; LS.set('gcloud.key', v); try { await TTS.speakCloud('こんにちは。よろしくお願いします。'); toast('Natural voice is on.'); } catch (err) { toast('Natural voice: ' + err.message); } go(); };
-  const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); $('#wkpd').onchange = e => { S.wkpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#lpd').onchange = e => { S.lpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked'); if (S.speakQ == null) S.speakQ = true; bind('spq', 'speakQ', Boolean, 'checked'); if (S.pitch == null) S.pitch = true; bind('pch', 'pitch', Boolean, 'checked'); $('#pch').addEventListener('change', () => { if (S.pitch) Pitch.load(); });
+  const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); $('#wkpd').onchange = e => { S.wkpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#lpd').onchange = e => { S.lpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#dg').onchange = e => { S.dgoal = e.target.value; saveS(); goalCheck(); }; bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked'); if (S.speakQ == null) S.speakQ = true; bind('spq', 'speakQ', Boolean, 'checked'); if (S.pitch == null) S.pitch = true; bind('pch', 'pitch', Boolean, 'checked'); $('#pch').addEventListener('change', () => { if (S.pitch) Pitch.load(); });
   const vl = $('#vl'), vlShow = () => $('#vlv').textContent = Math.round(TTS.vol() * 100) + '%'; vl.value = TTS.vol(); vlShow(); vl.oninput = () => { S.vol = +vl.value; vlShow(); saveS(); if (TTS.el) TTS.applyVol(TTS.el); }; vl.onchange = () => TTS.speak('{音量|おんりょう}はこのくらいです。'.replace(/\{([^|}]+)\|[^}]+\}/g, '$1'));
   const rt = $('#rt'); rt.value = S.rate; $('#rtv').textContent = S.rate + '×'; rt.oninput = () => { S.rate = +rt.value; $('#rtv').textContent = S.rate + '×'; saveS(); };
   $('#test').onclick = e => TTS.speak('今日はいい天気ですね。', e.currentTarget);

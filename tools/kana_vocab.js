@@ -30,7 +30,8 @@ const M = {
   'カフェ': 'café', 'まさか': 'no way!, surely not', 'レポート': 'report, paper', 'だいぶ': 'a lot, considerably', 'こんなに': 'this much, so', 'まだ': 'still; (not) yet', 'ごめん': 'sorry (casual)', 'いかが': 'how about (polite)',
   'まだまだ': 'still far from it', 'びっくり': 'surprised', 'ホラー': 'horror', 'ピザ': 'pizza', 'スピーチ': 'speech', 'アニメ': 'anime', 'きっかけ': 'trigger, what got it started', 'ラッシュ': 'rush (hour)', 'けが': 'injury',
   'なんだか': 'somehow, kind of', 'ネット': 'the internet', 'ほとんど': 'almost all', 'ただ': 'just, ordinary', 'おじさん': 'middle-aged man, uncle', 'よみがえる': 'to come back (to life)', 'うまい': 'skillful; tasty',
-  'シャッター': 'shutter', 'きっと': 'surely, certainly'
+  'シャッター': 'shutter', 'きっと': 'surely, certainly',
+  'オーブン': 'oven', 'しばらく': 'for a while', 'ページ': 'page'
 };
 const SKIPK = ['points', 'core', 'why', 'blurb', 'tk', 'dolly', 'title', 'short', 'en', 'note', 'tip', 'table'];
 const strs = (o, out = []) => { if (typeof o === 'string') { if (/[ぁ-んァ-ン]/.test(o)) out.push(o); } else if (Array.isArray(o)) o.forEach(x => strs(x, out)); else if (o && typeof o === 'object') for (const k in o) { if (!SKIPK.includes(k)) strs(o[k], out); } return out; };
