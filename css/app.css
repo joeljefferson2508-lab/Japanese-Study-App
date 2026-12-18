@@ -315,3 +315,10 @@ mark.gp,.pt.gp{background:color-mix(in srgb,var(--shu) 18%,transparent);color:in
 .diff>div{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.diff>div>.small{min-width:7.5em}
 .diff ins{text-decoration:none;color:var(--ok);background:var(--ok-soft);border-radius:3px;padding:0 1px}
 .diff del{text-decoration:line-through;color:var(--bad);background:var(--bad-soft);border-radius:3px;padding:0 1px}
+/* What you know */
+.known2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kn{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:calc(var(--radius) - 2px);background:var(--sunk);text-decoration:none;color:var(--ink);transition:border-color var(--fast)}
+.kn:hover{border-color:var(--line-strong)}
+.kn .k{font-size:14px;font-weight:700;color:var(--soft)}.kn b{font:800 clamp(30px,7vw,40px)/1.1 var(--font);letter-spacing:-.02em}
+.kn small{color:var(--soft);font-size:12.5px}.kn .meter{margin:6px 0 2px;background:var(--card)}
+.bignum{font:800 clamp(40px,9vw,54px)/1.05 var(--font);letter-spacing:-.03em}

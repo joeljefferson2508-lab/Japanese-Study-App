@@ -330,6 +330,71 @@ function streak() {
 }
 const searchIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
 
+// ---------- what you know: kanji and vocabulary counts ----------
+// Known = Guru or higher on WaniKani (stage 5+), Learning = Apprentice (1-4). Words taught in the app's own
+// lessons and stories that aren't WaniKani items count as known vocabulary too.
+const dayMs = d => { const [y, m, dd] = d.split('-'); return new Date(+y, m - 1, +dd).getTime(); };
+function knownStats() {
+  const k = { known: [], learning: [], total: 0 }, v = { known: [], learning: [], total: 0, app: [] };
+  const wkVocab = new Set();
+  if (WK.ready) {
+    const asg = new Map([...WK.assignments.values()].map(a => [a.data.subject_id, a]));
+    for (const s of WK.subjects.values()) {
+      if (s.data.hidden_at) continue;
+      const box = s.object === 'kanji' ? k : s.object.includes('vocabulary') ? v : null; if (!box) continue;
+      box.total++;
+      const a = asg.get(s.id), st = a && a.data.started_at && !a.data.hidden ? a.data.srs_stage || 0 : 0;
+      if (st >= 5) box.known.push({ s, st }); else if (st >= 1) box.learning.push({ s, st });
+      if (st >= 1 && box === v && s.data.characters) wkVocab.add(s.data.characters);
+    }
+  }
+  for (const w of taught) if (!wkVocab.has(w)) v.app.push(w);
+  // One snapshot a day, so the stats page can say how much you've grown.
+  if (WK.ready) { const h = LS.get('knownhist', {}), t = today(); const snap = [k.known.length, v.known.length + v.app.length]; if (!h[t] || h[t][0] !== snap[0] || h[t][1] !== snap[1]) { h[t] = snap; const ks = Object.keys(h).sort((x, y) => dayMs(x) - dayMs(y)); while (ks.length > 400) delete h[ks.shift()]; LS.set('knownhist', h); } }
+  return { k, v };
+}
+function knownSince(days) {
+  const h = LS.get('knownhist', {}), cut = Date.now() - days * 86400000;
+  const ks = Object.keys(h).filter(d => dayMs(d) <= cut).sort((x, y) => dayMs(x) - dayMs(y));
+  return ks.length ? h[ks[ks.length - 1]] : null;
+}
+function knownCard() {
+  const { k, v } = knownStats(), vk = v.known.length + v.app.length;
+  if (!WK.ready && !v.app.length) return '';
+  const col = (label, n, wkn, learning, total, tab) => `<a class="kn" href="#known-${tab}"><span class="k">${label}</span><b>${n.toLocaleString()}</b><small>${learning ? learning + ' learning' : 'None learning now'}</small>${total ? `<div class="meter"><i style="width:${Math.min(100, wkn / total * 100)}%"></i></div><small>${Math.round(wkn / total * 100)}% of WaniKani's ${total.toLocaleString()}</small>` : ''}</a>`;
+  return `<h2>What you know</h2><div class="card"><div class="known2">${col('Kanji', k.known.length, k.known.length, k.learning.length, k.total, 'kanji')}${col('Vocabulary', vk, v.known.length, v.learning.length, v.total, 'vocab')}</div>
+    <p class="small mute" style="margin:10px 0 0">Known means Guru or higher on WaniKani${v.app.length ? ', plus words taught in your lessons and stories' : ''}.</p></div>`;
+}
+let knownState = { f: 'known' };
+routes.known = tab => {
+  tab = tab === 'vocab' ? 'vocab' : 'kanji';
+  const { k, v } = knownStats(), box = tab === 'kanji' ? k : v;
+  const vk = v.known.length + v.app.length, nK = tab === 'kanji' ? k.known.length : vk;
+  const wk = knownSince(7), mo = knownSince(30), idx = tab === 'kanji' ? 0 : 1;
+  const grow = [[wk, 'this week'], [mo, 'in the last 30 days']].filter(([h]) => h).map(([h, l]) => `<span class="pill">+${Math.max(0, nK - h[idx])} ${l}</span>`).join('');
+  const STG = ['', 'Apprentice 1', 'Apprentice 2', 'Apprentice 3', 'Apprentice 4', 'Guru 1', 'Guru 2', 'Master', 'Enlightened', 'Burned'];
+  const byStage = n => box.known.filter(x => n === 'guru' ? x.st <= 6 : n === 'master' ? x.st === 7 : n === 'enl' ? x.st === 8 : x.st === 9).length;
+  const draw = () => {
+    const list = (knownState.f === 'learning' ? box.learning : box.known).slice().sort((x, y) => y.st - x.st || x.s.data.level - y.s.data.level);
+    const obj = tab === 'kanji' ? 'kanji' : 'vocabulary';
+    $('#kl').innerHTML = (list.length ? `<div class="results">${list.map(({ s, st }) => `<a class="res ${obj}" href="#item-${s.id}"><span class="g ${(s.data.characters || '').length > 2 ? 'long' : ''}" lang="ja">${esc(s.data.characters || '')}</span><span><b>${esc(s.data.meanings[0].meaning)}</b><span lang="ja">${esc((s.data.readings || []).filter(r => r.primary).map(r => r.reading).join('、'))}</span></span><span class="small faint">L${s.data.level}<br>${STG[st]}</span></a>`).join('')}</div>`
+        : `<p class="mute">${knownState.f === 'learning' ? 'Nothing in Apprentice right now.' : WK.ready ? 'None yet. Items count once they reach Guru.' : 'Connect WaniKani in Settings to see your kanji and vocabulary.'}</p>`)
+      + (tab === 'vocab' && knownState.f === 'known' && v.app.length ? `<h2>Taught in your lessons and stories</h2><div class="nw">${v.app.map(w => `<div class="nwi"><span class="jp" lang="ja">${esc(w)}</span></div>`).join('')}</div>` : '');
+  };
+  main.innerHTML = `<h1>What you know</h1>
+    <div class="seg" role="group" aria-label="Kanji or vocabulary" style="margin:6px 0 14px"><button data-tab="kanji" aria-pressed="${tab === 'kanji'}">Kanji</button><button data-tab="vocab" aria-pressed="${tab === 'vocab'}">Vocabulary</button></div>
+    <div class="card"><div class="row"><div class="sp"><span class="small mute">${tab === 'kanji' ? 'Kanji you know' : 'Words you know'}</span><div class="bignum">${nK.toLocaleString()}</div></div>
+      <div class="stat"><b>${box.learning.length}</b><span>Learning</span></div>${box.total ? `<div class="stat"><b>${Math.max(0, box.total - box.known.length - box.learning.length)}</b><span>Not started</span></div>` : ''}</div>
+      ${box.total ? `<div class="meter"><i style="width:${Math.min(100, box.known.length / box.total * 100)}%"></i></div><p class="small mute" style="margin:0 0 10px">${box.known.length.toLocaleString()} of WaniKani's ${box.total.toLocaleString()} ${tab === 'kanji' ? 'kanji' : 'vocabulary items'}${tab === 'vocab' && v.app.length ? `, plus ${v.app.length} taught in the app` : ''}</p>` : ''}
+      ${grow ? `<div class="row small">${grow}</div>` : ''}
+      ${WK.ready ? `<div class="stages" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[['guru', 'Guru'], ['master', 'Master'], ['enl', 'Enl.'], ['burned', 'Burned']].map(([n, l]) => `<div><b>${byStage(n)}</b><span>${l}</span></div>`).join('')}</div>` : ''}</div>
+    <div class="chips" role="group" aria-label="Filter"><button class="chip" data-f="known" aria-pressed="${knownState.f === 'known'}">Known</button><button class="chip" data-f="learning" aria-pressed="${knownState.f === 'learning'}">Learning</button></div>
+    <div id="kl"></div>`;
+  main.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { location.hash = '#known-' + b.dataset.tab; });
+  main.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { knownState.f = b.dataset.f; main.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+  draw();
+};
+
 // ---------- home: dashboard ----------
 routes.home = () => {
   const nl = nextLesson();
@@ -364,6 +429,7 @@ routes.home = () => {
     ${(() => { const ex = keyExpiry(); if (!ex) return ''; const d = Math.ceil((ex - Date.now()) / 86400000); return d <= 4 ? `<div class="notice"><span class="sp">${d > 0 ? `Your Claude key expires in ${d} day${d === 1 ? '' : 's'}.` : 'Your Claude key has probably expired.'} Make a new one at platform.claude.com/settings/keys and paste it in Settings.</span><a class="btn" href="#settings">Settings</a></div>` : ''; })()}
     ${planCard(true)}
     ${wkHtml}
+    ${knownCard()}
     <h2>Grammar</h2>
     <div class="card"><div class="row"><div class="sp"><span class="small mute">${esc(nlUnit) || 'All units'}</span><h3 style="margin:2px 0 0">${nl ? ruby(nl.title) : 'Every lesson finished'}</h3>${nl ? `<span class="small mute">${esc(nl.short)}</span>` : ''}</div>
       ${nl ? `<a class="btn pri" href="#lesson-${nl.id}">${done.size ? 'Continue' : 'Start lesson 1'}</a>` : ''}</div>
