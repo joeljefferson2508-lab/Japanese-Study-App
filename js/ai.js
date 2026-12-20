@@ -53,6 +53,32 @@ export async function grade({ key, english, model, answer, lesson, known }) {
   return JSON.parse(text);
 }
 
+// Second opinion on an English meaning the learner typed for a Japanese word or sentence.
+const MEAN_SCHEMA = {
+  type: 'object',
+  properties: {
+    acceptable: { type: 'boolean', description: 'true if the learner\'s English conveys the meaning of the Japanese' },
+    note: { type: 'string', description: 'one short sentence in English: what was missed or changed, or a nicer wording; empty if nothing to add' }
+  },
+  required: ['acceptable', 'note'],
+  additionalProperties: false
+};
+export async function gradeMeaning({ key, japanese, reference, answer, word }) {
+  const system = 'You check whether an English-speaking learner understood a Japanese ' + (word ? 'word' : 'sentence') + '. They typed what they think it means in English. ' +
+    'Accept any wording, paraphrase, spelling slip or casual English that shows they understood it, including added or dropped pronouns where the Japanese leaves the subject out. ' +
+    'Turn it down only when the meaning is wrong or a key part is missing or changed: a negative, the tense, who does what to whom, a key word. Be brief and kind.';
+  const user = `Japanese: ${japanese}\nReference meaning: ${reference}\nLearner's answer: ${answer}`;
+  const res = await call(key, {
+    model: 'claude-opus-5-5',
+    max_tokens: 1000,
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: MEAN_SCHEMA } },
+    system,
+    messages: [{ role: 'user', content: user }]
+  });
+  if (res.stop_reason === 'refusal') throw new Error('The grader declined this answer.');
+  return JSON.parse(res.content.filter(b => b.type === 'text').map(b => b.text).join(''));
+}
+
 const GEN_SCHEMA = {
   type: 'object',
   properties: {

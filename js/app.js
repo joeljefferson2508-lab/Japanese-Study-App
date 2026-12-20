@@ -595,7 +595,7 @@ function ckptQuiz(k) {
   const lines = preferKnown(cov.flatMap(l => l.ex.concat(l.read.lines).map(x => [x[0], x[1], l.id])), 12);
   const pool = cov.flatMap(l => l.ex);
   const pick = sample(lines, 10), withL = (q, x) => ({ ...q, lid: x[2] });
-  const words = ckptWords(k), vq = sample(words, 6).map(({ w, m }) => { const o = shuffle([m, ...sample([...new Set(words.map(x => x.m).filter(x => x !== m))], 3)]); return { kind: 'vocab', q: 'What does this word mean?', jp: w, o, a: o.indexOf(m), plainOpts: true, noSay: false }; });
+  const words = ckptWords(k), vq = sample(words, 6).map(({ w, m }) => { const o = shuffle([m, ...sample([...new Set(words.map(x => x.m).filter(x => x !== m))], 3)]); return { kind: 'vocab', q: 'What does this word mean?', jp: w, o, a: o.indexOf(m), plainOpts: true, noSay: false, mean: wordMeanings(w, m), word: true }; });
   const writable = pick.filter(([jp]) => plain(jp).length <= 16);
   return shuffle([
     ...gq(recent, earlier.length ? 5 : 8), ...gq(earlier, earlier.length ? 3 : 0),
@@ -672,7 +672,7 @@ routes.lesson = id => {
   if ($('#diagram')) { try { DIAGRAMS[l.id]($('#diagram'), { ruby, esc, say: (t, b) => TTS.speak(t, b), sayBtn, plain }); } catch (e) { $('#diagram').closest('.card').previousElementSibling.remove(); $('#diagram').remove(); } }
   const dr = $('#nwdrill'); if (dr) dr.onclick = () => {
     const ws = nw.filter(w => w.m), extra = sample([...WK.subjects.values()].filter(x => x.object === 'vocabulary'), 12).map(x => x.data.meanings[0].meaning);
-    const qs = sample(ws, 8).map(w => { const o = shuffle([w.m, ...sample([...new Set(ws.map(x => x.m).concat(extra))].filter(m => m !== w.m), 3)]); return { q: 'What does this mean?', jp: w.r ? `{${w.b}|${w.r}}` : w.b, o, a: o.indexOf(w.m), plainOpts: true, word: w.b }; });
+    const qs = sample(ws, 8).map(w => { const o = shuffle([w.m, ...sample([...new Set(ws.map(x => x.m).concat(extra))].filter(m => m !== w.m), 3)]); return { q: 'What does this mean?', jp: w.r ? `{${w.b}|${w.r}}` : w.b, o, a: o.indexOf(w.m), plainOpts: true, word: w.b, mean: wordMeanings(w.b, w.m) }; });
     dr.remove(); runQuiz($('#nwq'), qs, sc => `<p><b>${sc} / ${qs.length}</b> new words.</p>`, () => {}, { onAnswer: (q, right) => { if (right) teach([q.word]); } });
   };
   $('#shadow').onclick = e => shadowRun(l.read.lines, e.currentTarget, [...$('#playall').closest('.row').nextElementSibling.querySelectorAll('li')]);
@@ -777,7 +777,23 @@ function genBox(l, i) {
 function meaningQ([jp, en], pool, kind) {
   const wrong = sample([...new Set(pool.filter(p => p[1] !== en).map(p => p[1]))], 3);
   const o = shuffle([en, ...wrong]);
-  return { kind: kind || 'read', q: 'What does this mean?', jp, o, a: o.indexOf(en), plainOpts: true };
+  return { kind: kind || 'read', q: 'What does this mean?', jp, o, a: o.indexOf(en), plainOpts: true, mean: enFor(jp, en) };
+}
+// every English translation the app has for this sentence, for typed meaning answers
+let jpIdx = null;
+function enFor(jp, en) {
+  if (!jpIdx) {
+    jpIdx = new Map(); const add = ([j, e]) => { if (!e) return; const k = plain(j), x = jpIdx.get(k) || []; if (!x.includes(e)) x.push(e); jpIdx.set(k, x); };
+    L.forEach(l => l.ex.concat(l.read.lines).forEach(add)); STORIES.forEach(st => storyLines(st).forEach(add));
+  }
+  return [en, ...(jpIdx.get(plain(jp)) || []).filter(x => x !== en)];
+}
+// every meaning a word has: the app's word list, the dictionary and WaniKani (with its accepted extra meanings)
+function wordMeanings(w, m) {
+  const out = Meaning.split(m), g = glossByWord.get(plain(w)), s = WK.ready ? subjectByChars(plain(w)) : null;
+  if (g) out.push(...Meaning.split(g[2]));
+  if (s && s.object !== 'kanji') for (const x of s.data.meanings.concat((s.data.auxiliary_meanings || []).filter(x => x.type === 'whitelist'))) out.push(x.meaning);
+  return [...new Set(out)];
 }
 // Writing question: English prompt, learner types Japanese.
 const writeQ = ([jp, en], lesson) => ({ kind: 'write', q: en, jp, lesson });
@@ -883,6 +899,41 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
   };
   box.addEventListener('click', e => { if (e.target.closest('[data-restart]')) { LS.del(opts.saveKey); go(); } });
   const nextBtn = () => { const b = $('#nx', box); b.onclick = () => { delete box.dataset.locked; i++; show(); }; b.focus(); };
+  const audioBtns = q => {
+    const hb = $('#hear', box), play = r => TTS.speak(plain(q.jp), hb, r)
+      .then(ok => { if (ok !== false || $('#nosound', box) || !document.body.contains(hb)) return; hb.closest('.row').insertAdjacentHTML('afterend', `<div id="nosound" class="card"><p class="small mute">The audio couldn't play here, so read it instead:</p><div class="jp">${ruby(q.jp)}</div></div>`); });
+    hb.onclick = () => play(); $('#slow', box).onclick = () => play(0.65); play();
+  };
+  // Settings › Meaning questions › Type the meaning: the learner writes the English instead of picking it
+  const typedMeaning = (q, head) => {
+    box.innerHTML = `<div class="card">${head}
+      ${q.audioOnly ? `<div class="row" style="margin:14px 0 4px"><button class="btn pri" id="hear">${icon.say} Play</button><button class="btn" id="slow">Slower</button></div>` : ''}
+      <div class="q">${q.audioOnly ? (q.word ? 'What does the word you heard mean?' : 'What does what you heard mean?') : ruby(q.q)}</div>
+      ${q.jp && !q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${q.noSay ? '' : sayBtn(q.jp)}</div>` : ''}
+      <form id="mf" class="ansrow" autocomplete="off"><input class="ans" id="ma" inputmode="text" enterkeyhint="go" placeholder="${q.word ? 'Its meaning in English' : 'What it means, in English'}" autocapitalize="off" spellcheck="true" aria-label="Your answer"><button class="btn pri go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+      <p class="small faint" style="margin:8px 0 0">${q.word ? 'Any of its meanings counts.' : 'Your own words are fine. You can leave out "I", "it" and so on.'}</p><div class="why" id="why"></div></div>`;
+    if (q.audioOnly) audioBtns(q);
+    const inp = $('#ma', box), why = $('#why', box);
+    const model = () => `${q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>` : ''}${q.why ? `<p>${q.whyHtml ? q.why : ruby(q.why)}</p>` : `<p class="small mute" style="margin:8px 0 2px">${q.word ? 'Meaning' : 'Meaning in the lesson'}</p><p>${esc(q.word ? q.mean.slice(0, 4).join(', ') : q.mean[0])}</p>`}`;
+    $('#mf', box).onsubmit = async e => {
+      e.preventDefault(); if (box.dataset.locked) return;
+      const ans = inp.value.trim(); if (!ans) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); return; }
+      box.dataset.locked = 1; inp.readOnly = true;
+      let r = Meaning.check(ans, q.mean), g = null;
+      if (!r.ok && aiKey() && keyKind(aiKey()) === 'ok') {
+        why.innerHTML = `<p class="mute">Checking your answer…</p>`;
+        try { const mod = await import('./ai.js'); g = await mod.gradeMeaning({ key: aiKey(), japanese: plain(q.jp), reference: q.mean.join(' / '), answer: ans, word: !!q.word }); } catch (err) { g = null; }
+      }
+      const right = r.ok || !!(g && g.acceptable);
+      const note = g && g.note ? esc(g.note) : !right && r.why ? esc(r.why) : r.ok && r.typo && r.typo.length ? `Watch the spelling: ${r.typo.map(([a, b]) => `${esc(a)} → <b>${esc(b)}</b>`).join(', ')}.` : '';
+      inp.classList.add(right ? 'ok' : 'bad'); if (!right) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); }
+      finish(right);
+      why.innerHTML = `<p><b>${right ? 'Correct.' : 'Not quite.'}</b>${note ? ' <span>' + note + '</span>' : ''}</p>${model()}<div class="row">${right ? '' : '<button class="btn" id="ovr">Mark as right</button><button class="btn" id="later">Retry later</button>'}<span class="sp"></span><button class="btn pri" id="nx">Next</button></div>`;
+      if (!right) wrongActs(q, () => inp.classList.replace('bad', 'ok'));
+      nextBtn();
+    };
+    inp.focus();
+  };
   const show = () => {
     if (i >= qs.length) { if (opts.saveKey) LS.del(opts.saveKey); box.innerHTML = `<div class="card">${endHtml(score, qs0.length - skipped)}${nextPlanHtml()}</div>`; box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => onAct(b.dataset.act)); return; }
     const q = qs[i];
@@ -942,6 +993,7 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
       inp.focus();
       return;
     }
+    if (S.meanQ === 'type' && Array.isArray(q.mean) && q.mean.length) { typedMeaning(q, head); return; }
     box.innerHTML = `<div class="card">${head}
       ${q.audioOnly ? `<div class="row" style="margin:14px 0 4px"><button class="btn pri" id="hear">${icon.say} Play</button><button class="btn" id="slow">Slower</button></div>` : ''}
       <div class="q">${q.audioOnly ? 'What did you hear?' : ruby(q.q)}</div>
@@ -949,11 +1001,7 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
       <div class="opts">${(() => { // choices that look the same in kanji (来ない/来ない) are shown in kana so they can be told apart
         const pl = q.o.map(o => plain(o)), clash = pl.some((x, k) => pl.indexOf(x) !== k);
         return q.o.map((o, k) => `<button class="opt" data-k="${k}">${q.plainOpts ? esc(o) : `<span class="jp" style="font-size:1.1em;line-height:1.8">${clash ? esc(kanaOf(o)) : ruby(o)}</span>`}</button>`).join(''); })()}</div><div class="why" id="why"></div></div>`;
-    if (q.audioOnly) {
-      const hb = $('#hear', box), play = r => TTS.speak(plain(q.jp), hb, r)
-        .then(ok => { if (ok !== false || $('#nosound', box) || !document.body.contains(hb)) return; hb.closest('.row').insertAdjacentHTML('afterend', `<div id="nosound" class="card"><p class="small mute">The audio couldn't play here, so read it instead:</p><div class="jp">${ruby(q.jp)}</div></div>`); });
-      hb.onclick = () => play(); $('#slow', box).onclick = () => play(0.65); play();
-    }
+    if (q.audioOnly) audioBtns(q);
     box.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       if (box.dataset.locked) return; box.dataset.locked = 1;
       const k = +b.dataset.k, right = k === q.a;
@@ -1023,7 +1071,7 @@ routes.listen = () => {
   const useWk = LS.get('listen.wk', false) && WK.ready;
   let sents = pool.flatMap(l => l.ex.concat(l.read.lines));
   if (useWk) sents = sents.concat(sample(wkSentences(), 40).map(s => [s.jp, s.en]));
-  main.innerHTML = `<h1>Listening</h1><p class="mute">Press play, listen, then pick what it means. The Japanese appears after you answer.${TTS.ok() ? '' : ' <b>This browser has no speech support.</b>'}</p>
+  main.innerHTML = `<h1>Listening</h1><p class="mute">Press play, listen, then ${S.meanQ === 'type' ? 'type' : 'pick'} what it means. The Japanese appears after you answer.${TTS.ok() ? '' : ' <b>This browser has no speech support.</b>'}</p>
     ${WK.ready ? `<label class="row small" style="margin-bottom:10px"><input type="checkbox" id="wkmix" ${useWk ? 'checked' : ''} style="width:22px;height:22px"> Mix in sentences from my WaniKani vocabulary</label>` : ''}
     <div id="quiz"></div>`;
   const cb = $('#wkmix'); if (cb) cb.onchange = () => { LS.set('listen.wk', cb.checked); go(); };
@@ -1400,7 +1448,7 @@ function wordQ(id) {
   const why = `<span class="jp" lang="ja">${ruby(jp)}</span> ${sayBtn(w)} ${esc(v.m)}`;
   if (c.s >= 5) { const o = shuffle([jp, ...[...new Map(others.map(x => [x.w, x.r ? `{${x.w}|${x.r}}` : x.w])).values()].slice(0, 3)]); return { kind: 'vocab', q: `Which word means “${v.m}”?`, o, a: o.indexOf(jp), plainOpts: false, why, whyHtml: true, cid: id }; }
   const o = shuffle([v.m, ...[...new Set(others.map(x => x.m))].slice(0, 3)]);
-  return { kind: 'vocab', q: 'What does this word mean?', jp, o, a: o.indexOf(v.m), plainOpts: true, audioOnly: c.s >= 3, why, whyHtml: true, cid: id };
+  return { kind: 'vocab', q: 'What does this word mean?', jp, o, a: o.indexOf(v.m), plainOpts: true, audioOnly: c.s >= 3, why, whyHtml: true, cid: id, mean: wordMeanings(w, v.m), word: true };
 }
 // ---------- fresh versions of grammar questions ----------
 // Same kind of question, a different sentence each time: the lesson's grammar is blanked out of a sentence you can read
@@ -2237,6 +2285,7 @@ routes.settings = () => {
       <div class="field"><label for="dg">Daily goal</label>${dgoalSelect('dg')}<span class="small faint">Finish today's plan, or study for a set number of minutes. Goal days show on your streak calendar.</span></div>
       <div class="field"><label for="lpd">New grammar lessons a day</label>${lpdSelect('lpd')}<span class="small faint">How many new grammar lessons Today's plan gives you. Auto is 1 a day, or none on Light.</span></div>
       <div class="field"><label for="wkpd">New WaniKani items a day</label>${wkpdSelect('wkpd')}<span class="small faint">How many new WaniKani items Today's plan gives you. Auto matches your lesson batch size.</span></div>
+      <div class="field"><label for="mq">Meaning questions</label><select id="mq"><option value="choice">Multiple choice</option><option value="type">Type the meaning</option></select><span class="small faint">For questions that ask what a word or sentence means, in quizzes, reviews and listening. Typed answers are checked on this device; your own wording is fine${aiKey() ? ', and Claude takes a second look before marking one wrong' : ''}.</span></div>
       <div class="field"><label for="bt">Lesson batch size</label><select id="bt">${[3, 5, 7, 10, 15].map(n => `<option>${n}</option>`).join('')}</select></div>
       <div class="field"><label for="or">Review order</label><select id="or"><option value="random">Random</option><option value="level">Lower levels first</option></select></div>
       <label class="check"><input type="checkbox" id="ap"> Play vocabulary audio after the reading</label></div>
@@ -2259,7 +2308,7 @@ routes.settings = () => {
   const bind = (id, key, conv = v => v, prop = 'value') => { const el = $('#' + id); el[prop] = S[key]; el.onchange = () => { S[key] = conv(el[prop]); saveS(); if (key === 'knownStage') refreshKnown(); }; };
   if (S.speech == null) S.speech = ''; if (!S.cloudVoice) S.cloudVoice = 'ja-JP-Neural2-B'; bind('sp', 'speech'); bind('cv', 'cloudVoice');
   const gkf = $('#gkf'); if (gkf) gkf.onsubmit = async e => { e.preventDefault(); const v = $('#gk').value.trim(); if (!v) return; LS.set('gcloud.key', v); try { await TTS.speakCloud('こんにちは。よろしくお願いします。'); toast('Natural voice is on.'); } catch (err) { toast('Natural voice: ' + err.message); } go(); };
-  const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); $('#wkpd').onchange = e => { S.wkpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#lpd').onchange = e => { S.lpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#dg').onchange = e => { S.dgoal = e.target.value; saveS(); goalCheck(); }; bind('or', 'order'); bind('ap', 'autoplay', Boolean, 'checked'); if (S.speakQ == null) S.speakQ = true; bind('spq', 'speakQ', Boolean, 'checked'); if (S.pitch == null) S.pitch = true; bind('pch', 'pitch', Boolean, 'checked'); $('#pch').addEventListener('change', () => { if (S.pitch) Pitch.load(); });
+  const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); $('#wkpd').onchange = e => { S.wkpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#lpd').onchange = e => { S.lpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#dg').onchange = e => { S.dgoal = e.target.value; saveS(); goalCheck(); }; bind('or', 'order'); if (!S.meanQ) S.meanQ = 'choice'; bind('mq', 'meanQ'); bind('ap', 'autoplay', Boolean, 'checked'); if (S.speakQ == null) S.speakQ = true; bind('spq', 'speakQ', Boolean, 'checked'); if (S.pitch == null) S.pitch = true; bind('pch', 'pitch', Boolean, 'checked'); $('#pch').addEventListener('change', () => { if (S.pitch) Pitch.load(); });
   const vl = $('#vl'), vlShow = () => $('#vlv').textContent = Math.round(TTS.vol() * 100) + '%'; vl.value = TTS.vol(); vlShow(); vl.oninput = () => { S.vol = +vl.value; vlShow(); saveS(); if (TTS.el) TTS.applyVol(TTS.el); }; vl.onchange = () => TTS.speak('{音量|おんりょう}はこのくらいです。'.replace(/\{([^|}]+)\|[^}]+\}/g, '$1'));
   const rt = $('#rt'); rt.value = S.rate; $('#rtv').textContent = S.rate + '×'; rt.oninput = () => { S.rate = +rt.value; $('#rtv').textContent = S.rate + '×'; saveS(); };
   $('#test').onclick = e => TTS.speak('今日はいい天気ですね。', e.currentTarget);
