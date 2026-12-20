@@ -227,7 +227,8 @@ function builderGame(box, list, { onDone } = {}) {
 // ---------- speech ----------
 const TTS = {
   voices: [],
-  load() { if (!('speechSynthesis' in window)) return; const f = () => { TTS.voices = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)); }; f(); speechSynthesis.onvoiceschanged = f; },
+  load() { if (!('speechSynthesis' in window)) return; TTS.refreshVoices(); speechSynthesis.onvoiceschanged = TTS.refreshVoices; },
+  refreshVoices() { if ('speechSynthesis' in window) TTS.voices = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)); },
   ok: () => 'speechSynthesis' in window,
   // Phones only allow speech after the first tap, and Safari drops a sentence started right after cancel(),
   // so: unlock on the first touch, and wait a moment after cancelling before speaking again.
@@ -290,18 +291,36 @@ const TTS = {
   loadRec() { if (!TTS.rec) TTS.rec = fetch('audio/index.json').then(r => r.ok ? r.json() : { files: {} }).catch(() => ({ files: {} })); return TTS.rec; },
   fnv(t) { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(t)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); },
   async speakRec(text, btn, rate) { const idx = await TTS.loadRec(); const h = TTS.fnv(text); if (!idx.files || !idx.files[h]) return false; await TTS.playUrl('audio/' + h + '.mp3', btn, rate); return true; },
+  // Always resolves: true once something played, false when no voice could play it (then the caller can show the text),
+  // null when the browser wants a tap first.
   speak(text, btn, rate) {
-    if (S.speech === 'device') return TTS.speakOther(text, btn, rate);
-    return TTS.speakRec(text, btn, rate).then(ok => ok || TTS.speakOther(text, btn, rate), () => TTS.speakOther(text, btn, rate));
+    const rec = S.speech === 'device' ? Promise.resolve(false) : TTS.speakRec(text, btn, rate).catch(e => e && e.name === 'AbortError' ? null : false);
+    return rec.then(ok => ok || ok === null ? ok : TTS.speakOther(text, btn, rate));
   },
-  speakOther(text, btn, rate) {
-    const warn = err => { if (!TTS.onlineWarned) { TTS.onlineWarned = true; toast(err && err.name === 'NotAllowedError' ? 'Tap the speaker or Play to hear it.' : err && err.message && err.message !== 'audio' ? 'Natural voice: ' + err.message : 'The online voice didn\'t load, so the phone\'s own voice is used (it\'s muted when the ringer is off).'); } };
-    if (TTS.cloudKey() && S.speech !== 'device') return TTS.speakCloud(text, btn, rate).catch(err => { warn(err); return TTS.online() ? TTS.speakOnline(text, btn, rate).catch(() => TTS.speakDevice(text, btn, rate)) : TTS.speakDevice(text, btn, rate); });
-    if (TTS.online()) return TTS.speakOnline(text, btn, rate).catch(err => { warn(err); return TTS.speakDevice(text, btn, rate); });
-    return TTS.speakDevice(text, btn, rate);
+  // Sentences without a recording (WaniKani sentences, Claude replies): Google voice with a key, else the online
+  // voice or the device's own Japanese voice. A device with no Japanese voice reads Japanese as silence, so then
+  // the online voice goes first, and each one that fails hands over to the next.
+  async speakOther(text, btn, rate) {
+    TTS.refreshVoices();
+    const dev = () => TTS.speakDevice(text, btn, rate), onl = () => TTS.speakOnline(text, btn, rate);
+    const steps = [];
+    if (TTS.cloudKey() && S.speech !== 'device') steps.push(() => TTS.speakCloud(text, btn, rate));
+    if (TTS.voices.length && (S.speech === 'device' || !TTS.online())) steps.push(dev, onl); else steps.push(onl, dev);
+    let err = null;
+    for (const step of steps) {
+      try { if (await step() !== false) return true; } catch (e) { err = e; if (e && /^(NotAllowed|Abort)Error$/.test(e.name)) break; }
+    }
+    if (btn) btn.classList.remove('on');
+    if (err && err.name === 'AbortError') return null; // another sentence started
+    if (err && err.name === 'NotAllowedError') { toast('Tap the speaker or Play to hear it.'); return null; }
+    if (!TTS.failWarned) {
+      TTS.failWarned = true;
+      toast(TTS.voices.length ? 'This sentence couldn\'t be played. Check your connection, or try Settings › Listening › Voice source.' : 'This sentence couldn\'t be played: the online voice didn\'t load and this device has no Japanese voice. Check your connection.');
+    }
+    return false;
   },
   speakDevice(text, btn, rate) {
-    if (!TTS.ok()) { toast('Speech is not available in this browser.'); return Promise.resolve(); }
+    if (!TTS.ok() || !TTS.voices.length) return Promise.resolve(false);
     const busy = speechSynthesis.speaking || speechSynthesis.pending;
     if (busy) speechSynthesis.cancel();
     return new Promise(res => {
@@ -311,13 +330,13 @@ const TTS = {
         const v = TTS.voices.find(v => v.name === S.voice) || TTS.voices.find(v => /ja[-_]JP/i.test(v.lang)) || TTS.voices[0]; if (v) u.voice = v;
         let started = false, t = 0;
         if (btn) btn.classList.add('on');
-        const end = () => { clearTimeout(t); btn && btn.classList.remove('on'); res(); };
+        const end = () => { clearTimeout(t); btn && btn.classList.remove('on'); res(started); };
         u.onstart = () => { started = true; };
         u.onend = u.onerror = end;
         try { speechSynthesis.resume(); } catch {}
         speechSynthesis.speak(u);
         // nothing started: tell the learner once why (no Japanese voice, or the phone is on silent)
-        t = setTimeout(() => { if (!started) { end(); if (!TTS.warned) { TTS.warned = true; toast(TTS.voices.length ? 'No sound? Try Settings › Listening › Voice source › Online voice, which plays even with the ringer off.' : 'No Japanese voice found. Add one in your device\'s speech settings (on iPhone: Settings › Accessibility › Spoken Content › Voices › Japanese).'); } } }, 2500);
+        t = setTimeout(() => { if (!started) end(); }, 2500);
       };
       busy ? setTimeout(go, 120) : go();
     });
@@ -930,7 +949,11 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
       <div class="opts">${(() => { // choices that look the same in kanji (来ない/来ない) are shown in kana so they can be told apart
         const pl = q.o.map(o => plain(o)), clash = pl.some((x, k) => pl.indexOf(x) !== k);
         return q.o.map((o, k) => `<button class="opt" data-k="${k}">${q.plainOpts ? esc(o) : `<span class="jp" style="font-size:1.1em;line-height:1.8">${clash ? esc(kanaOf(o)) : ruby(o)}</span>`}</button>`).join(''); })()}</div><div class="why" id="why"></div></div>`;
-    if (q.audioOnly) { const play = r => TTS.speak(plain(q.jp), $('#hear', box), r); $('#hear', box).onclick = () => play(); $('#slow', box).onclick = () => play(0.65); play(); }
+    if (q.audioOnly) {
+      const hb = $('#hear', box), play = r => TTS.speak(plain(q.jp), hb, r)
+        .then(ok => { if (ok !== false || $('#nosound', box) || !document.body.contains(hb)) return; hb.closest('.row').insertAdjacentHTML('afterend', `<div id="nosound" class="card"><p class="small mute">The audio couldn't play here, so read it instead:</p><div class="jp">${ruby(q.jp)}</div></div>`); });
+      hb.onclick = () => play(); $('#slow', box).onclick = () => play(0.65); play();
+    }
     box.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       if (box.dataset.locked) return; box.dataset.locked = 1;
       const k = +b.dataset.k, right = k === q.a;
