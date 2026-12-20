@@ -285,7 +285,19 @@ const TTS = {
   async speakCloud(text, btn, rate) { if (btn) btn.classList.add('on'); const url = await TTS.cloudUrl(text).catch(e => { btn && btn.classList.remove('on'); throw e; }); try { await TTS.playUrl(url, btn, rate); } finally { URL.revokeObjectURL(url); } },
   // Record a lesson's sentences ahead of time so they play instantly (and offline)
   prefetch(list) { if (!TTS.cloudKey()) return; (async () => { for (const t of list) { try { const u = await TTS.cloudUrl(t); URL.revokeObjectURL(u); } catch { return; } } })(); },
-  speakOnline(text, btn, rate) { return TTS.playUrl('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ja&q=' + encodeURIComponent(text.slice(0, 190)), btn, rate); },
+  // The online voice takes at most ~200 characters, so longer text (chat replies) is played in sentence-sized pieces.
+  chunks(text, max = 180) {
+    const out = []; let cur = '';
+    for (const part of text.match(/[^。！？!?\n]+[。！？!?\n]*/g) || [text]) {
+      for (let k = 0; k < part.length; k += max) { const p = part.slice(k, k + max); if ((cur + p).length > max && cur) { out.push(cur); cur = ''; } cur += p; }
+    }
+    if (cur.trim()) out.push(cur);
+    return out.map(x => x.trim()).filter(Boolean);
+  },
+  async speakOnline(text, btn, rate) {
+    const parts = TTS.chunks(text), id = TTS.onlineRun = (TTS.onlineRun || 0) + 1;
+    for (const p of parts) { if (TTS.onlineRun !== id) return; await TTS.playUrl('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ja&q=' + encodeURIComponent(p), btn, rate); }
+  },
   // Recorded audio (audio/*.mp3, made with tools/record_audio.py): the natural voice for every lesson sentence
   rec: null,
   loadRec() { if (!TTS.rec) TTS.rec = fetch('audio/index.json').then(r => r.ok ? r.json() : { files: {} }).catch(() => ({ files: {} })); return TTS.rec; },
