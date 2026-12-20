@@ -163,7 +163,7 @@ ruby rt{font-size:.5em;color:var(--faint)}
 .item .ch{font:400 clamp(56px,15vw,104px)/1.15 "Klee One",var(--jp);word-break:keep-all}
 .item img{height:clamp(56px,15vw,104px);filter:invert(1)}
 .ask{padding:9px;text-align:center;font-weight:700;border-radius:var(--radius);margin-bottom:8px;font-size:15px}
-.ask.meaning{background:var(--sunk);color:var(--ink)}.ask.reading{background:var(--ink);color:var(--paper)}
+.ask.meaning{background:#f4f4f4;color:#1f1f1f;border:1px solid #cfcfcf}.ask.reading{background:#262626;color:#fff;border:1px solid #4a4a4a}
 .ans{width:100%;font-size:22px;padding:12px 14px;text-align:center;border-radius:var(--radius);border:1.5px solid var(--line-strong);background:var(--card);transition:border-color var(--fast),background var(--fast)}
 .jpin{font-family:var(--jp)}
 .ansrow{display:flex;gap:8px;align-items:stretch}.ansrow .ans{flex:1}
