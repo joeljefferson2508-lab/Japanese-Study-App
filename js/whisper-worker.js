@@ -1,7 +1,12 @@
 // On-device speech checker: OpenAI's Whisper model running in this browser with Transformers.js.
 // The library comes from jsDelivr and the model from Hugging Face, once; sw.js and Transformers.js keep both
 // on the device, so it works offline afterwards. js/whisper.js talks to this worker.
-import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
+//
+// Besides writing down what it heard, it checks the sentence you were asked to say: it asks the model how
+// likely that exact sentence is for your recording, next to its own best guess. A plain transcription of a
+// learner often lands on a different word that sounds alike, or other kanji; this check doesn't, so a sentence
+// said clearly passes even when the transcription looks off, while a wrong particle or word still shows.
+import { pipeline, env, Tensor } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
 env.allowLocalModels = false;
 
 let asr = null, loading = null, loadedModel = '';
@@ -28,6 +33,54 @@ function load(model, progress) {
   loading.catch(() => { loading = null; asr = null; });
   return loading;
 }
+
+// ---- sentence check ----
+const PROMPT = '<|startoftranscript|><|ja|><|transcribe|><|notimestamps|>';
+// Log-probability of each token of ids (and the end), given the recording's encoding
+async function tokenScores(t, enc, prompt, ids) {
+  const seq = prompt.concat(ids, [t.tokenizer.eos_token_id]);
+  const input = new Tensor('int64', BigInt64Array.from(seq.slice(0, -1).map(BigInt)), [1, seq.length - 1]);
+  const out = await t.model({ encoder_outputs: enc, decoder_input_ids: input });
+  const V = out.logits.dims[2], data = out.logits.data, lp = [];
+  for (let p = prompt.length - 1; p < seq.length - 1; p++) {
+    const o = p * V; let max = -Infinity, sum = 0;
+    for (let v = 0; v < V; v++) if (data[o + v] > max) max = data[o + v];
+    for (let v = 0; v < V; v++) sum += Math.exp(data[o + v] - max);
+    lp.push(data[o + seq[p + 1]] - max - Math.log(sum));
+  }
+  return lp;
+}
+const total = a => a.reduce((x, y) => x + y, 0);
+async function transcribeAndCheck(t, audio, targets) {
+  const { input_features } = await t.processor(audio);
+  const { encoder_outputs: enc } = await t.model._prepare_encoder_decoder_kwargs_for_generation({
+    inputs_tensor: input_features, model_inputs: { input_features }, model_input_name: 'input_features', generation_config: { guidance_scale: null }
+  });
+  const prompt = t.tokenizer.encode(PROMPT, { add_special_tokens: false });
+  const gen = await t.model.generate({ inputs: input_features, encoder_outputs: enc, decoder_input_ids: [prompt], max_new_tokens: 120 });
+  const eot = t.tokenizer.eos_token_id;
+  const all = gen.tolist()[0].map(Number), ids = [];
+  for (const i of all.slice(prompt.length)) { if (i === eot) break; if (i < eot) ids.push(i); }
+  const res = { text: t.tokenizer.decode(ids, { skip_special_tokens: true }).trim() };
+  if (!targets || !targets.length || !ids.length) return res;
+  const free = await tokenScores(t, enc, prompt, ids);
+  res.free = total(free);
+  // the way of writing the sentence that best fits the recording (kanji, kana, with or without commas…)
+  let best = null;
+  for (const s of targets) {
+    const tid = t.tokenizer.encode(s, { add_special_tokens: false });
+    if (!tid.length) continue;
+    const lp = await tokenScores(t, enc, prompt, tid);
+    if (!best || total(lp) > best.sum) best = { s, tid, lp, sum: total(lp) };
+  }
+  if (!best) return res;
+  // where each token sits in the sentence, to point at the part that sounded off
+  const at = [0];
+  for (let i = 1; i <= best.tid.length; i++) at.push(t.tokenizer.decode(best.tid.slice(0, i), { skip_special_tokens: true }).replace(/\uFFFD+$/, '').length);
+  res.check = { s: best.s, gap: Math.max(0, res.free - best.sum), n: best.tid.length, tokens: best.lp.slice(0, -1).map((v, i) => [at[i], Math.max(at[i + 1], at[i] + 1), v]) };
+  return res;
+}
+
 self.onmessage = async ({ data }) => {
   const { id, type, model } = data;
   try {
@@ -37,8 +90,14 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ id, type: 'ready' });
     } else if (type === 'run') {
       const t = await load(model);
-      const out = await t(data.audio, { language: 'japanese', task: 'transcribe' });
-      self.postMessage({ id, type: 'result', text: String((out && out.text) || '').trim() });
+      let r;
+      try { r = await transcribeAndCheck(t, data.audio, data.targets); }
+      catch (e) {
+        // if the sentence check can't run here, still write down what was heard
+        const out = await t(data.audio, { language: 'japanese', task: 'transcribe' });
+        r = { text: String((out && out.text) || '').trim() };
+      }
+      self.postMessage({ id, type: 'result', ...r });
     }
   } catch (e) { self.postMessage({ id, type: 'error', message: String((e && e.message) || e) }); }
 };

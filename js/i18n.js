@@ -178,6 +178,8 @@
     "Can't talk right now: skip speaking": '今は話せない：スピーキングをとばす',
     'Speaking questions in lesson quizzes': 'レッスンのクイズにスピーキング問題を入れる',
     'Great.': 'すばらしい。',
+    'Listen to this part:': 'この部分をよく聞いて：', 'Heard:': '聞き取り：', 'Set it up': '設定する',
+    "For more accurate checking, set up the built-in speech checker. It checks the exact sentence you're saying instead of guessing what you said, and points at the part that was off.": 'もっと正確にチェックするには、内蔵の発音チェッカーを設定しましょう。何を言ったか推測するのではなく、言うべき文そのものをチェックし、ずれた部分を示します。',
     'Good, close enough.': 'いいですね、ほぼ正解。',
     'Mark it myself': '自分で採点する',
     'What to work on': '取り組むべきこと',

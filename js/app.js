@@ -1176,8 +1176,9 @@ const Speech = {
   local: () => !!(window.Whisper && Whisper.installed()),
   can: () => Speech.local() || (!!Speech.SR && !Speech.broken),
   canRecord: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder),
-  listen() {
-    if (Speech.local()) return Whisper.listen();
+  // jp (optional): the sentence the learner was asked to say, so the checker can test it directly
+  listen(jp) {
+    if (Speech.local()) return Whisper.listen(jp ? speechTargets(jp) : null);
     return new Promise((res, rej) => {
       let r; try { r = new Speech.SR(); } catch (e) { return rej(e); }
       r.lang = 'ja-JP'; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
@@ -1205,12 +1206,51 @@ const Speech = {
 const kanaOf = jp => jp.replace(/\{([^|}]+)\|([^}]+)\}/g, '$2');
 const normS = s => Kana.kataToHira(String(s).normalize('NFKC')).replace(/[\s。、．，,.!！?？「」『』〜~ー・…]/g, '');
 function lcs(a, b) { let prev = new Array(b.length + 1).fill(0); for (let i = 1; i <= a.length; i++) { const cur = [0]; for (let j = 1; j <= b.length; j++) cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]); prev = cur; } return prev[b.length]; }
-// How close what was heard is to the sentence: compares with both its kanji spelling and its kana reading.
+// The ways the sentence could be written down: kanji, kana, each word in kana on its own, with and without commas
+function speechTargets(jp) {
+  const parts = [];
+  jp.replace(/\{([^|}]+)\|([^}]+)\}|([^{]+)/g, (m, k, r, t) => { parts.push(t != null ? [t] : [k, r]); return m; });
+  const words = parts.map((p, i) => p.length > 1 ? i : -1).filter(i => i >= 0);
+  const make = kana => parts.map((p, i) => p.length > 1 && kana(i) ? p[1] : p[0]).join('');
+  const forms = [make(() => false), make(() => true)];
+  if (words.length > 1) words.slice(0, 6).forEach(w => forms.push(make(i => i === w)));
+  const out = new Set();
+  for (const f of forms) { const a = f.replace(/[「」『』]/g, '').replace(/[。！？!?]+$/, '').trim(); out.add(a); out.add(a.replace(/[、，,]/g, '')); }
+  return [...out].filter(Boolean).slice(0, 16);
+}
+// What was heard, in kana where it uses the sentence's own kanji words (so 祖母 heard for そぼ, or そぼ for 祖母, match)
+function heardKana(heard, jp) {
+  let h = String(heard).normalize('NFKC');
+  const words = [...jp.matchAll(/\{([^|}]+)\|([^}]+)\}/g)].sort((a, b) => b[1].length - a[1].length);
+  for (const [, k, r] of words) h = h.split(k).join(r);
+  return h;
+}
+// How close what was heard is to the sentence.
+// With the built-in checker, alts.check says how likely the sentence itself is for the recording, next to the
+// checker's own best guess: that's the score, because a learner's clear sentence is often written down as a
+// different word that sounds alike, while a wrong particle still costs it. alts.check.tokens point at the
+// weakest part. The browser's checker only gives text: compared in kana and as written.
+const CHECK_PASS = 1.2; // gap per √token at which a sentence counts as said (75%); tuned on recorded sentences
 function speechScore(alts, jp) {
   const targets = [normS(plain(jp)), normS(kanaOf(jp))];
-  let best = 0, heard = alts[0] || '';
-  for (const a of alts) { const x = normS(a); for (const t of targets) { const s = 2 * lcs(x, t) / ((x.length + t.length) || 1); if (s > best) { best = s; heard = a; } } }
-  return { score: best, heard };
+  let best = 0, heard = alts[0] || '', weak = '';
+  for (const a of alts) {
+    for (const x of [normS(a), normS(heardKana(a, jp))]) for (const t of targets) {
+      const s = x === t ? 1 : 2 * lcs(x, t) / ((x.length + t.length) || 1);
+      if (s > best) { best = s; heard = a; }
+    }
+  }
+  const c = alts.check;
+  if (c && best < 1) {
+    const score = Math.pow(0.75, c.gap / Math.sqrt(c.n) / CHECK_PASS);
+    best = score;
+    if (score >= 0.75) heard = c.s;
+    else {
+      const w = c.tokens.reduce((m, q) => q[2] < m[2] ? q : m, [0, 0, 0]);
+      if (w[2] < -2.5) weak = c.s.slice(w[0], w[1]).trim();
+    }
+  }
+  return { score: best, heard, weak };
 }
 // Plain-language reason for a speech or microphone error, and whether to switch to record-and-compare
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -1264,13 +1304,13 @@ function speakCard(box, jp, en, { shadow = false, retry = false, onResult } = {}
     }
     stopped = false; mic.classList.add('on'); mic.innerHTML = micIcon + ' Listening… (tap when done)'; out.innerHTML = '';
     try {
-      const alts = await Speech.listen();
-      const { score, heard } = speechScore(alts, jp), pct = Math.round(score * 100);
+      const alts = await Speech.listen(jp);
+      const { score, heard, weak } = speechScore(alts, jp), pct = Math.round(score * 100);
       const right = score >= 0.75;
       // stopped before finishing the sentence: don't count it as a try
       if (!right && stopped && score < 0.5) { out.innerHTML = `<p class="small mute" style="margin:0">Stopped early${heard ? ` (heard <span class="jp" lang="ja">${esc(heard)}</span>)` : ''}. Tap and say the whole sentence.</p>`; return; }
       tries++;
-      out.innerHTML = `<p style="margin:0"><b>${right ? (score >= 0.9 ? 'Great.' : 'Good, close enough.') : 'Not quite.'}</b> <span class="small mute">${pct}% match</span></p><p class="small" style="margin:4px 0">Heard: <span class="jp" lang="ja">${esc(heard)}</span></p>`;
+      out.innerHTML = `<p style="margin:0"><b>${right ? (score >= 0.9 ? 'Great.' : 'Good, close enough.') : 'Not quite.'}</b> <span class="small mute">${pct}% match</span></p><p class="small" style="margin:4px 0">Heard: <span class="jp" lang="ja">${esc(heard)}</span></p>${weak ? `<p class="small" style="margin:4px 0">Listen to this part: <b class="jp" lang="ja">${esc(weak)}</b></p>` : ''}`;
       reveal();
       if (right || !retry || tries >= 3) settle(right);
       else if (!right) out.insertAdjacentHTML('beforeend', `<p class="small mute" style="margin:0">Listen to the model and try again${tries < 2 ? '' : ' (last try)'}.</p>`);
@@ -1292,6 +1332,7 @@ routes.speak = () => {
   main.innerHTML = `<h1>Speaking</h1><p class="mute">Say sentences out loud. Read aloud shows the sentence; shadowing plays it first and you repeat it. ${Speech.can() ? 'Your browser listens and checks how close you were.' : Speech.canRecord() ? 'Record yourself, then compare with the natural voice.' : 'Say it, then mark yourself.'} Sentences come from lessons you've finished.</p>
     <div class="seg" role="group" aria-label="Mode" style="margin-bottom:12px"><button data-m="read" aria-pressed="${mode === 'read'}">Read aloud</button><button data-m="shadow" aria-pressed="${mode === 'shadow'}">Shadowing</button></div>
     ${Speech.lastWhy ? `<p class="small warnline">${Speech.lastWhy} For now you record yourself and compare.</p>` : ''}
+    ${!Speech.local() && window.Whisper && Whisper.supported() ? `<div class="notice"><span class="sp">For more accurate checking, set up the built-in speech checker. It checks the exact sentence you're saying instead of guessing what you said, and points at the part that was off.</span><a class="btn" href="#settings">Set it up</a></div>` : ''}
     <div id="quiz"></div>
     <details class="card" style="margin-top:14px"><summary>Speaking not working? Check your microphone</summary><p class="small mute">Tests the microphone first, then the browser's Japanese speech checker, and says what's wrong.</p><button class="btn" id="mictest">${micIcon} Run the check</button><div id="micres" class="small" style="margin-top:10px"></div></details>`;
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { sessionStorage.setItem('speakMode', b.dataset.m); LS.del('quiz.speak'); go(); });
@@ -2036,7 +2077,7 @@ async function shadowRun(lines, btn, els, check = false) {
     if (check && Speech.can()) {
       btn.innerHTML = '■ Your turn: say it';
       try {
-        const alts = await Speech.listen(), { score } = speechScore(alts, lines[k][0]), pct = Math.round(score * 100);
+        const alts = await Speech.listen(lines[k][0]), { score } = speechScore(alts, lines[k][0]), pct = Math.round(score * 100);
         scores.push(score);
         if (el) { el.classList.add(score >= 0.75 ? 'ok' : 'miss'); el.insertAdjacentHTML('beforeend', `<span class="shscore">${pct}%</span>`); }
       } catch (err) {

@@ -37,23 +37,28 @@
     remove: function () { localStorage.removeItem('whisper.ok'); if (worker) { worker.terminate(); worker = null; } return caches.delete('transformers-cache'); },
     rec: null,
     // Same promise shape as the browser's checker in app.js: resolves to a list of what was heard,
-    // rejects with Error('no-speech' | 'not-allowed' | 'audio-capture' | 'local: …')
-    listen: function () {
+    // rejects with Error('no-speech' | 'not-allowed' | 'audio-capture' | 'local: …').
+    // targets (optional): ways of writing the sentence that was asked for; the list then also carries
+    // .check, how well the recording fits it (see js/whisper-worker.js)
+    listen: function (targets) {
       return new Promise(function (res, rej) {
         call({ type: 'load', model: Whisper.model() }).catch(function () {}); // warm up while you speak
         navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then(function (stream) {
           var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), src = ac.createMediaStreamSource(stream);
-          var proc = ac.createScriptProcessor(4096, 1, 1), chunks = [], t0 = Date.now(), floor = null, voiced = false, lastVoice = 0, done = false;
+          var proc = ac.createScriptProcessor(4096, 1, 1), chunks = [], t0 = Date.now(), floor = null, voiced = false, lastVoice = 0, done = false, first = -1, last = -1;
           var finish = function (why) {
             if (done) return; done = true; Whisper.rec = null;
             try { proc.disconnect(); src.disconnect(); } catch (e) {}
             stream.getTracks().forEach(function (t) { t.stop(); });
             var rate = ac.sampleRate; ac.close();
             if (!voiced) return rej(new Error(why === 'stop' ? 'aborted' : 'no-speech'));
-            var n = chunks.reduce(function (a, c) { return a + c.length; }, 0), all = new Float32Array(n), o = 0;
-            chunks.forEach(function (c) { all.set(c, o); o += c.length; });
-            Whisper.resample(all, rate).then(function (pcm) { return call({ type: 'run', model: Whisper.model(), audio: pcm }); })
-              .then(function (d) { d.text ? res([d.text]) : rej(new Error('no-speech')); })
+            // keep from just before you started talking to just after you stopped: long silences make Whisper
+            // invent words
+            var pad = Math.ceil(0.4 * rate / 4096), keep = chunks.slice(Math.max(0, first - pad), last + pad + 1);
+            var n = keep.reduce(function (a, c) { return a + c.length; }, 0), all = new Float32Array(n), o = 0;
+            keep.forEach(function (c) { all.set(c, o); o += c.length; });
+            Whisper.resample(all, rate).then(function (pcm) { return call({ type: 'run', model: Whisper.model(), audio: pcm, targets: targets || null }); })
+              .then(function (d) { if (!d.text) return rej(new Error('no-speech')); var alts = [d.text]; if (d.check) alts.check = d.check; res(alts); })
               .catch(function (e) { rej(new Error('local: ' + e.message)); });
           };
           proc.onaudioprocess = function (e) {
@@ -61,9 +66,9 @@
             var rms = Math.sqrt(s / x.length), now = Date.now();
             chunks.push(new Float32Array(x));
             if (floor == null || now - t0 < 300) floor = floor == null ? rms : Math.min(floor, rms);
-            if (rms > Math.max(0.012, floor * 3)) { voiced = true; lastVoice = now; }
+            if (rms > Math.max(0.012, floor * 3)) { voiced = true; lastVoice = now; if (first < 0) first = chunks.length - 1; last = chunks.length - 1; }
             if (!voiced && now - t0 > 7000) finish('quiet');
-            else if (voiced && now - lastVoice > 1300) finish('pause');
+            else if (voiced && now - lastVoice > (targets ? 2000 : 1300)) finish('pause');
             else if (now - t0 > 15000) finish('long');
           };
           src.connect(proc); proc.connect(ac.destination);
