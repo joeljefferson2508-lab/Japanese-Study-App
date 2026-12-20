@@ -193,14 +193,17 @@
     if (kind === 'meaning') {
       const a = norm(answer); if (!a) return { empty: true };
       // typed the reading instead of the meaning (in kana, or romaji that spells a reading): try again
-      const asKana = Kana.kataToHira(Kana.toKana(answer.trim().toLowerCase(), true));
-      if (/[぀-ヿ一-龯]/.test(answer) || (d.readings || []).some(r => Kana.kataToHira(r.reading) === asKana)) return { retry: 'We want the meaning, not the reading.' };
+      // but a meaning spelled the same as the reading (寿司 = sushi, 忍者 = ninja) is a right answer, so check meanings first
       const good = d.meanings.map(m => m.meaning).concat((d.auxiliary_meanings || []).filter(m => m.type === 'whitelist').map(m => m.meaning));
       const bad = (d.auxiliary_meanings || []).filter(m => m.type === 'blacklist').map(m => norm(m.meaning));
       if (bad.includes(a)) return { ok: false };
-      for (const g of good) if (norm(g) === a) return { ok: true };
       const la = loose(answer);
-      for (const g of good) if (loose(g) === la) return { ok: true };
+      if (!/[぀-ヿ一-龯]/.test(answer)) {
+        for (const g of good) if (norm(g) === a) return { ok: true };
+        for (const g of good) if (loose(g) === la) return { ok: true };
+      }
+      const asKana = Kana.kataToHira(Kana.toKana(answer.trim().toLowerCase(), true));
+      if (/[぀-ヿ一-龯]/.test(answer) || (d.readings || []).some(r => Kana.kataToHira(r.reading) === asKana)) return { retry: 'We want the meaning, not the reading.' };
       // typos: compare loosely, and don't accept something that is exactly another word's blacklisted meaning
       // a real word with its own meaning elsewhere on WaniKani (cat for car) is a different answer, not a typo
       if (!W._meanings || W._meanings.size0 !== W.subjects.size) { W._meanings = new Set(); W._meanings.size0 = W.subjects.size; for (const x of W.subjects.values()) for (const mm of x.data.meanings || []) W._meanings.add(loose(mm.meaning)); }
@@ -210,8 +213,10 @@
       return { ok: false };
     }
     // typed the meaning instead of the reading: try again
+    // unless the romaji also spells an accepted reading (sushi for すし)
     const m = norm(answer);
-    if (m && d.meanings.concat((d.auxiliary_meanings || []).filter(x => x.type === 'whitelist')).some(x => norm(x.meaning) === m)) return { retry: 'We want the reading, not the meaning.' };
+    const asRead = Kana.kataToHira(Kana.toKana(answer.trim().toLowerCase(), true));
+    if (m && !(d.readings || []).some(r => r.accepted_answer && Kana.kataToHira(r.reading) === asRead) && d.meanings.concat((d.auxiliary_meanings || []).filter(x => x.type === 'whitelist')).some(x => norm(x.meaning) === m)) return { retry: 'We want the reading, not the meaning.' };
     const a = Kana.kataToHira(Kana.toKana(answer.trim(), true)); if (!a) return { empty: true };
     if (/[a-z]/i.test(a)) return { invalid: true };
     const rs = d.readings || [];
