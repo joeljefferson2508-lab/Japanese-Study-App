@@ -3,6 +3,17 @@
 // translations) and WaniKani item data are left as they are.
 (function () {
   var EXACT = {
+    "Pick your lessons": "レッスンを選ぶ",
+    "Pick what to learn": "覚えるものを選ぶ",
+    "Select all": "すべて選択",
+    "Clear": "クリア",
+    "All in group": "グループをすべて",
+    "Tap items to select them": "アイテムをタップして選択",
+    "Choose exactly which WaniKani lessons to do, like the Lesson Picker on the WaniKani website. They're taught and quizzed together, then sent to WaniKani as started.": "WaniKaniのサイトのレッスンピッカーのように、やりたいレッスンを選べます。まとめて学んでクイズをしたあと、WaniKaniに開始済みとして送られます。",
+    "Choose which of your WaniKani kanji and words to learn to write next. You trace each one, then write them all from memory.": "次に書き方を覚えるWaniKaniの漢字と単語を選びます。一つずつなぞってから、すべてお手本なしで書きます。",
+    "Pick lessons instead": "レッスンを選ぶ",
+    "Pick which lessons to do": "やるレッスンを選ぶ",
+    "Choose items, like WaniKani's Lesson Picker": "WaniKaniのレッスンピッカーのように選ぶ",
     "Handwriting reviews": "手書きの復習",
     "Character practice": "文字の練習",
     "Handwriting reviews (WaniKani)": "手書きの復習(WaniKani)",
@@ -359,6 +370,7 @@
     'Reread the lesson': 'レッスンを読み直す', 'See them': '見る'
   });
   var RX = [
+    [/^(\d+) selected$/, '$1件選択中'],
     [/^(\d+) due now$/, '$1件 復習できます'], [/^(\d+) new · (\d+) waiting$/, '新しい$1件・残り$2件'], [/^Next (.+)$/, '次は $1'],
     [/^(\d+) learned\.$/, '$1件覚えました。'], [/^Review (\d+) of (\d+)$/, '復習 $1 / $2'], [/^Keep going \((\d+) left\)$/, '続ける(残り$1件)'],
     [/^Up to (.+)\.$/, '$1に上がりました。'], [/^Down to (.+)\.$/, '$1に下がりました。'], [/^(\d+) reviews due$/, '復習$1件'], [/^(\d+) new to learn$/, '新しく覚える$1件'],

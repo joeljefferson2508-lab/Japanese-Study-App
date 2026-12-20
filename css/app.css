@@ -361,3 +361,11 @@ mark.gp,.pt.gp{background:color-mix(in srgb,var(--shu) 18%,transparent);color:in
 .calkey.g{background:var(--ai)}.calkey.s{background:var(--ai-soft)}.calkey.r{outline:1.5px dashed var(--line-strong);outline-offset:-2px}
 .hwword{text-align:center;font-size:40px;letter-spacing:.08em;margin:0 0 10px;font-family:var(--jp)}.hwword .slot{color:var(--faint)}.hwword .slot.cur{color:var(--ink);border-bottom:2px solid currentColor}
 .act[aria-disabled=true]{opacity:.5;pointer-events:none}
+.pkgroup{margin:16px 0}.pkgrid{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));margin-top:8px}
+.pk{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:var(--radius);border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink);font:inherit}
+.pk .g{width:100%;height:48px;border-radius:6px;display:grid;place-items:center;color:#fff;font:400 24px/1 var(--jp);overflow:hidden}.pk .g.long{font-size:15px}.pk .g img{width:26px;filter:invert(1)}
+.pk.radical .g{background:var(--rad)}.pk.kanji .g{background:var(--kan)}.pk.vocabulary .g,.pk.kana_vocabulary .g{background:var(--voc)}
+.pk .m{font-size:12px;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk[aria-pressed=false] .g{opacity:.45}.pk[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.pkbar{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:10px 14px;margin-top:12px;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--radius)}
+@media (min-width:900px){.pkbar{bottom:12px}}

@@ -376,7 +376,7 @@ function go() {
   const [name, ...rest] = h.split('-');
   let view = routes[h] ? h : routes[name] ? name : 'home';
   const arg = routes[h] ? '' : rest.join('-');
-  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', habit: 'home', chat: 'speak', greview: 'grammar', mined: 'grammar', write: 'grammar', draw: 'grammar', hw: 'grammar', 'hw-learn': 'grammar', 'hw-review': 'grammar', hwone: 'search' }[view] || view)));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', habit: 'home', chat: 'speak', greview: 'grammar', mined: 'grammar', write: 'grammar', draw: 'grammar', hw: 'grammar', 'hw-learn': 'grammar', 'hw-pick': 'grammar', 'hw-review': 'grammar', hwone: 'search' }[view] || view)));
   main.className = 'furi-' + S.furi;
   routes[view](arg);
   window.scrollTo(0, 0);
@@ -473,6 +473,7 @@ routes.home = () => {
         <a class="tile les" href="#lessons" aria-disabled="${!les}"><span class="k">Lessons</span><b>${les}</b><small>${les ? 'Next batch: ' + Math.min(les, +S.batch) : 'All caught up'}</small></a>
         <a class="tile rev" href="#review" aria-disabled="${!rev}"><span class="k">Reviews</span><b>${rev}</b><small>${rev ? 'Ready now' : next >= 0 ? 'Next in ' + (next ? next + ' h' : 'under an hour') : 'None in the next day'}</small></a>
       </div>
+      ${les ? '<p class="small" style="margin:6px 0 0"><a href="#lessons-pick">Pick which lessons to do</a></p>' : ''}
       <div class="g2">
         <div class="card"><div class="row"><h3 class="sp">Coming up</h3><span class="small mute">${fc.reduce((a, b) => a + b, 0)} in 24 h</span></div>
           <div class="bars" aria-label="Reviews per hour for the next 24 hours">${fc.map((n, i) => `<div class="${n ? '' : 'z'}" style="height:${n / max * 100}%" title="+${i + 1}h: ${n}"></div>`).join('')}</div>
@@ -1785,6 +1786,7 @@ routes.hw = () => {
     <div class="acts">
       <a class="act" href="#hw-review"${due ? '' : ' aria-disabled="true"'}><span class="ic">復</span><span><b>Reviews</b><span>${due ? due + ' due now' : nextDue < Infinity ? 'Next ' + new Date(nextDue).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'None yet'}</span></span></a>
       <a class="act" href="#hw-learn"${fresh.length ? '' : ' aria-disabled="true"'}><span class="ic">新</span><span><b>Learn a batch</b><span>${fresh.length ? `${nx.length} new · ${fresh.length} waiting` : 'All caught up with WaniKani'}</span></span></a>
+      <a class="act" href="#hw-pick"${fresh.length ? '' : ' aria-disabled="true"'}><span class="ic">選</span><span><b>Pick what to learn</b><span>Choose items, like WaniKani's Lesson Picker</span></span></a>
     </div>
     ${nx.length ? `<p class="small mute" style="margin-top:10px">Next batch: <span class="jp" lang="ja">${nx.map(s => esc(s.data.characters)).join('、')}</span></p>` : ''}
     <label class="row small" style="margin:12px 0">Batch size <select id="hwb">${HW_BATCH.map(n => `<option${n === hwBatch() ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -1793,7 +1795,8 @@ routes.hw = () => {
 };
 // A batch: trace each item, then a from-memory quiz of the batch; misses come back until each is right once.
 routes['hw-learn'] = () => {
-  const batch = hwNew().slice(0, hwBatch());
+  const pick = JSON.parse(sessionStorage.getItem('hwPick') || 'null'); sessionStorage.removeItem('hwPick');
+  const batch = pick ? hwNew().filter(x => pick.includes(x.id)) : hwNew().slice(0, hwBatch());
   main.innerHTML = `<p class="small"><a href="#hw">Handwriting reviews</a></p><h1>Learn a batch</h1><div class="card" id="hwbox"></div>`;
   const box = $('#hwbox');
   if (!batch.length) { box.innerHTML = `<div class="empty">Nothing new to learn. Start more lessons on WaniKani and they'll show up here, in the same order.</div>`; return; }
@@ -1869,6 +1872,40 @@ routes.hwone = id => {
     const mm = $('#hwmem'); if (mm) mm.onclick = () => { sessionStorage.setItem('hwOneMode', 'memory'); go(); };
   });
   run();
+};
+
+// ---------- lesson picker (like WaniKani's): tick the items you want, grouped by level and type ----------
+// opts: { title, intro, back, items: [subject], start(ids) }. Items arrive in their default order.
+function lessonPicker(opts) {
+  const sel = new Set(), byId = new Map(opts.items.map(s => [s.id, s]));
+  const groups = []; for (const s of opts.items) { const k = s.data.level + '|' + typeName(s.object); let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, level: s.data.level, type: typeName(s.object), items: [] }); g.items.push(s); }
+  const glyph = s => s.data.characters ? esc(s.data.characters) : (() => { const img = (s.data.character_images || []).find(i => i.content_type === 'image/svg+xml'); return img && /^https:\/\//.test(img.url) ? `<img src="${esc(img.url)}" alt="">` : '?'; })();
+  main.innerHTML = `<p class="small"><a href="${opts.back}">Back</a></p><h1>${opts.title}</h1><p class="mute">${opts.intro}</p>
+    <div class="row" style="margin-bottom:10px"><button class="btn" id="pkall">Select all</button><button class="btn" id="pknone">Clear</button></div>
+    ${groups.map((g, gi) => `<div class="pkgroup"><div class="row"><h3 class="sp" style="margin:0">Level ${g.level} · <span>${g.type}</span></h3><button class="btn quiet" data-pg="${gi}">All in group</button></div>
+      <div class="pkgrid">${g.items.map(s => `<button class="pk ${s.object}" data-pk="${s.id}" aria-pressed="false" title="${esc(s.data.meanings[0].meaning)}"><span class="g${(s.data.characters || '').length > 2 ? ' long' : ''}" lang="ja">${glyph(s)}</span><span class="m">${esc(s.data.meanings[0].meaning)}</span></button>`).join('')}</div></div>`).join('')}
+    <div class="pkbar"><span class="sp" id="pkn"></span><button class="btn pri" id="pkgo" disabled>Start</button></div>`;
+  const paint = () => { main.querySelectorAll('[data-pk]').forEach(b => b.setAttribute('aria-pressed', sel.has(+b.dataset.pk))); $('#pkn').textContent = sel.size ? `${sel.size} selected` : 'Tap items to select them'; $('#pkgo').disabled = !sel.size; };
+  main.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { const id = +b.dataset.pk; sel.has(id) ? sel.delete(id) : sel.add(id); paint(); });
+  main.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { const its = groups[+b.dataset.pg].items, all = its.every(s => sel.has(s.id)); its.forEach(s => all ? sel.delete(s.id) : sel.add(s.id)); paint(); });
+  $('#pkall').onclick = () => { opts.items.forEach(s => sel.add(s.id)); paint(); };
+  $('#pknone').onclick = () => { sel.clear(); paint(); };
+  // start them in the default order, not the order they were tapped
+  $('#pkgo').onclick = () => opts.start(opts.items.filter(s => sel.has(s.id)).map(s => s.id));
+  paint();
+}
+routes['lessons-pick'] = () => {
+  if (!WK.ready) { main.innerHTML = `<div class="card empty">Connect WaniKani in <a href="#settings">Settings</a> first.</div>`; return; }
+  const q = WK.lessonQueue().map(x => x.s);
+  if (!q.length) { main.innerHTML = `<div class="empty"><div class="stamp">済</div><h1>No lessons available</h1><a class="btn pri" href="#home">Dashboard</a></div>`; return; }
+  lessonPicker({ title: 'Pick your lessons', back: '#home', intro: 'Choose exactly which WaniKani lessons to do, like the Lesson Picker on the WaniKani website. They\'re taught and quizzed together, then sent to WaniKani as started.', items: q,
+    start: ids => { sessionStorage.setItem('lessonPick', JSON.stringify(ids)); location.hash = '#lessons'; } });
+};
+routes['hw-pick'] = () => {
+  const q = WK.ready ? hwNew() : [];
+  if (!q.length) { location.replace('#hw'); return; }
+  lessonPicker({ title: 'Pick what to learn', back: '#hw', intro: 'Choose which of your WaniKani kanji and words to learn to write next. You trace each one, then write them all from memory.', items: q,
+    start: ids => { sessionStorage.setItem('hwPick', JSON.stringify(ids)); location.hash = '#hw-learn'; } });
 };
 
 // ---------- daily goal, study time and streak ----------
@@ -2402,12 +2439,13 @@ routes.extra = arg => {
 
 routes.lessons = () => {
   if (!WK.ready) { main.innerHTML = `<div class="card empty">Connect WaniKani in <a href="#settings">Settings</a> first.</div>`; return; }
-  const batch = WK.lessonQueue().slice(0, +S.batch);
+  const pick = JSON.parse(sessionStorage.getItem('lessonPick') || 'null'); sessionStorage.removeItem('lessonPick');
+  const batch = pick ? WK.lessonQueue().filter(x => pick.includes(x.s.id)) : WK.lessonQueue().slice(0, +S.batch);
   if (!batch.length) { main.innerHTML = `<div class="empty"><div class="stamp">済</div><h1>No lessons available</h1><a class="btn pri" href="#home">Dashboard</a></div>`; return; }
   let i = 0;
   const show = () => {
     const { s } = batch[i];
-    main.innerHTML = `<div class="sess"><div class="row small"><a href="#home">Quit</a><span class="sp"></span><span>${i + 1} / ${batch.length}</span></div>
+    main.innerHTML = `<div class="sess"><div class="row small"><a href="#home">Quit</a>${i ? '' : ' · <a href="#lessons-pick">Pick lessons instead</a>'}<span class="sp"></span><span>${i + 1} / ${batch.length}</span></div>
       <div class="item ${s.object}">${charsHtml(s)}<div style="font-size:20px">${esc(s.data.meanings[0].meaning)}</div></div>
       ${itemInfo(s)}
       <div class="row" style="margin-top:14px"><button class="btn" id="prev" ${i ? '' : 'disabled'}>Back</button><span class="sp"></span><button class="btn pri" id="nxt">${i < batch.length - 1 ? 'Next' : 'Start quiz'}</button></div></div>`;
