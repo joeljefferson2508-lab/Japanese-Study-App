@@ -364,7 +364,7 @@ function go() {
   const [name, ...rest] = h.split('-');
   let view = routes[h] ? h : routes[name] ? name : 'home';
   const arg = routes[h] ? '' : rest.join('-');
-  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', habit: 'home', chat: 'speak', greview: 'grammar', mined: 'grammar', write: 'grammar', draw: 'grammar' }[view] || view)));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', habit: 'home', chat: 'speak', greview: 'grammar', mined: 'grammar', write: 'grammar', draw: 'grammar', hw: 'grammar', 'hw-learn': 'grammar', 'hw-review': 'grammar', hwone: 'search' }[view] || view)));
   main.className = 'furi-' + S.furi;
   routes[view](arg);
   window.scrollTo(0, 0);
@@ -487,7 +487,7 @@ routes.home = () => {
     <div class="acts">
       <a class="act" href="#greview"><span class="ic">文</span><span><b>Grammar reviews</b><span>${(seedCards(), dueCards().length)} due now</span></span></a>
       <a class="act" href="#write"><span class="ic">書</span><span><b>Writing</b><span>English to Japanese</span></span></a>
-      <a class="act" href="#draw"><span class="ic">筆</span><span><b>Handwriting</b><span>Draw kana and kanji, stroke by stroke</span></span></a>
+      ${WK.ready && hwDeck().length ? `<a class="act" href="#hw"><span class="ic">筆</span><span><b>Handwriting</b><span>${(() => { const d = hwDueList().length, n = hwNew().length; return d ? d + ' reviews due' : n ? n + ' new to learn' : 'Your WaniKani kanji and words by hand'; })()}</span></span></a>` : `<a class="act" href="#draw"><span class="ic">筆</span><span><b>Handwriting</b><span>Draw kana and kanji, stroke by stroke</span></span></a>`}
       <a class="act" href="#practice"><span class="ic">練</span><span><b>Mixed practice</b><span>${done.size ? '15 questions from ' + done.size + ' lessons' : 'Unlocks after lesson 1'}</span></span></a>
       <a class="act" href="#reading"><span class="ic">読</span><span><b>Reading</b><span>${unlocked().length} passages${WK.ready ? ' + WaniKani sentences' : ''}</span></span></a>
       <a class="act" href="#listen"><span class="ic">聴</span><span><b>Listening</b><span>Hear it, pick the meaning</span></span></a>
@@ -553,6 +553,7 @@ routes.item = id => {
   main.innerHTML = `<div class="sess"><p class="small"><a href="#search">Search</a></p>
     <div class="item ${s.object}">${charsHtml(s)}<div style="font-size:18px">${esc(s.data.meanings[0].meaning)}</div></div>
     <div class="row small"><span class="pill">${typeName(s.object)}</span><span class="pill">Level ${s.data.level}</span><span class="pill lv">${stage}</span>${a && a.data.available_at && a.data.srs_stage < 9 && a.data.started_at ? `<span class="pill">Next review ${new Date(a.data.available_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>` : ''}</div>
+    ${/[一-龯]/.test(s.data.characters || '') ? `<p><a class="btn" href="#hwone-${s.id}">筆 Practice writing it</a></p>` : ''}
     ${itemInfo(s)}
     ${used.length ? `<h2>Used in</h2><div class="results">${used.map(u => `<a class="res ${u.object}" href="#item-${u.id}"><span class="g ${(u.data.characters || '').length > 2 ? 'long' : ''}" lang="ja">${esc(u.data.characters || '')}</span><span><b>${esc(u.data.meanings[0].meaning)}</b><span lang="ja">${esc((u.data.readings || []).filter(r => r.primary).map(r => r.reading).join('、'))}</span></span><span></span></a>`).join('')}</div>` : ''}</div>`;
 };
@@ -1629,7 +1630,7 @@ function drawPick(pool, n) {
 routes.draw = () => {
   const kanjiOk = drawPool('kanji').length >= 3, kind = sessionStorage.getItem('drawSet') || (kanjiOk ? 'kanji' : 'hira');
   const pool = drawPool(kind === 'kanji' && !kanjiOk ? 'hira' : kind), items = drawPick(pool, 5);
-  main.innerHTML = `<p class="small"><a href="#write">Writing</a></p><h1>Handwriting</h1><p class="mute">Write each character with your finger, a pen or the mouse. Every stroke is checked as you go: its shape, where it starts, its direction and its order. New characters start as tracing; once you've written one cleanly, you write it from memory.</p>
+  main.innerHTML = `<p class="small"><a href="#write">Writing</a>${WK.ready ? ' · <a href="#hw">Handwriting reviews (WaniKani)</a>' : ''}</p><h1>Handwriting</h1><p class="mute">Write each character with your finger, a pen or the mouse. Every stroke is checked as you go: its shape, where it starts, its direction and its order. New characters start as tracing; once you've written one cleanly, you write it from memory.</p>
     <div class="seg" role="group" aria-label="Characters" style="margin-bottom:12px"><button data-ds="hira" aria-pressed="${kind === 'hira'}">Hiragana</button><button data-ds="kata" aria-pressed="${kind === 'kata'}">Katakana</button><button data-ds="kanji" aria-pressed="${kind === 'kanji'}"${kanjiOk ? '' : ' disabled title="Finish a lesson or connect WaniKani first"'}>Kanji</button></div>
     <label class="row small" style="margin-bottom:10px"><input type="checkbox" id="dtrace" ${S.drawTrace ? 'checked' : ''}> Always show the outline to trace</label>
     <div class="card" id="dbox"></div>`;
@@ -1663,6 +1664,158 @@ routes.draw = () => {
     $('#dskip').onclick = () => { i++; show(); };
   };
   show();
+};
+
+// ---------- handwriting SRS: your WaniKani kanji and vocabulary ----------
+// Every kanji and word you've started on WaniKani, in WaniKani's own order (level, then kanji before vocabulary,
+// then WaniKani's lesson position). New items are learned in batches: trace each one, then write the batch from
+// memory until every item is right once; only then do they go into reviews. Reviews use WaniKani's stages.
+// Only kanji are drawn; kana in a word is filled in for you. LS 'hw' = { subjectId: { s, due, miss } }.
+let hw = LS.get('hw', {});
+const saveHw = () => LS.set('hw', hw);
+const hwAt = s => { const t = Date.now() + GINT[s] * 3600000; return t - t % 3600000; };
+const HW_BATCH = [3, 5, 10, 15, 20];
+const hwBatch = () => +S.hwBatch || 5;
+function hwDeck() {
+  if (!WK.ready) return [];
+  const order = { kanji: 1, vocabulary: 2 };
+  return [...WK.assignments.values()].filter(a => a.data.started_at && WK.visible(a))
+    .map(a => WK.subjects.get(a.data.subject_id))
+    .filter(s => s && order[s.object] && /[一-龯]/.test(s.data.characters || ''))
+    .sort((x, y) => x.data.level - y.data.level || order[x.object] - order[y.object] || x.data.lesson_position - y.data.lesson_position);
+}
+const hwNew = () => { hw = LS.get('hw', {}); return hwDeck().filter(s => !hw[s.id]); };
+const hwDueList = (now = Date.now()) => { hw = LS.get('hw', {}); return hwDeck().filter(s => { const c = hw[s.id]; return c && c.s < 9 && c.due <= now; }); };
+const hwPrimary = (s, k) => (s.data[k] || []).filter(x => x.primary).map(x => x[k === 'meanings' ? 'meaning' : 'reading']);
+// The prompt: meaning and reading, with the word's kanji as blanks (or shown faintly when tracing)
+function hwPrompt(s) {
+  const kind = s.object === 'kanji' ? 'Kanji' : 'Vocabulary';
+  const r = hwPrimary(s, 'readings').join('、'), m = [s.data.meanings[0].meaning, ...s.data.meanings.slice(1).filter(x => x.accepted_answer).slice(0, 2).map(x => x.meaning)];
+  return `<div class="small mute"><span>${kind}</span> · <span class="pill">Level ${s.data.level}</span></div><div class="big">${esc(m.join(', '))}</div><div class="jp" lang="ja" style="font-size:20px">${esc(r)}</div>`;
+}
+// Write one item: draws each kanji of it in turn. done({ ok, misses, strokes, gave }) once all are written or given up.
+function hwWrite(box, s, mode, done) {
+  const chars = [...s.data.characters], idx = chars.map((c, i) => isKanji(c) ? i : -1).filter(i => i >= 0);
+  let j = 0, misses = 0, strokes = 0, helped = false, finished = false;
+  box.innerHTML = `<div class="hwword jp" lang="ja" aria-live="polite"></div><div id="hwpad"></div>
+    <div class="row" style="margin-top:10px;justify-content:center"><button class="btn" id="hwdemo">Show me</button><button class="btn" id="hwhint">Hint</button><button class="btn" id="hwredo">Start over</button>${mode === 'memory' ? '<button class="btn quiet" id="hwgive">I don\'t know</button>' : ''}</div>`;
+  const word = box.querySelector('.hwword'), pad = box.querySelector('#hwpad'); let b = {};
+  const paint = () => { word.innerHTML = chars.map((c, i) => { const k = idx.indexOf(i); if (k < 0) return `<span>${esc(c)}</span>`; if (k < j || finished) return `<span class="ok">${esc(c)}</span>`; return `<span class="slot${k === j ? ' cur' : ''}">${mode === 'trace' ? esc(c) : '□'}</span>`; }).join(''); };
+  const finish = gave => {
+    finished = true; paint(); box.querySelector('.row').style.display = 'none';
+    const ok = !gave && !helped && misses <= Math.max(1, Math.floor(strokes / 4));
+    done({ ok, misses, strokes, gave });
+  };
+  const next = async () => {
+    paint();
+    if (j >= idx.length) return finish(false);
+    const c = chars[idx[j]];
+    b = await Draw.board(pad, c, { mode, onDone: r => { if (r) { misses += r.misses; strokes += r.strokes; } j++; setTimeout(next, r ? 350 : 0); } });
+  };
+  box.querySelector('#hwdemo').onclick = () => { if (mode === 'memory') helped = true; b.demo && b.demo(); };
+  box.querySelector('#hwhint').onclick = () => { misses += 1; b.hint && b.hint(); };
+  box.querySelector('#hwredo').onclick = () => next();
+  const g = box.querySelector('#hwgive'); if (g) g.onclick = () => { pad.innerHTML = ''; finish(true); };
+  next();
+}
+const hwAnswer = s => `<span class="drawans" lang="ja">${esc(s.data.characters)}</span>`;
+const hwStage = c => !c ? 'New' : c.s >= 9 ? 'Burned' : STG[c.s] || '';
+routes.hw = () => {
+  if (!WK.ready) { main.innerHTML = `<p class="small"><a href="#draw">Handwriting</a></p><h1>Handwriting reviews</h1><div class="card empty">Connect WaniKani in Settings to write your WaniKani kanji and vocabulary by hand.</div>`; return; }
+  const deck = hwDeck(), due = hwDueList().length, fresh = hwNew(), now = Date.now();
+  const cards = deck.map(s => hw[s.id]).filter(Boolean), cnt = { a: 0, g: 0, m: 0, e: 0, b: 0 };
+  cards.forEach(c => { if (c.s <= 4) cnt.a++; else if (c.s <= 6) cnt.g++; else if (c.s === 7) cnt.m++; else if (c.s === 8) cnt.e++; else cnt.b++; });
+  const nextDue = cards.filter(c => c.s < 9 && c.due > now).reduce((m, c) => Math.min(m, c.due), Infinity);
+  const nx = fresh.slice(0, hwBatch());
+  main.innerHTML = `<p class="small"><a href="#draw">Character practice</a></p><h1>Handwriting reviews</h1>
+    <p class="mute">Your WaniKani kanji and vocabulary, written by hand from memory on a WaniKani-style schedule. New ones come in batches, in the same order WaniKani teaches them: trace each one, then write the batch from memory. Only kanji are drawn; any kana in a word is filled in for you.</p>
+    <div class="acts">
+      <a class="act" href="#hw-review"${due ? '' : ' aria-disabled="true"'}><span class="ic">復</span><span><b>Reviews</b><span>${due ? due + ' due now' : nextDue < Infinity ? 'Next ' + new Date(nextDue).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'None yet'}</span></span></a>
+      <a class="act" href="#hw-learn"${fresh.length ? '' : ' aria-disabled="true"'}><span class="ic">新</span><span><b>Learn a batch</b><span>${fresh.length ? `${nx.length} new · ${fresh.length} waiting` : 'All caught up with WaniKani'}</span></span></a>
+    </div>
+    ${nx.length ? `<p class="small mute" style="margin-top:10px">Next batch: <span class="jp" lang="ja">${nx.map(s => esc(s.data.characters)).join('、')}</span></p>` : ''}
+    <label class="row small" style="margin:12px 0">Batch size <select id="hwb">${HW_BATCH.map(n => `<option${n === hwBatch() ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    <div class="card"><div class="row small"><span class="pill">Apprentice ${cnt.a}</span><span class="pill">Guru ${cnt.g}</span><span class="pill">Master ${cnt.m}</span><span class="pill">Enlightened ${cnt.e}</span><span class="pill">Burned ${cnt.b}</span></div><p class="small mute" style="margin:8px 0 0">${cards.length} of ${deck.length} WaniKani kanji and words learned by hand.</p></div>`;
+  $('#hwb').onchange = e => { S.hwBatch = +e.target.value; saveS(); go(); };
+};
+// A batch: trace each item, then a from-memory quiz of the batch; misses come back until each is right once.
+routes['hw-learn'] = () => {
+  const batch = hwNew().slice(0, hwBatch());
+  main.innerHTML = `<p class="small"><a href="#hw">Handwriting reviews</a></p><h1>Learn a batch</h1><div class="card" id="hwbox"></div>`;
+  const box = $('#hwbox');
+  if (!batch.length) { box.innerHTML = `<div class="empty">Nothing new to learn. Start more lessons on WaniKani and they'll show up here, in the same order.</div>`; return; }
+  let i = 0, phase = 'teach', queue = [], passed = 0;
+  const head = (lbl, n, of) => `<div class="row small mute"><span>${lbl}</span><span class="sp"></span><span>${n} / ${of}</span></div><div class="prog" style="margin-top:6px"><i style="width:${n / of * 100}%"></i></div>`;
+  const show = () => {
+    if (phase === 'teach' && i >= batch.length) { phase = 'quiz'; queue = batch.slice().sort(() => Math.random() - 0.5); box.innerHTML = `<p><b>Now from memory.</b></p><p class="mute">Write each one without the outline. Any you miss come back at the end of the batch.</p><button class="btn pri" id="hwgo">Start</button>`; $('#hwgo').onclick = show; $('#hwgo').focus(); return; }
+    if (phase === 'quiz' && !queue.length) {
+      box.innerHTML = `<p><b>${batch.length} learned.</b> <span>Your first review of them is in 4 hours.</span></p><div class="row">${hwNew().length ? '<button class="btn pri" id="hwmore">Learn another batch</button>' : ''}<a class="btn" href="#hw">Done</a></div>${nextPlanHtml()}`;
+      const m = $('#hwmore'); if (m) m.onclick = () => go(); return;
+    }
+    const s = phase === 'teach' ? batch[i] : queue[0];
+    box.innerHTML = (phase === 'teach' ? head('Trace', i + 1, batch.length) : head('From memory', passed, batch.length)) + `<div class="drawq" style="margin:12px 0">${hwPrompt(s)}</div><div id="hww"></div><div id="hwres"></div>`;
+    hwWrite($('#hww'), s, phase === 'teach' ? 'trace' : 'memory', r => {
+      bump('draw'); markStudied();
+      let msg;
+      if (phase === 'teach') msg = r.misses ? 'Traced. You\'ll write it from memory in a moment.' : 'Clean. You\'ll write it from memory in a moment.';
+      else if (r.ok) { queue.shift(); passed++; hw[s.id] = { s: 1, due: hwAt(1), miss: 0 }; saveHw(); bump('hwles'); msg = 'Right. Into your reviews it goes.'; }
+      else { queue.push(queue.shift()); msg = 'Not yet. It comes back at the end of the batch.'; }
+      $('#hwres').innerHTML = `<div class="row" style="margin-top:12px">${hwAnswer(s)}<span class="sp"><b>${msg}</b></span><button class="btn pri" id="hwnx">Next</button></div>`;
+      $('#hwnx').onclick = () => { if (phase === 'teach') i++; show(); }; $('#hwnx').focus();
+    });
+  };
+  show();
+};
+// Reviews: up to 20 a session. Right moves an item up a stage; wrong moves it down (two stages from Guru and up).
+routes['hw-review'] = () => {
+  const all = hwDueList().sort(() => Math.random() - 0.5), items = all.slice(0, 20);
+  main.innerHTML = `<p class="small"><a href="#hw">Handwriting reviews</a></p><h1>Handwriting reviews</h1><div class="card" id="hwbox"></div>`;
+  const box = $('#hwbox');
+  if (!items.length) { box.innerHTML = `<div class="empty">No handwriting reviews due right now.</div><div class="row" style="margin-top:10px"><a class="btn" href="#hw">Back</a></div>`; return; }
+  let i = 0, right = 0;
+  const show = () => {
+    if (i >= items.length) {
+      const left = hwDueList().length;
+      box.innerHTML = `<p><b>${right} / ${items.length}</b> <span>right.</span></p><div class="row">${left ? `<button class="btn pri" id="hwmore">Keep going (${left} left)</button>` : ''}<a class="btn" href="#hw">Done</a></div>${nextPlanHtml()}`;
+      const m = $('#hwmore'); if (m) m.onclick = () => go(); return;
+    }
+    const s = items[i], c = hw[s.id];
+    box.innerHTML = `<div class="row small mute"><span>Review ${i + 1} of ${items.length}</span><span class="sp"></span><span class="pill">${hwStage(c)}</span></div><div class="prog" style="margin-top:6px"><i style="width:${i / items.length * 100}%"></i></div>
+      <div class="drawq" style="margin:12px 0">${hwPrompt(s)}</div><div id="hww"></div><div id="hwres"></div>`;
+    hwWrite($('#hww'), s, S.drawTrace ? 'trace' : 'memory', r => {
+      bump('draw'); markStudied();
+      let ok = r.ok;
+      const res = () => {
+        $('#hwres').innerHTML = `<div class="row" style="margin-top:12px">${hwAnswer(s)}<span class="sp"><b>${ok ? 'Right.' : r.gave ? 'Here it is.' : 'Not quite.'}</b><br><span class="small mute">${r.strokes ? `<span>${r.strokes} stroke${r.strokes === 1 ? '' : 's'}${r.misses ? `, ${r.misses} slip${r.misses === 1 ? '' : 's'}` : ''}.</span> ` : ''}<span>${ok ? (c.s + 1 >= 9 ? 'Burned.' : 'Up to ' + STG[c.s + 1] + '.') : 'Down to ' + STG[Math.max(1, c.s - (c.s >= 5 ? 2 : 1))] + '.'}</span></span></span>${!ok && !r.gave ? '<button class="btn quiet" id="hwmark">Mark as right</button>' : ''}<button class="btn pri" id="hwnx">Next</button></div>`;
+        const mk = $('#hwmark'); if (mk) mk.onclick = () => { ok = true; res(); };
+        $('#hwnx').onclick = () => {
+          const ns = ok ? c.s + 1 : Math.max(1, c.s - (c.s >= 5 ? 2 : 1));
+          hw[s.id] = { s: ns, due: ns >= 9 ? 0 : hwAt(ns), miss: (c.miss || 0) + (ok ? 0 : 1) }; saveHw();
+          if (ok) right++; bump('hwrev'); i++; show();
+        };
+        $('#hwnx').focus();
+      };
+      res();
+    });
+  };
+  show();
+};
+// From an item page (Search): write any WaniKani kanji or word, tracing first, then from memory. No schedule change.
+routes.hwone = id => {
+  const s = WK.subjects.get(+id);
+  if (!s || !/[一-龯]/.test(s.data.characters || '')) { main.innerHTML = `<p class="small"><a href="#search">Search</a></p><div class="card empty">Nothing to write for this item.</div>`; return; }
+  let mode = sessionStorage.getItem('hwOneMode') || 'trace';
+  main.innerHTML = `<p class="small"><a href="#item-${s.id}">Back to ${esc(s.data.characters)}</a></p><h1>Practice writing</h1>
+    <div class="seg" role="group" aria-label="Mode" style="margin-bottom:12px"><button data-m="trace" aria-pressed="${mode === 'trace'}">Trace</button><button data-m="memory" aria-pressed="${mode === 'memory'}">From memory</button></div>
+    <div class="card"><div class="drawq" style="margin:0 0 12px">${hwPrompt(s)}</div><div id="hww"></div><div id="hwres"></div></div>`;
+  main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { sessionStorage.setItem('hwOneMode', b.dataset.m); go(); });
+  const run = () => hwWrite($('#hww'), s, mode, r => {
+    bump('draw'); markStudied();
+    $('#hwres').innerHTML = `<div class="row" style="margin-top:12px">${hwAnswer(s)}<span class="sp"><b>${r.gave ? 'Here it is.' : r.ok ? 'Clean.' : 'Keep practising this one.'}</b></span><button class="btn" id="hwagain">Again</button>${mode === 'trace' ? '<button class="btn pri" id="hwmem">Now from memory</button>' : ''}</div>`;
+    $('#hwagain').onclick = () => { $('#hwres').innerHTML = ''; run(); };
+    const mm = $('#hwmem'); if (mm) mm.onclick = () => { sessionStorage.setItem('hwOneMode', 'memory'); go(); };
+  });
+  run();
 };
 
 // ---------- daily goal, study time and streak ----------
@@ -1727,6 +1880,10 @@ function buildPlan() {
   if (WK.ready) {
     const rev = WK.reviewQueue().length; if (rev) t.push({ id: 'wkrev', icon: '復', t: `Clear your WaniKani reviews (${rev})`, why: 'Reviews first keeps everything else easy.', href: '#review' });
     if (WK.lessonQueue().length && wkPerDay()) t.push({ id: 'wkles', icon: '新', t: `Learn ${wkPerDay()} new WaniKani items`, why: 'New kanji and words feed every other part of the app.', href: '#lessons', need: wkPerDay() });
+    if (hwDeck().length) {
+      const hd = hwDueList().length; if (hd) t.push({ id: 'hwrev', icon: '筆', t: `Handwriting reviews (${Math.min(hd, 20)})`, why: 'Writing your WaniKani kanji and words from memory makes them stick.', href: '#hw-review', need: Math.min(hd, 20) });
+      if (k >= 1 && hwNew().length) t.push({ id: 'hwles', icon: '筆', t: `Handwriting: learn ${Math.min(hwBatch(), hwNew().length)} new`, why: 'The next batch of your WaniKani kanji and words, in WaniKani order.', href: '#hw-learn', need: Math.min(hwBatch(), hwNew().length) });
+    }
   }
   const cp = dueCheckpoint(); if (cp) t.push({ id: 'ckpt', icon: '試', t: `Checkpoint test: lessons 1–${cp.k}`, why: 'Checks everything so far: grammar, vocabulary, reading, listening and speaking.', href: '#checkpoint-' + cp.k, need: 1, focus: true });
   const gd = dueCards().length; if (gd) t.push({ id: 'greview', icon: '文', t: `Grammar reviews (${Math.min(gd, 20)})`, why: 'Keeps the grammar you\'ve learned from fading.', href: '#greview', need: Math.min(gd, 20) });
@@ -1746,7 +1903,7 @@ function buildPlan() {
     skill('listen', '聴', 'Listening practice', '#listen', 10, 'Catch sentences by ear.');
     skill('speak', '話', 'Speaking practice', '#speak', 10, 'Say sentences out loud; shadowing builds rhythm.');
     skill('write', '書', 'Writing practice', '#write', 8, 'Build sentences yourself.');
-    if (k >= 1) t.push({ id: 'draw', icon: '筆', t: 'Handwriting: 5 characters', why: 'Writing kanji and kana by hand, stroke by stroke, makes them stick.', href: '#draw', need: 5 });
+    if (k >= 1 && !(WK.ready && hwDeck().length)) t.push({ id: 'draw', icon: '筆', t: 'Handwriting: 5 characters', why: 'Writing kanji and kana by hand, stroke by stroke, makes them stick.', href: '#draw', need: 5 });
     if (LS.get('ai.key', '') && k >= 1) t.push({ id: 'chat', icon: '会', t: 'Conversation with Claude', why: 'A short chat using only grammar and words you know.', href: '#chat', need: k > 1 ? 8 : 5 });
   }
   t.sort((a, b) => (b.focus ? 1 : 0) - (a.focus ? 1 : 0));
@@ -1775,6 +1932,8 @@ function taskDone(task) {
     case 'wkrev': return WK.ready && !WK.reviewQueue().length;
     case 'wkles': { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const n = [...WK.assignments.values()].filter(a => a.data.started_at && Date.parse(a.data.started_at) >= t0).length; return n >= task.need || !WK.lessonQueue().length; }
     case 'greview': return (d.greview || 0) >= task.need || !dueCards().length;
+    case 'hwrev': return (d.hwrev || 0) >= task.need || !hwDueList().length;
+    case 'hwles': return (d.hwles || 0) >= task.need || !hwNew().length;
     case 'lesson': return (d.lesson || 0) >= (task.need || 1) || !nextLesson();
     case 'weak': return (d.weak || 0) >= task.need;
     case 'leech': return (d.leech || 0) >= 1;
@@ -1800,6 +1959,8 @@ function taskMins(task) {
     case 'speak': sec = left(task.need) * secsPer('speak', 35); break;
     case 'write': sec = left(task.need) * secsPer('write', 45); break;
     case 'draw': sec = left(task.need) * 40; break;
+    case 'hwrev': sec = left(task.need) * 45; break;
+    case 'hwles': sec = left(task.need) * 120; break;
     case 'chat': sec = left(task.need) * 50; break;
     case 'ckpt': sec = 28 * 22; break;
     default: sec = 300;

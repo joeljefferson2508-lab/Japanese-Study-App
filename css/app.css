@@ -359,3 +359,5 @@ mark.gp,.pt.gp{background:color-mix(in srgb,var(--shu) 18%,transparent);color:in
 :root.reduce-motion .ddemo{stroke-dashoffset:0!important}
 .calkey{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px;background:var(--sunk)}
 .calkey.g{background:var(--ai)}.calkey.s{background:var(--ai-soft)}.calkey.r{outline:1.5px dashed var(--line-strong);outline-offset:-2px}
+.hwword{text-align:center;font-size:40px;letter-spacing:.08em;margin:0 0 10px;font-family:var(--jp)}.hwword .slot{color:var(--faint)}.hwword .slot.cur{color:var(--ink);border-bottom:2px solid currentColor}
+.act[aria-disabled=true]{opacity:.5;pointer-events:none}
