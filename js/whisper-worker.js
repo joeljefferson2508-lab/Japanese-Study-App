@@ -66,8 +66,11 @@ async function transcribeAndCheck(t, audio, targets) {
   const free = await tokenScores(t, enc, prompt, ids);
   res.free = total(free);
   // the way of writing the sentence that best fits the recording (kanji, kana, with or without commas…)
+  // each one costs a pass of the model, so try the first (as written) and the three that look most like what was heard
+  const sim = s => { let n = 0; for (const ch of new Set(s)) if (res.text.includes(ch)) n++; return n / (new Set(s).size || 1); };
+  const tries = [targets[0]].concat(targets.slice(1).map(s => [s, sim(s)]).sort((x, y) => y[1] - x[1]).slice(0, 3).map(x => x[0]));
   let best = null;
-  for (const s of targets) {
+  for (const s of tries) {
     const tid = t.tokenizer.encode(s, { add_special_tokens: false });
     if (!tid.length) continue;
     const lp = await tokenScores(t, enc, prompt, tid);
