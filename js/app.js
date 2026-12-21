@@ -875,6 +875,23 @@ function sameEnglish(en, jp) {
   }
   return (enIdx.get(enKey(en)) || []).filter(x => x !== jp);
 }
+// ---------- typed answers shown in kanji (js/kanjify.js) ----------
+// Romaji typing only makes kana, so an entered answer is shown with the kanji the learner meant: the model's spelling
+// where the answer lines up with it, and otherwise words they know (WaniKani vocab they've started, words the app taught).
+let kjWords = null;
+function typedWords() {
+  const sig = (WK.ready ? WK.subjects.size + ':' + studyVocab.size : 0) + ':' + taught.size;
+  if (kjWords && kjWords.sig === sig) return kjWords.list;
+  const list = [], ok = w => !wkOn() || wordKnown(w);
+  GL.w.forEach(([w, r]) => { if (r && ok(w)) list.push([w, r]); });
+  if (WK.ready) for (const x of WK.subjects.values()) if (x.object === 'vocabulary' && !x.data.hidden_at && studyVocab.has(x.data.characters)) (x.data.readings || []).filter(r => r.accepted_answer !== false).forEach(r => list.push([x.data.characters, r.reading]));
+  kjWords = { sig, list }; return list;
+}
+// a plain sentence (e.g. Claude's suggestion) marked up with readings from the app, so it can be lined up with an answer
+const asMarkup = jp => !jp || jp.includes('{') ? jp : jp.replace(/[一-龯々]+/g, b => { const r = (readingDict().get(b) || [])[0]; return r ? `{${b}|${r}}` : b; });
+const kanjified = (ans, models = [], merge = false) => { try { return Kanjify.convert(ans, merge ? { models: models.filter(Boolean), merge } : { models: models.filter(Boolean), words: typedWords() }); } catch (e) { return ans; } };
+// what the learner wrote, as shown: saved in kanji already, or converted now against the correction
+const wroteAs = e => String(e.ans).includes('{') ? e.ans : kanjified(e.ans, [asMarkup(e.fix)]);
 const localGrade = (q, ans) => Grader.check(ans, q.jp, { alts: sameEnglish(q.q, q.jp), parts: sentParts(q.jp), dict: readingDict(), esc });
 const diffBox = d => d ? `<div class="diff"><div><span class="small mute">You wrote</span><span class="jp" lang="ja">${d.mine}</span></div><div><span class="small mute">Model, in kana</span><span class="jp" lang="ja">${d.model}</span></div></div>` : '';
 
@@ -976,6 +993,7 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
         inp.value = Kana.toKana(inp.value, true);
         const ans = inp.value.trim(); if (!ans) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); return; }
         box.dataset.locked = 1; inp.readOnly = true;
+        const mk = kanjified(ans, [q.jp, ...sameEnglish(q.q, q.jp)]); inp.value = plain(mk);
         const why = $('#why', box);
         const model = `<p class="small mute" style="margin:8px 0 2px">Model answer</p><div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>`;
         if (writeMatches(ans, q.jp)) { inp.classList.add('ok'); finish(true); why.innerHTML = `<p><b>Correct.</b></p>${model}<button class="btn pri" id="nx">Next</button>`; nextBtn(); return; }
@@ -996,8 +1014,8 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
           nextBtn(); return;
         }
         const issues = g && Array.isArray(g.issues) ? g.issues : [];
-        if (issues.length) issues.forEach(it => recordHabit(it.tag, { ans, fix: g.better || plain(q.jp), note: it.note, en: q.q }));
-        else if (tag) recordHabit(tag, { ans, fix: q.jp, note: r.note || '', en: q.q });
+        if (issues.length) issues.forEach(it => recordHabit(it.tag, { ans: mk, fix: g.better || plain(q.jp), note: it.note, en: q.q }));
+        else if (tag) recordHabit(tag, { ans: mk, fix: q.jp, note: r.note || '', en: q.q });
         const pnote = r.particle ? `<span>You used</span> ${r.particle.used ? `<b class="jp">${esc(r.particle.used)}</b>` : '<span>no particle</span>'} <span>where</span> <b class="jp">${esc(r.particle.want)}</b> <span>fits.</span> ${ptag && HABITS[ptag] ? `<span class="small">${ruby(HABITS[ptag][3])}</span>` : ''}` : `<span>${esc(r.note || '')}</span>`;
         inp.classList.add('bad'); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
         why.innerHTML = `<p><b>Not quite.</b> ${g && g.note ? esc(g.note) : pnote}</p>${g && g.better ? `<div class="row"><div class="jp sp" lang="ja">${esc(g.better)}</div><button class="say" data-say="${esc(g.better)}" aria-label="Listen">${icon.say}</button></div>` : ''}${r.particle ? '' : diffBox(r.typo)}${model}
@@ -2186,9 +2204,11 @@ routes.chat = () => {
     <div class="row small" style="margin-top:8px"><button class="btn quiet" id="hint" type="button">Give me a hint</button><span class="sp"></span><span class="faint" id="cstat"></span></div>`;
   const box = $('#chatlog'), inp = $('#ci');
   const render = () => {
+    // your messages show kanji for the words Claude has used in the conversation
+    const chatWords = log.msgs.flatMap(m => m.role === 'assistant' ? [m.jp] : m.corr ? [asMarkup(m.corr.better)] : []);
     box.innerHTML = log.msgs.map(m => m.role === 'assistant'
       ? `<div class="bub them"><div class="row"><div class="jp sp">${ruby(m.jp)}</div>${sayBtn(m.jp)}${mineBtn(m.jp, m.en)}</div><div class="en small">${esc(m.en)}</div></div>`
-      : `<div class="bub me"><div class="jp" lang="ja">${esc(m.text)}</div>${m.corr ? (m.corr.ok ? '<div class="small ok">✓ Natural</div>' : `<div class="fix small"><span class="jp" lang="ja">${ruby(m.corr.better)}</span> ${sayBtn(m.corr.better)}<br>${esc(m.corr.note)}</div>`) : ''}</div>`).join('');
+      : `<div class="bub me"><div class="jp" lang="ja">${ruby(kanjified(m.text, chatWords, true))}</div>${m.corr ? (m.corr.ok ? '<div class="small ok">✓ Natural</div>' : `<div class="fix small"><span class="jp" lang="ja">${ruby(m.corr.better)}</span> ${sayBtn(m.corr.better)}<br>${esc(m.corr.note)}</div>`) : ''}</div>`).join('');
     box.scrollTop = box.scrollHeight; const last = box.lastElementChild; if (last) last.scrollIntoView({ block: 'nearest' });
   };
   const known = () => {
@@ -2274,14 +2294,15 @@ routes.habit = tag => {
   const x = (LS.get('habits', {})[tag]) || { n: 0, right: 0, ex: [] };
   main.innerHTML = `<p class="small"><a href="#focus">What to work on</a></p><h1>Fix: ${esc(H[0])}</h1>
     <div class="card core"><p>${ruby(H[3])}</p>${H[2] && lessonIdx(H[2]) >= 0 ? `<p class="small" style="margin-top:8px"><a href="#lesson-${H[2]}">Review the lesson: ${esc(plain(L[lessonIdx(H[2])].title))}</a></p>` : ''}</div>
-    ${(x.ex || []).length ? `<h2>Where it happened</h2><ul class="ex">${x.ex.slice(0, 4).map(e => `<li>${e.fix ? sayBtn(e.fix) : '<span></span>'}<div><div class="small mute">You wrote: <span class="jp" lang="ja">${esc(e.ans)}</span></div>${e.fix ? `<div class="jp">${ruby(e.fix)}</div>` : ''}${e.note ? `<div class="small">${esc(e.note)}</div>` : ''}</div>${e.fix ? mineBtn(e.fix, e.en || '') : '<span></span>'}</li>`).join('')}</ul>` : ''}
+    ${(x.ex || []).length ? `<h2>Where it happened</h2><ul class="ex">${x.ex.slice(0, 4).map(e => `<li>${e.fix ? sayBtn(e.fix) : '<span></span>'}<div><div class="small mute">You wrote: <span class="jp" lang="ja">${ruby(wroteAs(e))}</span></div>${e.fix ? `<div class="jp">${ruby(e.fix)}</div>` : ''}${e.note ? `<div class="small">${esc(e.note)}</div>` : ''}</div>${e.fix ? mineBtn(e.fix, e.en || '') : '<span></span>'}</li>`).join('')}</ul>` : ''}
     <h2>Drill</h2><p class="small mute">Seen ${x.n} time${x.n === 1 ? '' : 's'}. Get 8 in a row right here and it's retired. ${x.right ? `Current run: ${x.right}.` : ''}</p><div id="quiz"></div>`;
   let qs = [];
   if (H[1]) {
     const items = sample(particleItems(H[1]), 10);
     qs = items.map(it => { const blank = it.jp.slice(0, it.at) + '＿' + it.jp.slice(it.at + 1); const o = H[1].slice(); return { q: 'Which particle fits?', jp: blank, o, a: o.indexOf(it.p), why: `${ruby(it.jp)}<br><span class="small mute">${esc(it.en)}</span>`, whyHtml: true, lid: it.lid, noSay: true }; });
   }
-  const mine = (x.ex || []).filter(e => e.fix && e.ans && normJp(e.fix) !== normJp(e.ans)).map(e => { const o = shuffle([e.fix, e.ans]); return { q: 'Which sounds natural?', o, a: o.indexOf(e.fix), plainOpts: false, why: e.note || '' }; });
+  // both choices written the same way (kanji where you meant kanji), so the right one doesn't stand out by its spelling
+  const mine = (x.ex || []).filter(e => e.fix && e.ans).map(e => [asMarkup(e.fix), wroteAs(e), e]).filter(([f, a]) => normJp(plain(f)) !== normJp(plain(a))).map(([f, a, e]) => { const o = shuffle([f, a]); return { q: 'Which sounds natural?', o, a: o.indexOf(f), plainOpts: false, why: e.note || '' }; });
   if (H[2] && done.has(H[2])) qs = qs.concat(sample(L[lessonIdx(H[2])].quiz, H[1] ? 2 : 5).map(q => ({ ...q, lid: H[2] })));
   qs = shuffle(qs.concat(mine.slice(0, 4))).slice(0, 12);
   if (qs.length < 3) { $('#quiz').innerHTML = `<div class="card empty">Not enough practice sentences for this one yet. Review the lesson above, and the drill fills up as you finish more lessons.</div>`; return; }
