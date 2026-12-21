@@ -252,7 +252,7 @@ const TTS = {
     return a;
   },
   unlockAudio() { if (TTS.audioUnlocked) return; TTS.audioUnlocked = true; const a = TTS.element(); a.src = TTS.silent; a.play().catch(() => { TTS.audioUnlocked = false; }); },
-  stop() { const a = TTS.el; if (a) { a.pause(); a.onended = a.onerror = null; } if (TTS.ok()) speechSynthesis.cancel(); document.querySelectorAll('.say.on,.btn.on:not(#mic)').forEach(b => b.classList.remove('on')); },
+  stop() { if (wordAudio) wordAudio.pause(); const a = TTS.el; if (a) { a.pause(); a.onended = a.onerror = null; } if (TTS.ok()) speechSynthesis.cancel(); document.querySelectorAll('.say.on,.btn.on:not(#mic)').forEach(b => b.classList.remove('on')); },
   playUrl(url, btn, rate) {
     return new Promise((res, rej) => {
       const a = TTS.element(); a.pause();
@@ -929,7 +929,7 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
     if (lt) lt.onclick = () => { qs.push(q); clear(); delete box.dataset.locked; i++; show(); };
   };
   box.addEventListener('click', e => { if (e.target.closest('[data-restart]')) { LS.del(opts.saveKey); go(); } });
-  const nextBtn = () => { const b = $('#nx', box); b.onclick = () => { delete box.dataset.locked; i++; show(); }; b.focus(); };
+  const nextBtn = () => { const b = $('#nx', box); b.onclick = () => { delete box.dataset.locked; i++; show(); }; b.focus(); keyHints(box); };
   const audioBtns = q => {
     const hb = $('#hear', box), play = r => TTS.speak(plain(q.jp), hb, r)
       .then(ok => { if (ok !== false || $('#nosound', box) || !document.body.contains(hb)) return; hb.closest('.row').insertAdjacentHTML('afterend', `<div id="nosound" class="card"><p class="small mute">The audio couldn't play here, so read it instead:</p><div class="jp">${ruby(q.jp)}</div></div>`); });
@@ -1835,7 +1835,7 @@ routes['hw-learn'] = () => {
       else if (r.ok) { queue.shift(); passed++; hw[s.id] = { s: 1, due: hwAt(1), miss: 0 }; saveHw(); bump('hwles'); msg = 'Right. Into your reviews it goes.'; }
       else { queue.push(queue.shift()); msg = 'Not yet. It comes back at the end of the batch.'; }
       $('#hwres').innerHTML = `<div class="row" style="margin-top:12px">${hwAnswer(s)}<span class="sp"><b>${msg}</b></span><button class="btn pri" id="hwnx">Next</button></div>`;
-      $('#hwnx').onclick = () => { if (phase === 'teach') i++; show(); }; $('#hwnx').focus();
+      $('#hwnx').onclick = () => { if (phase === 'teach') i++; show(); }; $('#hwnx').focus(); keyHints(box);
     });
   };
   show();
@@ -1867,7 +1867,7 @@ routes['hw-review'] = () => {
           hw[s.id] = { s: ns, due: ns >= 9 ? 0 : hwAt(ns), miss: (c.miss || 0) + (ok ? 0 : 1) }; saveHw();
           if (ok) right++; bump('hwrev'); i++; show();
         };
-        $('#hwnx').focus();
+        $('#hwnx').focus(); keyHints(box);
       };
       res();
     });
@@ -2336,8 +2336,70 @@ function itemInfo(s) {
     ${(d.context_sentences || []).length ? `<h3>Example sentences</h3><ul class="ex">${d.context_sentences.slice(0, 3).map(c => `<li><button class="say" data-say="${esc(c.ja)}" aria-label="Listen">${icon.say}</button><div><div class="jp" style="font-size:18px;line-height:1.7">${esc(c.ja)}</div><div class="en">${esc(c.en)}</div></div></li>`).join('')}</ul>` : ''}
   </div>`;
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-audio]'); if (b) { try { TTS.applyVol(new Audio(b.dataset.audio)).play(); } catch {} } });
-function playAudio(s) { const a = (s.data.pronunciation_audios || []).find(a => a.content_type === 'audio/mpeg'); if (a && /^https:\/\//.test(a.url)) TTS.applyVol(new Audio(a.url)).play().catch(() => {}); }
+// WaniKani recordings: one at a time, so pressing play twice never overlaps. Resolves false if it couldn't play.
+let wordAudio = null;
+function playFile(url, btn) {
+  if (wordAudio) wordAudio.pause();
+  const a = wordAudio = new Audio(url), off = () => btn && btn.classList.remove('on');
+  if (btn) btn.classList.add('on'); a.onended = a.onpause = a.onerror = off;
+  try { TTS.applyVol(a); return a.play().then(() => true, e => { off(); return e.name === 'AbortError'; }); } catch { off(); return Promise.resolve(false); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-audio]'); if (b) playFile(b.dataset.audio, b); });
+const mainReading = s => { const rs = s.data.readings || []; return (rs.find(r => r.primary) || rs[0] || {}).reading || (s.object === 'kana_vocabulary' ? s.data.characters : ''); };
+// Play an item's reading: WaniKani's recording if there is one, otherwise the app's voice (kanji have no recordings).
+async function playAudio(s, btn) {
+  const rd = mainReading(s); if (!rd) return;
+  const as = (s.data.pronunciation_audios || []).filter(a => a.content_type === 'audio/mpeg' && /^https:\/\//.test(a.url));
+  const a = as.find(a => a.metadata && a.metadata.pronunciation === rd) || as[0];
+  if (a && await playFile(a.url, btn)) return;
+  if (wordAudio) wordAudio.pause();
+  TTS.speak(rd, btn);
+}
+
+// ---------- keyboard shortcuts (Settings › Keyboard shortcuts) ----------
+// Each action presses the first of its buttons that is on screen, so a key only works when its button does.
+// [action, name, default key, buttons in order of preference]
+const KEY_ACTIONS = [
+  ['right', 'Mark as right', 'M', ['#mright', '#ovr', '#hwmark']],
+  ['now', 'Retry now', 'R', ['#undo']],
+  ['later', 'Retry later', 'L', ['#later']],
+  ['next', 'Next', 'Space', ['#next', '#nx', '#hwnx']],
+  ['play', 'Play reading', 'P', ['#playrd', '#hear', '.why .say', '.q ~ .row .say', '.info [data-audio]']],
+  ['info', 'Item info', 'I', ['#info']],
+  ['wrap', 'Wrap up', 'W', ['#wrap']],
+  ['quit', 'Quit', 'Q', ['.sess #quit']]
+];
+const keyOf = id => { const v = (S.keys || {})[id]; return v == null ? KEY_ACTIONS.find(a => a[0] === id)[2] : v; }; // '' = no key
+// A key press as text, e.g. "M", "Ctrl+M", "Space"; '' for a modifier on its own
+function keyName(e) {
+  let k = e.key;
+  if (['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Dead'].includes(k)) return '';
+  const c = /^(?:Key|Digit)(.)$/.exec(e.code || '');
+  if (c && (e.altKey || k === 'Process' || k === 'Unidentified')) k = c[1]; // Alt on a Mac and Japanese input hide the real key
+  if (k === ' ' || k === '\u3000' || (k === 'Process' && e.code === 'Space')) k = 'Space';
+  if (k === 'Process' || k === 'Unidentified') return '';
+  const letter = k.length === 1 && k.toUpperCase() !== k.toLowerCase();
+  if (k.length === 1) k = k.toUpperCase();
+  return (e.ctrlKey ? 'Ctrl+' : '') + (e.metaKey ? 'Cmd+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey && (letter || k.length > 1) ? 'Shift+' : '') + k;
+}
+function keyButton(id) { for (const q of KEY_ACTIONS.find(a => a[0] === id)[3]) { const b = main.querySelector(q); if (b && !b.disabled && b.offsetParent) return b; } return null; }
+// show each key on its button (hidden on touch screens by the stylesheet)
+function keyHints(root = main) {
+  for (const [id, , , sel] of KEY_ACTIONS) for (const q of sel) if (q[0] === '#' || id === 'quit') root.querySelectorAll(q).forEach(b => {
+    if (keyOf(id) && !b.querySelector('kbd')) b.insertAdjacentHTML('beforeend', `<kbd aria-hidden="true">${esc(keyOf(id))}</kbd>`); });
+}
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.repeat) return;
+  const k = keyName(e); if (!k) return;
+  const el = document.activeElement;
+  // while an answer is being typed, plain keys belong to the answer; Ctrl/Alt combinations and F keys still work
+  if (el && el.matches('input,textarea,select,[contenteditable]') && !el.readOnly && !/^(Ctrl|Cmd|Alt)\+|^(Shift\+)?F\d+$/.test(k)) return;
+  const act = KEY_ACTIONS.find(a => keyOf(a[0]) === k); if (!act) return;
+  const b = keyButton(act[0]); if (!b) return;
+  // Space on a button reached with Tab presses that button
+  if (k === 'Space' && el && el !== b && el.matches('button:focus-visible,summary:focus-visible')) return;
+  e.preventDefault(); b.click();
+});
 
 // Shared quiz engine for reviews, lesson quizzes and extra study.
 // WaniKani's SRS rule: right moves up one stage; wrong drops by ceil(misses / 2), twice as far from Guru and above.
@@ -2380,7 +2442,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     const { it, kind } = cur, s = it.s;
     state = 'ask';
     main.innerHTML = `<div class="sess">
-      <div class="row small"><a href="#home">Quit</a><span class="sp"></span><span>${finished} / ${total} done · ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}%</span><span class="sp"></span><button class="btn" id="wrap" style="min-height:34px" ${wrapUp ? 'aria-pressed="true"' : ''}>${wrapUp ? 'Wrapping up' : 'Wrap up'}</button></div>
+      <div class="row small"><a href="#home" id="quit">Quit</a><span class="sp"></span><span>${finished} / ${total} done · ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}%</span><span class="sp"></span><button class="btn" id="wrap" style="min-height:34px" ${wrapUp ? 'aria-pressed="true"' : ''}>${wrapUp ? 'Wrapping up' : 'Wrap up'}</button></div>
       <div class="prog" style="margin-top:8px"><i style="width:${finished / total * 100}%"></i></div>
       <div id="wrapnote">${wrapNote()}</div>
       <div class="item ${s.object}">${charsHtml(s)}</div>
@@ -2395,7 +2457,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     $('#wrap').onclick = () => {
       if (wrapUp) return;
       wrapUp = true; waiting = []; active = active.filter(x => x.seen || x === cur.it);
-      $('#wrap').textContent = 'Wrapping up'; $('#wrap').setAttribute('aria-pressed', 'true'); refreshWrap();
+      $('#wrap').textContent = 'Wrapping up'; keyHints(); $('#wrap').setAttribute('aria-pressed', 'true'); refreshWrap();
     };
     $('#f').onsubmit = e => { e.preventDefault(); state === 'ask' ? submit() : render(); };
     inp.focus();
@@ -2417,20 +2479,24 @@ function srsSession({ title, items, onItemDone, endText }) {
       inp.classList.add('ok'); markRight();
       if (r.close) toast('Typo accepted. The spelling is: ' + it.s.data.meanings[0].meaning);
     } else { inp.classList.add('bad'); if (kind === 'meaning') it.wm++; else it.wr++; }
-    $('#after').innerHTML = `${r.ok ? '' : '<button class="btn" id="mright" type="button">Mark as right</button><button class="btn" id="undo" type="button">Retry now</button><button class="btn" id="later" type="button">Retry later</button>'}<button class="btn" id="info" type="button">Item info</button><span class="sp"></span><button class="btn pri" id="next" type="button">Next</button>`;
+    $('#after').innerHTML = `${r.ok ? '' : '<button class="btn" id="mright" type="button">Mark as right</button><button class="btn" id="undo" type="button">Retry now</button><button class="btn" id="later" type="button">Retry later</button>'}${mainReading(it.s) ? `<button class="btn" id="playrd" type="button">${icon.say} Play reading</button>` : ''}<button class="btn" id="info" type="button">Item info</button><span class="sp"></span><button class="btn pri" id="next" type="button">Next</button>`;
     updSrs(it);
     $('#next').onclick = () => render();
-    $('#info').onclick = () => { $('#more').innerHTML = itemInfo(it.s); };
+    // focus goes back to the answer box, so Enter still means Next
+    const refocus = () => inp.focus({ preventScroll: true });
+    $('#info').onclick = () => { $('#more').innerHTML = itemInfo(it.s); refocus(); };
+    if ($('#playrd')) $('#playrd').onclick = e => { playAudio(it.s, e.currentTarget); refocus(); };
     if (!r.ok) {
       $('#more').innerHTML = itemInfo(it.s);
       const unwrong = () => { if (kind === 'meaning') it.wm--; else it.wr--; };
       // Mark as right: count it as correct, like an override
-      $('#mright').onclick = () => { unwrong(); markRight(); inp.classList.replace('bad', 'ok'); ['mright', 'undo', 'later'].forEach(id => $('#' + id).remove()); complete(); updSrs(it); };
+      $('#mright').onclick = () => { unwrong(); markRight(); inp.classList.replace('bad', 'ok'); ['mright', 'undo', 'later'].forEach(id => $('#' + id).remove()); complete(); updSrs(it); refocus(); };
       // Retry now: forget this answer and type again
       $('#undo').onclick = () => { unwrong(); $('#srsl').className = 'srsl'; $('#srsl').innerHTML = `<span class="pill">${STG[it.a.data.srs_stage]}</span>`; askedQ--; state = 'ask'; inp.readOnly = false; inp.classList.remove('bad'); inp.value = ''; $('#after').innerHTML = ''; $('#more').innerHTML = ''; $('#go').setAttribute('aria-label', 'Submit'); inp.focus(); };
       // Retry later: forget this answer; the question comes back later in the session
       $('#later').onclick = () => { unwrong(); askedQ--; render(); };
     }
+    keyHints();
     complete();
   };
   render();
@@ -2561,7 +2627,13 @@ routes.settings = () => {
       <div class="field"><label for="mq">Meaning questions</label><select id="mq"><option value="choice">Multiple choice</option><option value="type">Type the meaning</option></select><span class="small faint">For questions that ask what a word or sentence means, in quizzes, reviews and listening. Typed answers are checked on this device; your own wording is fine${aiKey() ? ', and Claude takes a second look before marking one wrong' : ''}.</span></div>
       <div class="field"><label for="bt">Lesson batch size</label><select id="bt">${[3, 5, 7, 10, 15].map(n => `<option>${n}</option>`).join('')}</select></div>
       <div class="field"><label for="or">Review order</label><select id="or"><option value="random">Random</option><option value="level">Lower levels first</option></select></div>
-      <label class="check"><input type="checkbox" id="ap"> Play vocabulary audio after the reading</label></div>
+      <label class="check"><input type="checkbox" id="ap"> Read words out loud automatically</label>
+      <p class="small faint" style="margin:0">Plays the reading in WaniKani lessons, and in reviews after you answer it. When this is off, use the Play reading button instead. Listening questions always play.</p></div>
+    <div class="card set" id="keycard"><h3>Keyboard shortcuts</h3>
+      <p class="small mute">For reviews and quizzes on a computer. Click a key, then press the new one. Enter always submits and moves on.</p>
+      <div id="keys"></div>
+      <p class="small faint">Single keys work once you've answered. To use one while you're still typing, such as for Wrap up, pick a combination with Ctrl or Alt.</p>
+      <button class="btn" id="keyreset" type="button">Reset shortcuts</button></div>
     ${window.Offline ? Offline.card() : ''}
     <details class="card set"><summary>Grammar progress</summary><p class="small mute" style="margin-top:10px">${done.size} lessons marked done.</p><button class="btn" id="reset">Reset grammar progress</button></details>
     <details class="card set"><summary>Credits</summary><p class="small" style="margin-top:10px">${JA ? `文法の順序と範囲は<a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a>(CC BY-NC-SA 3.0)に従っています。「核心」のメモは<a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>の考え方をもとにしています。レッスンの文章・例文・練習問題はすべて、個人の非営利学習用にこのアプリのために書かれたものです。WaniKaniのデータはWaniKani APIを通じてあなたのアカウントから取得しています。ピッチアクセントのデータは<a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a>(CC BY-SA 4.0)によります。単語の意味は<a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a>(EDRDG、CC BY-SA 4.0)、書き順のデータは<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>(Ulrich Apel、CC BY-SA 3.0)によります。いずれの団体とも提携していません。` : `Grammar order and scope follow <a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a> (CC BY-NC-SA 3.0). The "core idea" notes draw on concepts taught by <a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>. All lesson text, sentences and exercises are written for this app for personal, non-commercial study. WaniKani data comes from your own account through the WaniKani API. Pitch accent data from <a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a> (CC BY-SA 4.0). Word meanings for tap-to-look-up and word reviews from <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a> (EDRDG, CC BY-SA 4.0). Stroke-order data for handwriting from <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a> by Ulrich Apel (CC BY-SA 3.0). Sync QR codes: qrcode-generator by Kazuhiko Arase (MIT). Not affiliated with any of them.`}</p></details>`;
@@ -2584,6 +2656,31 @@ routes.settings = () => {
   const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); $('#wkpd').onchange = e => { S.wkpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#lpd').onchange = e => { S.lpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#dg').onchange = e => { S.dgoal = e.target.value; saveS(); goalCheck(); }; bind('or', 'order'); if (!S.meanQ) S.meanQ = 'choice'; bind('mq', 'meanQ'); bind('ap', 'autoplay', Boolean, 'checked'); if (S.speakQ == null) S.speakQ = true; bind('spq', 'speakQ', Boolean, 'checked'); if (S.pitch == null) S.pitch = true; bind('pch', 'pitch', Boolean, 'checked'); $('#pch').addEventListener('change', () => { if (S.pitch) Pitch.load(); });
   const vl = $('#vl'), vlShow = () => $('#vlv').textContent = Math.round(TTS.vol() * 100) + '%'; vl.value = TTS.vol(); vlShow(); vl.oninput = () => { S.vol = +vl.value; vlShow(); saveS(); if (TTS.el) TTS.applyVol(TTS.el); }; vl.onchange = () => TTS.speak('{音量|おんりょう}はこのくらいです。'.replace(/\{([^|}]+)\|[^}]+\}/g, '$1'));
   const rt = $('#rt'); rt.value = S.rate; $('#rtv').textContent = S.rate + '×'; rt.oninput = () => { S.rate = +rt.value; $('#rtv').textContent = S.rate + '×'; saveS(); };
+  // Keyboard shortcuts: one row per action; a key already in use moves to the new action
+  const setKey = (id, k) => { S.keys = { ...(S.keys || {}), [id]: k }; saveS(); };
+  const showKeys = focus => {
+    $('#keys').innerHTML = KEY_ACTIONS.map(([id, n]) => `<div class="row keyrow"><span class="sp" id="kn-${id}">${n}</span><button class="btn" data-key="${id}" aria-describedby="kn-${id}" type="button">${keyOf(id) ? `<kbd>${esc(keyOf(id))}</kbd>` : '<span class="mute">Not set</span>'}</button><button class="btn quiet" data-unkey="${id}" aria-describedby="kn-${id}" type="button"${keyOf(id) ? '' : ' disabled'}>Remove</button></div>`).join('');
+    $('#keys').querySelectorAll('[data-unkey]').forEach(b => b.onclick = () => { setKey(b.dataset.unkey, ''); showKeys(b.dataset.unkey); });
+    $('#keys').querySelectorAll('[data-key]').forEach(b => {
+      const id = b.dataset.key, was = b.innerHTML;
+      b.onclick = () => { if (b.dataset.wait) return; b.dataset.wait = 1; b.textContent = 'Press a key…'; b.focus(); };
+      b.onblur = () => { if (b.dataset.wait && b.isConnected) { delete b.dataset.wait; b.innerHTML = was; } };
+      b.onkeydown = e => {
+        if (!b.dataset.wait || e.key === 'Tab') return;
+        e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
+        if (e.key === 'Escape') { delete b.dataset.wait; showKeys(id); return; }
+        const k = keyName(e); if (!k) return;
+        if (/(^|\+)Enter$/.test(k)) { toast('Enter already submits and moves on. Pick another key.'); return; }
+        if (/^(Ctrl|Cmd)\+(Shift\+)?[NTW]$/.test(k)) { toast('The browser keeps that one for itself. Pick another key.'); return; }
+        const other = KEY_ACTIONS.find(a => a[0] !== id && keyOf(a[0]) === k);
+        if (other) { setKey(other[0], ''); toast(JA ? `${k} は「${I18N.tr(other[1]) || other[1]}」から外しました。` : `${k} was taken off ${other[1]}.`); }
+        setKey(id, k); delete b.dataset.wait; showKeys(id);
+      };
+      b.onkeyup = e => { if (b.dataset.wait || e.key === ' ') e.preventDefault(); }; // Space shouldn't also press the button
+    });
+    if (focus) $(`[data-key=${focus}]`).focus();
+  };
+  showKeys(); $('#keyreset').onclick = () => { delete S.keys; saveS(); showKeys(); toast('Shortcuts reset.'); };
   $('#test').onclick = e => TTS.speak('今日はいい天気ですね。', e.currentTarget);
   $('#reset').onclick = e => { if (e.currentTarget.dataset.sure) { done = new Set(); saveDone(); LS.del('g.stats'); go(); } else { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = 'Tap again to confirm'; } };
   const tok = $('#tok');
