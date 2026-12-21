@@ -3,8 +3,8 @@
 (function () {
   var FONTS = {
     ui: [
-      ['', 'Plus Jakarta Sans', '"Plus Jakarta Sans"', 'Plus+Jakarta+Sans:wght@400;500;600;700;800'],
-      ['schibsted', 'Schibsted Grotesk', '"Schibsted Grotesk"', 'Schibsted+Grotesk:wght@400;500;600;700;800'],
+      ['', 'Schibsted Grotesk', '"Schibsted Grotesk"', 'Schibsted+Grotesk:wght@400;500;600;700'],
+      ['jakarta', 'Plus Jakarta Sans', '"Plus Jakarta Sans"', 'Plus+Jakarta+Sans:wght@400;500;600;700;800'],
       ['atkinson', 'Atkinson Hyperlegible', '"Atkinson Hyperlegible"', 'Atkinson+Hyperlegible:wght@400;700'],
       ['lexend', 'Lexend', '"Lexend"', 'Lexend:wght@400;500;600;700;800'],
       ['zenmaru-ui', 'Zen Maru Gothic', '"Zen Maru Gothic"', 'Zen+Maru+Gothic:wght@400;500;700'],
@@ -21,7 +21,7 @@
   };
   // Colour themes: [id, English name, Japanese name, swatch colours for the picker]
   var THEMES = [
-    ['', 'Notebook', 'ノート', ['#f6f5f1', '#34508f', '#c4553c']],
+    ['', 'Notebook', 'ノート', ['#f4f1e9', '#1d2b4f', '#bf4a30']],
     ['sakura', 'Sakura', '桜', ['#faf4f4', '#a8456a', '#d0806e']],
     ['matcha', 'Matcha', '抹茶', ['#f3f4ec', '#4c7a3d', '#b5673a']],
     ['umi', 'Ocean', '海', ['#f1f5f6', '#1f6a85', '#d0703f']],
@@ -43,6 +43,11 @@
     l.href = 'https://fonts.googleapis.com/css2?family=' + spec[3] + '&display=swap';
     document.head.appendChild(l);
   }
+  // The phone's status bar matches whatever is at the top of the page: the band on Home, paper elsewhere
+  function bar() {
+    var m = document.querySelector('meta[name=theme-color]'); if (!m || !document.body) return;
+    m.content = getComputedStyle(document.querySelector('.band') || document.body).backgroundColor;
+  }
   function apply() {
     R.classList.add('theme-switching');
     var dark = D.theme === 'dark' || (!D.theme && mq && mq.matches);
@@ -57,14 +62,13 @@
     R.style.setProperty('--font', ui[2] + ',' + jp[2] + ',"Hiragino Sans","Noto Sans JP",system-ui,sans-serif');
     R.style.setProperty('--jp', jp[2] + ',"Hiragino Sans","Noto Sans JP",sans-serif');
     R.lang = D.lang === 'ja' ? 'ja' : 'en';
-    var m = document.querySelector('meta[name=theme-color]');
-    if (m && document.body) m.content = getComputedStyle(document.body).getPropertyValue('--card').trim() || (dark ? '#1d2025' : '#ffffff');
+    bar();
     setTimeout(function () { R.classList.remove('theme-switching'); }, 1);
   }
   if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (!D.theme) apply(); });
   apply();
   window.PREFS = {
-    D: D, FONTS: FONTS, THEMES: THEMES, apply: apply,
+    D: D, FONTS: FONTS, THEMES: THEMES, apply: apply, bar: bar,
     set: function (k, v) { D[k] = v; try { localStorage.setItem('display', JSON.stringify(D)); } catch (e) {} apply(); }
   };
 })();

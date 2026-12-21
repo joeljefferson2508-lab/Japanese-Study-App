@@ -239,7 +239,7 @@
     'Learning': '学習中',
     'Solid': '定着',
     'Strong': 'しっかり',
-    'Done': '完了',
+    'Done': '完了', 'Goal met': '目標達成', 'Start': '始める', 'Skip to content': '本文へ移動',
     'Next batch': '次のセット',
     "Back to today's plan": '今日のプランに戻る',
     'Nothing saved yet.': 'まだ保存した文はありません。',
@@ -376,7 +376,7 @@
   });
   var RX = [
     [/^(\d+) selected$/, '$1件選択中'],
-    [/^(\d+) due now$/, '$1件 復習できます'], [/^(\d+) new · (\d+) waiting$/, '新しい$1件・残り$2件'], [/^Next (.+)$/, '次は $1'],
+    [/^(\d+) due now$/, '$1件 復習できます'], [/^(\d+) new · (\d+) waiting$/, '新しい$1件・残り$2件'], [/^Next (?!batch: |in |review |lesson: |story )(.+)$/, '次は $1'],
     [/^(\d+) learned\.$/, '$1件覚えました。'], [/^Review (\d+) of (\d+)$/, '復習 $1 / $2'], [/^Keep going \((\d+) left\)$/, '続ける(残り$1件)'],
     [/^Up to (.+)\.$/, '$1に上がりました。'], [/^Down to (.+)\.$/, '$1に下がりました。'], [/^(\d+) reviews due$/, '復習$1件'], [/^(\d+) new to learn$/, '新しく覚える$1件'],
     [/^Handwriting reviews \((\d+)\)$/, '手書きの復習($1)'], [/^Handwriting: learn (\d+) new$/, '手書き：新しく$1件覚える'],

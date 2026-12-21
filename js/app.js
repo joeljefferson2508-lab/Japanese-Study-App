@@ -377,11 +377,13 @@ function go() {
   let view = routes[h] ? h : routes[name] ? name : 'home';
   const arg = routes[h] ? '' : rest.join('-');
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', habit: 'home', chat: 'speak', greview: 'grammar', mined: 'grammar', write: 'grammar', draw: 'grammar', hw: 'grammar', 'hw-learn': 'grammar', 'hw-pick': 'grammar', 'hw-review': 'grammar', hwone: 'search' }[view] || view)));
-  main.className = 'furi-' + S.furi;
+  main.className = 'furi-' + S.furi + ' view-' + view;
   routes[view](arg);
+  PREFS.bar();
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', go);
+$('#skip', document).onclick = e => { e.preventDefault(); main.focus(); };
 
 // ---------- study streak ----------
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
@@ -455,6 +457,13 @@ routes.known = tab => {
 };
 
 // ---------- home: dashboard ----------
+// Today's kanji: one you've already started on WaniKani, a different one each day (道, the app's name, before that).
+function dayKanji() {
+  const { k } = knownStats(), pool = k.learning.concat(k.known).map(x => x.s).sort((a, b) => a.id - b.id);
+  if (!pool.length) return { ch: '道', r: 'みち', m: 'path' };
+  const s = pool[Math.floor(dayMs(today()) / 86400000 + 0.5) * 7919 % pool.length];
+  return { ch: s.data.characters, r: mainReading(s), m: s.data.meanings[0].meaning, href: '#item-' + s.id };
+}
 routes.home = () => {
   const nl = nextLesson();
   const hr = new Date().getHours();
@@ -462,54 +471,59 @@ routes.home = () => {
   const st = streak();
   const pct = Math.round(done.size / L.length * 100);
   const nlUnit = nl ? (UNITS[nl.unit || 1] || ['Unit ' + nl.unit])[0] : '';
-  let wkHtml = '';
-  if (!WK.hasToken()) wkHtml = `<div class="notice"><span class="sp">WaniKani isn't connected, so lessons, reviews and kanji search are off.</span><a class="btn" href="#settings">Connect in Settings</a></div>`;
-  else if (!WK.ready) wkHtml = `<div class="notice"><span class="sp" id="syncmsg">Downloading your WaniKani data for the first time…</span></div>`;
+  let counts = '', wkNote = '', wkHtml = '';
+  if (!WK.hasToken()) wkNote = `<div class="notice" style="margin-top:22px"><span class="sp">WaniKani isn't connected, so lessons, reviews and kanji search are off.</span><a class="btn" href="#settings">Connect in Settings</a></div>`;
+  else if (!WK.ready) wkNote = `<div class="notice" style="margin-top:22px"><span class="sp" id="syncmsg">Downloading your WaniKani data for the first time…</span></div>`;
   else {
     const les = WK.lessonQueue().length, rev = WK.reviewQueue().length;
     const fc = WK.forecast(24), max = Math.max(1, ...fc), next = fc.findIndex(n => n > 0);
     const s = WK.stageCounts(), lp = WK.levelProgress();
-    wkHtml = `<div class="tiles">
-        <a class="tile les" href="#lessons" aria-disabled="${!les}"><span class="k">Lessons</span><b>${les}</b><small>${les ? 'Next batch: ' + Math.min(les, +S.batch) : 'All caught up'}</small></a>
-        <a class="tile rev" href="#review" aria-disabled="${!rev}"><span class="k">Reviews</span><b>${rev}</b><small>${rev ? 'Ready now' : next >= 0 ? 'Next in ' + (next ? next + ' h' : 'under an hour') : 'None in the next day'}</small></a>
-      </div>
-      ${les ? '<p class="small" style="margin:6px 0 0"><a href="#lessons-pick">Pick which lessons to do</a></p>' : ''}
-      <div class="g2">
-        <div class="card"><div class="row"><h3 class="sp">Coming up</h3><span class="small mute">${fc.reduce((a, b) => a + b, 0)} in 24 h</span></div>
-          <div class="bars" aria-label="Reviews per hour for the next 24 hours">${fc.map((n, i) => `<div class="${n ? '' : 'z'}" style="height:${n / max * 100}%" title="+${i + 1}h: ${n}"></div>`).join('')}</div>
-          <div class="row small faint" style="margin-top:4px"><span>now</span><span class="sp"></span><span>+12h</span><span class="sp"></span><span>+24h</span></div></div>
-        <div class="card"><div class="row"><h3 class="sp">Level ${lp ? lp.level : '?'}</h3>${lp ? `<span class="small mute">${lp.passed} / ${lp.total} kanji</span>` : ''}</div>
-          ${lp ? `<div class="meter ai"><i style="width:${lp.total ? lp.passed / lp.total * 100 : 0}%"></i></div><p class="small mute" style="margin:0">${Math.max(0, lp.need - lp.passed) ? Math.max(0, lp.need - lp.passed) + ' more kanji to level up' : 'Ready to level up'}</p>` : ''}
-          <div class="stages">${[['apprentice', 'Appr.'], ['guru', 'Guru'], ['master', 'Master'], ['enlightened', 'Enl.'], ['burned', 'Burned']].map(([k, n]) => `<div><b>${s[k]}</b><span>${n}</span></div>`).join('')}</div></div>
+    counts = `<div class="tiles">
+        <a class="tile" href="#review" aria-disabled="${!rev}"><span class="k">Reviews</span><b>${rev}</b><small>${rev ? 'Ready now' : next >= 0 ? 'Next in ' + (next ? next + ' h' : 'under an hour') : 'None in the next day'}</small></a>
+        <a class="tile" href="#lessons" aria-disabled="${!les}"><span class="k">Lessons</span><b>${les}</b><small>${les ? 'Next batch: ' + Math.min(les, +S.batch) : 'All caught up'}</small></a>
       </div>`;
+    wkHtml = `<section><h2>${lp ? `Level ${lp.level}` : 'WaniKani'}</h2>
+        ${lp ? `<div class="row small mute"><span class="sp">${Math.max(0, lp.need - lp.passed) ? Math.max(0, lp.need - lp.passed) + ' more kanji to level up' : 'Ready to level up'}</span><span>${lp.passed} / ${lp.total} kanji</span></div><div class="meter"><i style="width:${lp.total ? lp.passed / lp.total * 100 : 0}%"></i></div>` : ''}
+        <div class="stages">${[['apprentice', 'Appr.'], ['guru', 'Guru'], ['master', 'Master'], ['enlightened', 'Enl.'], ['burned', 'Burned']].map(([k, n]) => `<div><b>${s[k]}</b><span>${n}</span></div>`).join('')}</div>
+        ${les ? '<p class="small" style="margin:16px 0 0"><a href="#lessons-pick">Pick which lessons to do</a></p>' : ''}</section>
+      <section><h2>Coming up</h2><p class="small mute" style="margin:0">${fc.reduce((a, b) => a + b, 0)} in 24 h</p>
+        <div class="bars" role="img" aria-label="Reviews per hour for the next 24 hours">${fc.map((n, i) => `<div class="${n ? '' : 'z'}" style="height:${n / max * 100}%" title="+${i + 1}h: ${n}"></div>`).join('')}</div>
+        <div class="row small faint" style="margin-top:4px"><span>now</span><span class="sp"></span><span>+12h</span><span class="sp"></span><span>+24h</span></div></section>`;
   }
-  main.innerHTML = `<div class="dash-head"><div class="sp"><h1>${hello}${WK.user ? '、' + esc(WK.user.username) : ''}</h1>
-      <div class="row small">${WK.user ? `<span class="pill lv">WaniKani level ${esc(WK.user.level)}</span>` : ''}<span class="pill">${st ? st + '-day streak' : 'Start a streak today'}</span><span class="pill">${done.size} / ${L.length} grammar lessons</span></div></div></div>
-    <a class="searchbar" href="#search">${searchIcon}<span>Search kanji, vocabulary, radicals and grammar</span></a>
-    ${(() => { const ex = keyExpiry(); if (!ex) return ''; const d = Math.ceil((ex - Date.now()) / 86400000); return d <= 4 ? `<div class="notice"><span class="sp">${d > 0 ? `Your Claude key expires in ${d} day${d === 1 ? '' : 's'}.` : 'Your Claude key has probably expired.'} Make a new one at platform.claude.com/settings/keys and paste it in Settings.</span><a class="btn" href="#settings">Settings</a></div>` : ''; })()}
-    ${planCard(true)}
-    ${streakCard()}
-    ${wkHtml}
+  const { p: pl, dn, all } = planStatus(), nt = pl.tasks.find(x => !taskDone(x)), left = pl.tasks.reduce((a, t) => a + taskMins(t), 0);
+  const kd = dayKanji(), f = focusItems().out[0], nm = MEDIA.find(m => !mediaStatus(m).ready);
+  main.innerHTML = `<section class="band"><div class="band-top"><div><h1>${hello}${WK.user ? '、' + esc(WK.user.username) : ''}</h1>
+        <p class="band-facts">${WK.user ? `<span>WaniKani level ${esc(WK.user.level)}</span><br>` : ''}<span>${st ? st + '-day streak' : 'Start a streak today'}</span><br><span>${done.size} / ${L.length} grammar lessons</span></p></div>
+      <${kd.href ? `a href="${kd.href}"` : 'div'} class="kday" data-raw><b lang="ja">${esc(kd.ch)}</b><span><span lang="ja">${esc(kd.r)}</span> ${esc(kd.m)}</span></${kd.href ? 'a' : 'div'}></div>
+    ${pl.tasks.length ? `<ol class="road" aria-label="Today's plan">${pl.tasks.map(t => `<li class="${taskDone(t) ? 'done' : t === nt ? 'now' : ''}"><a href="${t.href}" aria-label="${esc(t.t)}" title="${esc(t.t)}"><span lang="ja" aria-hidden="true">${taskDone(t) ? '済' : t.icon}</span></a></li>`).join('')}</ol>` : ''}
+    <div class="band-next"><div><h2>${all ? 'Done for today. お疲れさま！' : nt ? esc(nt.t) : 'Nothing planned'}</h2>${nt && !all ? `<p>${esc(nt.why)}</p>` : ''}
+        <p class="small"><span>${dn} of ${pl.tasks.length} done${all ? '' : ` · about ${fmtMin(left)} left`}</span> · <a href="#today">See the whole plan</a></p></div>${nt && !all ? `<a class="btn pri" href="${nt.href}">Start</a>` : ''}</div>
+    ${counts}</section>
+    ${(() => { const ex = keyExpiry(); if (!ex) return ''; const d = Math.ceil((ex - Date.now()) / 86400000); return d <= 4 ? `<div class="notice" style="margin-top:22px"><span class="sp">${d > 0 ? `Your Claude key expires in ${d} day${d === 1 ? '' : 's'}.` : 'Your Claude key has probably expired.'} Make a new one at platform.claude.com/settings/keys and paste it in Settings.</span><a class="btn" href="#settings">Settings</a></div>` : ''; })()}
+    ${wkNote}
+    <div class="homeg">
+      <section><h2>Grammar</h2><div class="row"><div class="sp"><span class="small mute">${esc(nlUnit) || 'All units'}</span><h3 style="margin:2px 0 0">${nl ? ruby(nl.title) : 'Every lesson finished'}</h3>${nl ? `<span class="small mute">${esc(nl.short)}</span>` : ''}</div>
+        ${nl ? `<a class="btn" href="#lesson-${nl.id}">${done.size ? 'Continue' : 'Start lesson 1'}</a>` : ''}</div>
+        <div class="meter"><i style="width:${pct}%"></i></div><p class="small mute" style="margin:0">${pct}% of the course finished</p>
+        ${f && !(nl && f.href === '#lesson-' + nl.id) ? `<div class="row" style="margin-top:18px"><div class="sp"><span class="small mute">Work on next</span><h3 style="margin:2px 0 0">${esc(f.t)}</h3><span class="small mute">${esc(f.d)}</span></div><a class="btn" href="${f.href}">${esc(f.b)}</a></div>` : ''}</section>
+      <section>${streakCard(true)}</section>
+      ${wkHtml}
+    </div>
     ${knownCard()}
-    <h2>Grammar</h2>
-    <div class="card"><div class="row"><div class="sp"><span class="small mute">${esc(nlUnit) || 'All units'}</span><h3 style="margin:2px 0 0">${nl ? ruby(nl.title) : 'Every lesson finished'}</h3>${nl ? `<span class="small mute">${esc(nl.short)}</span>` : ''}</div>
-      ${nl ? `<a class="btn pri" href="#lesson-${nl.id}">${done.size ? 'Continue' : 'Start lesson 1'}</a>` : ''}</div>
-      <div class="meter"><i style="width:${pct}%"></i></div><p class="small mute" style="margin:0">${pct}% of the course finished</p></div>
-    ${(() => { const f = focusItems().out[0]; const nm = MEDIA.find(m => !mediaStatus(m).ready); return (f || nm ? '<h2>Next up</h2>' : '') + (f ? `<div class="card" style="margin-bottom:10px"><div class="row"><div class="sp"><span class="small mute">Work on next</span><h3 style="margin:2px 0 0">${esc(f.t)}</h3><span class="small mute">${esc(f.d)}</span></div><a class="btn" href="${f.href}">${esc(f.b)}</a></div></div>` : '') + (nm ? `<a class="card row" href="#media" style="text-decoration:none;color:inherit;flex-wrap:nowrap"><span class="sp"><span class="small mute">Next media checkpoint</span><br><b>${esc(nm.name)}</b></span><span class="small mute">${Math.round(mediaStatus(nm).p * 100)}%</span></a>` : ''); })()}
     <h2>Practice</h2>
     <div class="acts">
-      <a class="act" href="#greview"><span class="ic">文</span><span><b>Grammar reviews</b><span>${(seedCards(), dueCards().length)} due now</span></span></a>
-      <a class="act" href="#write"><span class="ic">書</span><span><b>Writing</b><span>English to Japanese</span></span></a>
-      ${WK.ready && hwDeck().length ? `<a class="act" href="#hw"><span class="ic">筆</span><span><b>Handwriting</b><span>${(() => { const d = hwDueList().length, n = hwNew().length; return d ? d + ' reviews due' : n ? n + ' new to learn' : 'Your WaniKani kanji and words by hand'; })()}</span></span></a>` : `<a class="act" href="#draw"><span class="ic">筆</span><span><b>Handwriting</b><span>Draw kana and kanji, stroke by stroke</span></span></a>`}
-      <a class="act" href="#practice"><span class="ic">練</span><span><b>Mixed practice</b><span>${done.size ? '15 questions from ' + done.size + ' lessons' : 'Unlocks after lesson 1'}</span></span></a>
-      <a class="act" href="#reading"><span class="ic">読</span><span><b>Reading</b><span>${unlocked().length} passages${WK.ready ? ' + WaniKani sentences' : ''}</span></span></a>
-      <a class="act" href="#listen"><span class="ic">聴</span><span><b>Listening</b><span>Hear it, pick the meaning</span></span></a>
-      <a class="act" href="#speak"><span class="ic">話</span><span><b>Speaking</b><span>Say it out loud and get it checked</span></span></a>
-      <a class="act" href="#chat"><span class="ic">会</span><span><b>Conversation</b><span>Chat with Claude using what you know</span></span></a>
-      <a class="act" href="#stories"><span class="ic">物</span><span><b>Stories</b><span>${STORIES.filter(storyOpen).length} of ${STORIES.length} unlocked</span></span></a>
-      <a class="act" href="#focus"><span class="ic">弱</span><span><b>What to work on</b><span>Your weak spots, and what to do next</span></span></a>
-      <a class="act" href="#media"><span class="ic">漫</span><span><b>Media checkpoints</b><span>${(() => { const r = MEDIA.filter(m => mediaStatus(m).ready).length; return r ? r + ' ready for you now' : 'When you can read and watch real Japanese'; })()}</span></span></a>
-      ${WK.ready ? `<a class="act" href="#extra"><span class="ic">復</span><span><b>Extra study</b><span>Drill Apprentice items, no SRS change</span></span></a>` : ''}
+      <a class="act" href="#greview"><span class="ic" lang="ja" aria-hidden="true">文</span><span><b>Grammar reviews</b><span>${(seedCards(), dueCards().length)} due now</span></span></a>
+      <a class="act" href="#write"><span class="ic" lang="ja" aria-hidden="true">書</span><span><b>Writing</b><span>English to Japanese</span></span></a>
+      ${WK.ready && hwDeck().length ? `<a class="act" href="#hw"><span class="ic" lang="ja" aria-hidden="true">筆</span><span><b>Handwriting</b><span>${(() => { const d = hwDueList().length, n = hwNew().length; return d ? d + ' reviews due' : n ? n + ' new to learn' : 'Your WaniKani kanji and words by hand'; })()}</span></span></a>` : `<a class="act" href="#draw"><span class="ic" lang="ja" aria-hidden="true">筆</span><span><b>Handwriting</b><span>Draw kana and kanji, stroke by stroke</span></span></a>`}
+      <a class="act" href="#practice"><span class="ic" lang="ja" aria-hidden="true">練</span><span><b>Mixed practice</b><span>${done.size ? '15 questions from ' + done.size + ' lessons' : 'Unlocks after lesson 1'}</span></span></a>
+      <a class="act" href="#reading"><span class="ic" lang="ja" aria-hidden="true">読</span><span><b>Reading</b><span>${unlocked().length} passages${WK.ready ? ' + WaniKani sentences' : ''}</span></span></a>
+      <a class="act" href="#listen"><span class="ic" lang="ja" aria-hidden="true">聴</span><span><b>Listening</b><span>Hear it, pick the meaning</span></span></a>
+      <a class="act" href="#speak"><span class="ic" lang="ja" aria-hidden="true">話</span><span><b>Speaking</b><span>Say it out loud and get it checked</span></span></a>
+      <a class="act" href="#chat"><span class="ic" lang="ja" aria-hidden="true">会</span><span><b>Conversation</b><span>Chat with Claude using what you know</span></span></a>
+      <a class="act" href="#stories"><span class="ic" lang="ja" aria-hidden="true">物</span><span><b>Stories</b><span>${STORIES.filter(storyOpen).length} of ${STORIES.length} unlocked</span></span></a>
+      <a class="act" href="#focus"><span class="ic" lang="ja" aria-hidden="true">弱</span><span><b>What to work on</b><span>Your weak spots, and what to do next</span></span></a>
+      <a class="act" href="#media"><span class="ic" lang="ja" aria-hidden="true">漫</span><span><b>Media checkpoints</b><span>${nm ? `<span data-raw>${esc(nm.name)}</span><span>${Math.round(mediaStatus(nm).p * 100)}%</span>` : 'When you can read and watch real Japanese'}</span></span></a>
+      ${WK.ready ? `<a class="act" href="#extra"><span class="ic" lang="ja" aria-hidden="true">復</span><span><b>Extra study</b><span>Drill Apprentice items, no SRS change</span></span></a>` : ''}
     </div>
     ${WK.ready ? `<div class="row small faint" style="margin-top:18px"><span>${WK.lastSync ? 'WaniKani synced at ' + new Date(WK.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}</span><button class="btn quiet" id="resync" style="min-height:36px">Sync now</button></div>` : ''}`;
   const rs = $('#resync'); if (rs) rs.onclick = () => doSync(true);
@@ -662,7 +676,7 @@ routes.lesson = id => {
   main.innerHTML = `<p class="small"><a href="#grammar">Grammar</a> · Lesson ${i + 1} of ${L.length}</p>
     <h1>${ruby(l.title)}</h1>
     ${prevDone ? '' : `<p class="card small">Earlier lessons aren't marked done yet. You can still study this one; its examples use their grammar.</p>`}
-    ${guide ? `<h2>The lesson</h2><div class="card guide">${guide.map(([h, ...ps]) => `<h3>${esc(h)}</h3>${ps.map(p => `<p>${ruby(p)}</p>`).join('')}`).join('')}<p class="small faint guide-src">Written for this app. It blends the coverage of Tae Kim's grammar guide with Cure Dolly's way of explaining how Japanese works.</p></div>` : l.core ? `<div class="card core"><h3>Core idea</h3><p>${ruby(l.core)}</p></div>` : ''}
+    ${guide ? `<h2>The lesson</h2><div class="card guide">${guide.map(([h, ...ps]) => `<h3>${ruby(h)}</h3>${ps.map(p => `<p>${ruby(p)}</p>`).join('')}`).join('')}<p class="small faint guide-src">Written for this app. It blends the coverage of Tae Kim's grammar guide with Cure Dolly's way of explaining how Japanese works.</p></div>` : l.core ? `<div class="card core"><h3>Core idea</h3><p>${ruby(l.core)}</p></div>` : ''}
     <div class="row" style="margin-top:12px">${l.tk ? `<a class="btn" href="${tk}" target="_blank" rel="noopener">Tae Kim's chapter</a>` : ''}${l.dolly ? `<a class="btn" href="${yt}" target="_blank" rel="noopener">Related Cure Dolly videos</a>` : ''}</div>
     <h2>${guide ? 'Summary' : 'Key points'}</h2><ul class="pts">${l.points.map(p => `<li>${ruby(p)}</li>`).join('')}</ul>
     ${l.table ? `<div class="scroll"><table class="t">${l.table.map((r, ri) => `<tr>${r.map(c => ri ? `<td class="jp" style="font-size:17px;line-height:1.9">${ruby(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div>` : ''}
@@ -699,7 +713,7 @@ routes.lesson = id => {
     // passing finishes the lesson straight away (and ticks it off today's plan)
     if (pass && !done.has(l.id)) { done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); bump('lesson'); seedCards(); toast('Lesson passed and marked done.'); }
     return `<p><b>${score} / ${total}</b> ${pass ? 'Passed. This lesson is now part of your practice pool.' : 'Aim for 75% to finish the lesson.'}</p>
-      <div class="row">${pass || done.has(l.id) ? '' : '<button class="btn" data-act="retry">Try again</button>'}<button class="btn ${pass ? 'shu' : ''}" data-act="done">${done.has(l.id) ? 'Done ✓' : pass ? 'Mark lesson done' : 'Mark done anyway'}</button>${L[i + 1] ? `<a class="btn pri" href="#lesson-${L[i + 1].id}">Next lesson</a>` : ''}</div>`;
+      <div class="row">${pass || done.has(l.id) ? '' : '<button class="btn" data-act="retry">Try again</button>'}<button class="btn ${pass ? 'shu' : ''}" data-act="done">${done.has(l.id) ? 'Done' : pass ? 'Mark lesson done' : 'Mark done anyway'}</button>${L[i + 1] ? `<a class="btn pri" href="#lesson-${L[i + 1].id}">Next lesson</a>` : ''}</div>`;
   }, act => { if (act === 'done') { const before = STORIES.filter(storyOpen).length; done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); bump('lesson'); seedCards(); const ns = STORIES.filter(storyOpen); toast(ns.length > before ? 'Lesson done. New story unlocked: ' + ns[ns.length - 1].en + '!' : 'Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); }, { saveKey: qkey, state: rq.state });
 };
 
@@ -1132,7 +1146,7 @@ function storyWords(st) {
 // grammar a story uses, as lesson titles (from the grammar checker)
 const storyGrammar = st => { const ids = new Set(); storyLines(st).forEach(([jp]) => Grammar.needs(jp).forEach(n => ids.add(n.id))); return L.filter(l => ids.has(l.id)); };
 const storiesList = () => `<ol class="lessons">${STORIES.map(st => { const open = storyOpen(st), left = storyLeft(st), gate = L[lessonIdx(st.after)];
-  return `<li class="${storiesRead.has(st.id) ? 'done' : ''}">${open ? `<a href="#story-${st.id}">` : '<div class="locked" aria-disabled="true">'}<span class="num">${open ? (storiesRead.has(st.id) ? '✓' : '話') : '🔒'}</span><span><b class="jp">${ruby(st.title)}</b> <span class="small mute">${esc(st.en)}</span><br><span class="small mute">${open ? esc(st.blurb) : `Unlocks after lesson ${lessonIdx(st.after) + 1}: ${esc(plain(gate.title))}. ${left} lesson${left === 1 ? '' : 's'} to go.`}</span></span><span class="small mute">${storyLines(st).length} lines</span>${open ? '</a>' : '</div>'}</li>`; }).join('')}</ol>`;
+  return `<li class="${storiesRead.has(st.id) ? 'done' : ''}">${open ? `<a href="#story-${st.id}">` : '<div class="locked" aria-disabled="true">'}<span class="num">${open ? (storiesRead.has(st.id) ? '済' : '話') : '未'}</span><span><b class="jp">${ruby(st.title)}</b> <span class="small mute">${esc(st.en)}</span><br><span class="small mute">${open ? esc(st.blurb) : `Unlocks after lesson ${lessonIdx(st.after) + 1}: ${esc(plain(gate.title))}. ${left} lesson${left === 1 ? '' : 's'} to go.`}</span></span><span class="small mute">${storyLines(st).length} lines</span>${open ? '</a>' : '</div>'}</li>`; }).join('')}</ol>`;
 routes.stories = () => {
   const n = STORIES.filter(storyOpen).length;
   main.innerHTML = `<p class="small"><a href="#reading">Reading</a></p><h1>Stories</h1><p class="mute">Longer stories to read and listen to. Each one unlocks when you finish the lessons it needs, and uses only grammar you've learned by then. ${n} of ${STORIES.length} unlocked.</p>${storiesList()}`;
@@ -1956,14 +1970,15 @@ function streakInfo() {
   const best = Math.max(len, LS.get('beststreak', 0)); if (best > LS.get('beststreak', 0)) LS.set('beststreak', best);
   return { len, studied: n, rests: n ? rests : new Set(), best };
 }
-function streakCard() {
+function streakCard(home) {
   const si = streakInfo(), days = new Set(LS.get('days', [])), goals = new Set(LS.get('goaldays', [])), gm = goalMins(), mins = studyMin();
   // five weeks, Monday first, ending this week
   const end = new Date(); end.setHours(0, 0, 0, 0); const start = new Date(end); start.setDate(end.getDate() - ((end.getDay() + 6) % 7) - 28);
   const cells = []; for (let d = new Date(start); cells.length < 35; d.setDate(d.getDate() + 1)) { const k = dayKey(d), fut = d > end; cells.push(`<i class="${goals.has(k) ? 'g' : days.has(k) ? 's' : si.rests.has(k) ? 'r' : ''}${k === today() ? ' t' : ''}${fut ? ' f' : ''}" title="${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}${goals.has(k) ? ': goal met' : days.has(k) ? ': studied' : si.rests.has(k) ? ': rest day' : ''}"></i>`); }
   const met = goalMet();
-  return `<div class="card"><div class="row"><div class="sp"><span class="small mute">Daily goal · ${gm ? gm + ' minutes' : 'finish today\'s plan'}</span><h3 style="margin:2px 0 0">${si.len ? `${si.len}-day streak` : 'Start a streak today'}</h3><span class="small mute">${si.best > si.len ? `<span>Best: ${si.best} days.</span> ` : si.len > 1 ? '<span>Your best yet.</span> ' : ''}${si.rests.size ? '<span>A rest day kept it going.</span> ' : ''}${days.has(today()) ? '' : si.len ? '<span>Study today to keep it.</span>' : ''}</span></div>
-    <div style="text-align:right"><b style="font-size:20px">${mins}</b> <span class="small mute">min today</span><br><span class="small ${met ? '' : 'mute'}">${met ? 'Goal met ✓' : gm ? `${Math.max(0, gm - mins)} min to go` : 'Plan not finished yet'}</span></div></div>
+  const title = si.len ? `${si.len}-day streak` : 'Start a streak today';
+  return `${home ? `<h2>${title}</h2>` : ''}<div class="card"><div class="row"><div class="sp"><span class="small mute">Daily goal · ${gm ? gm + ' minutes' : 'finish today\'s plan'}</span>${home ? '<br>' : `<h3 style="margin:2px 0 0">${title}</h3>`}<span class="small mute">${si.best > si.len ? `<span>Best: ${si.best} days.</span> ` : si.len > 1 ? '<span>Your best yet.</span> ' : ''}${si.rests.size ? '<span>A rest day kept it going.</span> ' : ''}${days.has(today()) ? '' : si.len ? '<span>Study today to keep it.</span>' : ''}</span></div>
+    <div style="text-align:right"><b class="serif" style="font-size:30px;line-height:1">${mins}</b> <span class="small mute">min today</span><br><span class="small ${met ? '' : 'mute'}">${met ? 'Goal met' : gm ? `${Math.max(0, gm - mins)} min to go` : 'Plan not finished yet'}</span></div></div>
     ${gm ? `<div class="meter"><i style="width:${Math.min(100, mins / gm * 100)}%"></i></div>` : ''}
     <div class="cal" aria-label="The last five weeks">${(document.documentElement.lang === 'ja' ? ['月', '火', '水', '木', '金', '土', '日'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S']).map(x => `<b>${x}</b>`).join('')}${cells.join('')}</div>
     <div class="row small mute" style="margin-top:8px"><span><i class="calkey g"></i> goal met</span><span><i class="calkey s"></i> studied</span><span><i class="calkey r"></i> rest day</span><span class="sp"></span><a href="#today">Change goal</a></div></div>`;
@@ -2102,7 +2117,7 @@ routes.today = () => {
     ${planCard(false)}
     ${streakCard()}
     <p class="small mute">Did something outside the app, like WaniKani reviews on their site? Tap <b>Refresh plan</b> to sync and update it, or tap a task's circle to tick it off yourself.</p>
-    <ol class="lessons plan-list">${p.tasks.map(x => { const ok = taskDone(x); return `<li class="${ok ? 'done' : ''}"><a href="${x.href}"><span class="num" data-tick="${x.id}" role="button" aria-label="${ok ? 'Mark not done' : 'Mark done'}">${ok ? '✓' : x.icon}</span><span><b>${esc(x.t)}</b>${x.focus ? ' <span class="pill focus">Focus</span>' : ''}<br><span class="small mute">${esc(x.why)}</span></span><span class="small mute" style="text-align:right">${ok ? '' : '~' + fmtMin(taskMins(x))}${taskProg(x) ? '<br>' + taskProg(x) : ''}</span></a></li>`; }).join('')}</ol>
+    <ol class="lessons plan-list">${p.tasks.map(x => { const ok = taskDone(x); return `<li class="${ok ? 'done' : ''}"><a href="${x.href}"><span class="num" data-tick="${x.id}" role="button" aria-label="${ok ? 'Mark not done' : 'Mark done'}">${ok ? '済' : x.icon}</span><span><b>${esc(x.t)}</b>${x.focus ? ' <span class="pill focus">Focus</span>' : ''}<br><span class="small mute">${esc(x.why)}</span></span><span class="small mute" style="text-align:right">${ok ? '' : '~' + fmtMin(taskMins(x))}${taskProg(x) ? '<br>' + taskProg(x) : ''}</span></a></li>`; }).join('')}</ol>
     <div class="card set" style="margin-top:14px"><div class="field" style="margin:0"><span style="font-weight:600;font-size:14px">How much each day</span><div class="seg" role="group">${Object.entries(GOALS).map(([k, [nm]]) => `<button data-goal="${k}" aria-pressed="${(S.goal || 'heavy') === k}">${nm}</button>`).join('')}</div></div>
       <div class="field" style="margin:12px 0 0"><label for="dg2" style="font-weight:600;font-size:14px">Daily goal</label>${dgoalSelect('dg2')}<span class="small faint">What counts as a goal day for your streak calendar.</span></div>
       <div class="field" style="margin:12px 0 0"><label for="lpd2" style="font-weight:600;font-size:14px">New grammar lessons a day</label>${lpdSelect('lpd2')}</div>
@@ -2445,8 +2460,8 @@ function srsSession({ title, items, onItemDone, endText }) {
       <div class="row small"><a href="#home" id="quit">Quit</a><span class="sp"></span><span>${finished} / ${total} done · ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}%</span><span class="sp"></span><button class="btn" id="wrap" style="min-height:34px" ${wrapUp ? 'aria-pressed="true"' : ''}>${wrapUp ? 'Wrapping up' : 'Wrap up'}</button></div>
       <div class="prog" style="margin-top:8px"><i style="width:${finished / total * 100}%"></i></div>
       <div id="wrapnote">${wrapNote()}</div>
-      <div class="item ${s.object}">${charsHtml(s)}</div>
       <div class="srsl" id="srsl"><span class="pill">${STG[it.a.data.srs_stage] || ''}</span></div>
+      <div class="item ${s.object}">${charsHtml(s)}</div>
       <div class="ask ${kind}">${typeName(s.object)} ${kind === 'meaning' ? 'meaning' : 'reading'}</div>
       <form id="f" class="ansrow" autocomplete="off"><input class="ans${kind === 'reading' ? ' jpin' : ''}" id="ans" inputmode="text" enterkeyhint="go" placeholder="${kind === 'reading' ? '答え' : 'Your answer'}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Answer"><button class="btn pri go" id="go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
       <div class="row" style="margin-top:10px" id="after"></div><div id="more"></div></div>`;
