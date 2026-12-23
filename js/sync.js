@@ -171,7 +171,7 @@
       sessionStorage.removeItem('syncReload');
       document.addEventListener('visibilitychange', async () => {
         if (document.visibilityState === 'hidden') push();
-        else if (await pull() && !document.querySelector('.sess #ans, #quiz .opt, #wa')) location.reload();
+        else if (await pull() && !document.querySelector('.sess #ans, .sess #fans, #quiz .opt, #wa')) location.reload();
       });
     }
   };

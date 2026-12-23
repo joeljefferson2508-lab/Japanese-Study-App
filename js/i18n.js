@@ -3,6 +3,15 @@
 // translations) and WaniKani item data are left as they are.
 (function () {
   var EXACT = {
+    "WaniKani answers": "WaniKaniの答え方",
+    "Type the answer": "答えを入力する",
+    "Flip cards (like Anki)": "カードをめくる(Ankiのように)",
+    "With flip cards you think of the answer, show it, then press Wrong or Right. It counts on WaniKani just like a typed answer. Used in WaniKani reviews, lesson quizzes and extra study.": "カードでは、答えを思い浮かべてから表示し、「不正解」か「正解」を押します。WaniKaniには入力した答えと同じように記録されます。WaniKaniの復習、レッスンのクイズ、追加学習で使われます。",
+    "Show answer": "答えを見る",
+    "Wrong": "不正解",
+    "Right": "正解",
+    "Flip cards: Wrong": "カード：不正解",
+    "Flip cards: Right": "カード：正解",
     "Pick your lessons": "レッスンを選ぶ",
     "Pick what to learn": "覚えるものを選ぶ",
     "Select all": "すべて選択",

@@ -1484,7 +1484,7 @@ function bump(k, n = 1) { const d = daylog(); d[k] = (d[k] || 0) + n; LS.set('da
 // Finished the last task of today's plan: show the "done for today" screen once, when no question is on screen
 function maybeCelebrate() {
   if (LS.get('celebrated', '') === today() || location.hash === '#done-today') return;
-  if (document.querySelector('#quiz .q, .sess #ans, .chat textarea:focus')) return;
+  if (document.querySelector('#quiz .q, .sess #ans, .sess #fans, .chat textarea:focus')) return;
   const p = plan(); if (!p.tasks.length || !p.tasks.every(taskDone)) return;
   LS.set('celebrated', today()); location.hash = '#done-today';
 }
@@ -2385,11 +2385,13 @@ const KEY_ACTIONS = [
   ['right', 'Mark as right', 'M', ['#mright', '#ovr', '#hwmark']],
   ['now', 'Retry now', 'R', ['#undo']],
   ['later', 'Retry later', 'L', ['#later']],
-  ['next', 'Next', 'Space', ['#next', '#nx', '#hwnx']],
+  ['next', 'Next', 'Space', ['#next', '#nx', '#hwnx', '#flip', '#good']],
   ['play', 'Play reading', 'P', ['#playrd', '#hear', '.why .say', '.q ~ .row .say', '.info [data-audio]']],
   ['info', 'Item info', 'I', ['#info']],
   ['wrap', 'Wrap up', 'W', ['#wrap']],
-  ['quit', 'Quit', 'Q', ['.sess #quit']]
+  ['quit', 'Quit', 'Q', ['.sess #quit']],
+  ['wrong', 'Flip cards: Wrong', '1', ['#again']],
+  ['good', 'Flip cards: Right', '2', ['#good']]
 ];
 const keyOf = id => { const v = (S.keys || {})[id]; return v == null ? KEY_ACTIONS.find(a => a[0] === id)[2] : v; }; // '' = no key
 // A key press as text, e.g. "M", "Ctrl+M", "Space"; '' for a modifier on its own
@@ -2416,6 +2418,10 @@ document.addEventListener('keydown', e => {
   const el = document.activeElement;
   // while an answer is being typed, plain keys belong to the answer; Ctrl/Alt combinations and F keys still work
   if (el && el.matches('input,textarea,select,[contenteditable]') && !el.readOnly && !/^(Ctrl|Cmd|Alt)\+|^(Shift\+)?F\d+$/.test(k)) return;
+  // flip cards have no answer box to take Enter, so it shows the answer, then means Right
+  if (k === 'Enter' && !(el && el.matches('a,button,summary,input,select,textarea'))) {
+    const c = main.querySelector('#flip,#good'); if (c) { e.preventDefault(); c.click(); } return;
+  }
   const act = KEY_ACTIONS.find(a => keyOf(a[0]) === k); if (!act) return;
   const b = keyButton(act[0]); if (!b) return;
   // Space on a button reached with Tab presses that button
@@ -2424,6 +2430,7 @@ document.addEventListener('keydown', e => {
 });
 
 // Shared quiz engine for reviews, lesson quizzes and extra study.
+// Settings › WaniKani answers (S.wkAns): 'type' the answer, or 'flip' the card and say yourself if you were right.
 // WaniKani's SRS rule: right moves up one stage; wrong drops by ceil(misses / 2), twice as far from Guru and above.
 const STG = ['Lesson', 'Apprentice 1', 'Apprentice 2', 'Apprentice 3', 'Apprentice 4', 'Guru 1', 'Guru 2', 'Master', 'Enlightened', 'Burned'];
 const srsNext = (stage, wrong) => !wrong ? Math.min(9, stage + 1) : Math.max(1, stage - Math.ceil(wrong / 2) * (stage >= 5 ? 2 : 1));
@@ -2463,6 +2470,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     }
     const { it, kind } = cur, s = it.s;
     state = 'ask';
+    const flip = S.wkAns === 'flip';
     main.innerHTML = `<div class="sess">
       <div class="row small"><a href="#home" id="quit">Quit</a><span class="sp"></span><span>${finished} / ${total} done · ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}%</span><span class="sp"></span><button class="btn" id="wrap" style="min-height:34px" ${wrapUp ? 'aria-pressed="true"' : ''}>${wrapUp ? 'Wrapping up' : 'Wrap up'}</button></div>
       <div class="prog" style="margin-top:8px"><i style="width:${finished / total * 100}%"></i></div>
@@ -2470,10 +2478,10 @@ function srsSession({ title, items, onItemDone, endText }) {
       <div class="srsl" id="srsl"><span class="pill">${STG[it.a.data.srs_stage] || ''}</span></div>
       <div class="item ${s.object}">${charsHtml(s)}</div>
       <div class="ask ${kind}">${typeName(s.object)} ${kind === 'meaning' ? 'meaning' : 'reading'}</div>
-      <form id="f" class="ansrow" autocomplete="off"><input class="ans${kind === 'reading' ? ' jpin' : ''}" id="ans" inputmode="text" enterkeyhint="go" placeholder="${kind === 'reading' ? '答え' : 'Your answer'}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Answer"><button class="btn pri go" id="go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+      ${flip ? flipFront : `<form id="f" class="ansrow" autocomplete="off"><input class="ans${kind === 'reading' ? ' jpin' : ''}" id="ans" inputmode="text" enterkeyhint="go" placeholder="${kind === 'reading' ? '答え' : 'Your answer'}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Answer"><button class="btn pri go" id="go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`}
       <div class="row" style="margin-top:10px" id="after"></div><div id="more"></div></div>`;
     const inp = $('#ans');
-    if (kind === 'reading') inp.oninput = () => kanaInput(inp);
+    if (kind === 'reading' && inp) inp.oninput = () => kanaInput(inp);
     // Wrap up: stop pulling in new items and drop the ones not answered yet; finish only the started ones.
     // The item on screen and any item with one half already answered stay; everything else waits for next time.
     $('#wrap').onclick = () => {
@@ -2481,8 +2489,44 @@ function srsSession({ title, items, onItemDone, endText }) {
       wrapUp = true; waiting = []; active = active.filter(x => x.seen || x === cur.it);
       $('#wrap').textContent = 'Wrapping up'; keyHints(); $('#wrap').setAttribute('aria-pressed', 'true'); refreshWrap();
     };
+    if (flip) { $('#flip').onclick = flipCard; keyHints(); return; }
     $('#f').onsubmit = e => { e.preventDefault(); state === 'ask' ? submit() : render(); };
     inp.focus();
+  };
+  // an item leaves the session once every half of it is right
+  const complete = it => { savePartial(); if (!it.needM && !it.needR && active.includes(it)) { active = active.filter(x => x !== it); finished++; refreshWrap(); Promise.resolve(onItemDone(it)).catch(e => toast(e.message)); } };
+  // Item info; the half that wasn't asked stays blurred until the same button, now "Show all info", is pressed again
+  const infoButton = (s, hide, refocus) => {
+    $('#info').onclick = () => {
+      $('#more').innerHTML = itemInfo(s, hide);
+      $('#info').textContent = hide ? 'Show all info' : 'Item info'; hide = ''; keyHints(); refocus();
+    };
+  };
+  const otherHalf = (s, kind) => hasReading(s) ? (kind === 'meaning' ? 'reading' : 'meaning') : '';
+  // ----- flip cards: show the answer, then Wrong or Right -----
+  const flipFront = `<div class="flipans" id="fans" tabindex="-1" aria-live="polite"></div><div class="fliprow" id="frow"><button class="btn pri" id="flip" type="button">Show answer</button></div>`;
+  const flipCard = () => {
+    const { it, kind } = cur, d = it.s.data, at = Date.now();
+    state = 'shown';
+    const all = kind === 'meaning' ? d.meanings.map(m => ({ t: m.meaning, p: m.primary, ok: m.accepted_answer !== false })) : d.readings.map(r => ({ t: r.reading, p: r.primary, ok: r.accepted_answer }));
+    const ok = all.filter(x => x.ok), main1 = ok.find(x => x.p) || ok[0] || all[0], rest = ok.filter(x => x !== main1);
+    const lang = kind === 'reading' ? ' lang="ja" class="jp"' : '';
+    $('#fans').innerHTML = `<b${lang}>${esc(main1.t)}</b>${rest.length ? `<span${lang}>${esc(rest.map(x => x.t).join(kind === 'reading' ? '、' : ', '))}</span>` : ''}`;
+    $('#frow').innerHTML = `<button class="btn no" id="again" type="button">Wrong</button><button class="btn yes" id="good" type="button">Right</button>`;
+    $('#after').innerHTML = `${mainReading(it.s) ? `<button class="btn" id="playrd" type="button">${icon.say} Play reading</button>` : ''}<button class="btn" id="info" type="button">Item info</button>`;
+    if (kind === 'reading' && S.autoplay && it.s.object === 'vocabulary') playAudio(it.s);
+    const refocus = () => $('#fans').focus({ preventScroll: true });
+    infoButton(it.s, otherHalf(it.s, kind), refocus);
+    if ($('#playrd')) $('#playrd').onclick = e => { playAudio(it.s, e.currentTarget); refocus(); };
+    const grade = right => {
+      if (state !== 'shown' || Date.now() - at < 250) return; // a double tap on Show answer must not also grade the card
+      state = 'graded'; askedQ++; markStudied(); pace('wk'); it.seen = true; last = { it, kind, ok: right };
+      if (right) { correctQ++; if (kind === 'meaning') it.needM = false; else it.needR = false; }
+      else if (kind === 'meaning') it.wm++; else it.wr++;
+      complete(it); render();
+    };
+    $('#again').onclick = () => grade(false); $('#good').onclick = () => grade(true);
+    keyHints(); refocus();
   };
   const submit = () => {
     const inp = $('#ans'), { it, kind } = cur;
@@ -2492,7 +2536,6 @@ function srsSession({ title, items, onItemDone, endText }) {
     state = 'shown'; inp.readOnly = true; askedQ++; markStudied(); pace('wk'); it.seen = true; $('#go').setAttribute('aria-label', 'Next');
     last = { it, kind, ok: r.ok };
     savePartial();
-    const complete = () => { savePartial(); if (!it.needM && !it.needR && active.includes(it)) { active = active.filter(x => x !== it); finished++; refreshWrap(); Promise.resolve(onItemDone(it)).catch(e => toast(e.message)); } };
     const markRight = () => {
       correctQ++;
       if (kind === 'meaning') it.needM = false; else { it.needR = false; if (S.autoplay && it.s.object === 'vocabulary') playAudio(it.s); }
@@ -2507,24 +2550,20 @@ function srsSession({ title, items, onItemDone, endText }) {
     // focus goes back to the answer box, so Enter still means Next
     const refocus = () => inp.focus({ preventScroll: true });
     // after a right answer the other half stays blurred; the same button then becomes "Show all info"
-    let hide = r.ok && hasReading(it.s) ? (kind === 'meaning' ? 'reading' : 'meaning') : '';
-    $('#info').onclick = () => {
-      $('#more').innerHTML = itemInfo(it.s, hide);
-      $('#info').textContent = hide ? 'Show all info' : 'Item info'; hide = ''; keyHints(); refocus();
-    };
+    infoButton(it.s, r.ok ? otherHalf(it.s, kind) : '', refocus);
     if ($('#playrd')) $('#playrd').onclick = e => { playAudio(it.s, e.currentTarget); refocus(); };
     if (!r.ok) {
       $('#more').innerHTML = itemInfo(it.s);
       const unwrong = () => { if (kind === 'meaning') it.wm--; else it.wr--; };
       // Mark as right: count it as correct, like an override
-      $('#mright').onclick = () => { unwrong(); markRight(); inp.classList.replace('bad', 'ok'); ['mright', 'undo', 'later'].forEach(id => $('#' + id).remove()); complete(); updSrs(it); refocus(); };
+      $('#mright').onclick = () => { unwrong(); markRight(); inp.classList.replace('bad', 'ok'); ['mright', 'undo', 'later'].forEach(id => $('#' + id).remove()); complete(it); updSrs(it); refocus(); };
       // Retry now: forget this answer and type again
       $('#undo').onclick = () => { unwrong(); $('#srsl').className = 'srsl'; $('#srsl').innerHTML = `<span class="pill">${STG[it.a.data.srs_stage]}</span>`; askedQ--; state = 'ask'; inp.readOnly = false; inp.classList.remove('bad'); inp.value = ''; $('#after').innerHTML = ''; $('#more').innerHTML = ''; $('#go').setAttribute('aria-label', 'Submit'); inp.focus(); };
       // Retry later: forget this answer; the question comes back later in the session
       $('#later').onclick = () => { unwrong(); askedQ--; render(); };
     }
     keyHints();
-    complete();
+    complete(it);
   };
   render();
 }
@@ -2652,6 +2691,7 @@ routes.settings = () => {
       <div class="field"><label for="lpd">New grammar lessons a day</label>${lpdSelect('lpd')}<span class="small faint">How many new grammar lessons Today's plan gives you. Auto is 1 a day, or none on Light.</span></div>
       <div class="field"><label for="wkpd">New WaniKani items a day</label>${wkpdSelect('wkpd')}<span class="small faint">How many new WaniKani items Today's plan gives you. Auto matches your lesson batch size.</span></div>
       <div class="field"><label for="mq">Meaning questions</label><select id="mq"><option value="choice">Multiple choice</option><option value="type">Type the meaning</option></select><span class="small faint">For questions that ask what a word or sentence means, in quizzes, reviews and listening. Typed answers are checked on this device; your own wording is fine${aiKey() ? ', and Claude takes a second look before marking one wrong' : ''}.</span></div>
+      <div class="field"><label for="wkans">WaniKani answers</label><select id="wkans"><option value="type">Type the answer</option><option value="flip">Flip cards (like Anki)</option></select><span class="small faint">With flip cards you think of the answer, show it, then press Wrong or Right. It counts on WaniKani just like a typed answer. Used in WaniKani reviews, lesson quizzes and extra study.</span></div>
       <div class="field"><label for="bt">Lesson batch size</label><select id="bt">${[3, 5, 7, 10, 15].map(n => `<option>${n}</option>`).join('')}</select></div>
       <div class="field"><label for="or">Review order</label><select id="or"><option value="random">Random</option><option value="level">Lower levels first</option></select></div>
       <label class="check"><input type="checkbox" id="ap"> Read words out loud automatically</label>
@@ -2680,7 +2720,7 @@ routes.settings = () => {
   const bind = (id, key, conv = v => v, prop = 'value') => { const el = $('#' + id); el[prop] = S[key]; el.onchange = () => { S[key] = conv(el[prop]); saveS(); if (key === 'knownStage') refreshKnown(); }; };
   if (S.speech == null) S.speech = ''; if (!S.cloudVoice) S.cloudVoice = 'ja-JP-Neural2-B'; bind('sp', 'speech'); bind('cv', 'cloudVoice');
   const gkf = $('#gkf'); if (gkf) gkf.onsubmit = async e => { e.preventDefault(); const v = $('#gk').value.trim(); if (!v) return; LS.set('gcloud.key', v); try { await TTS.speakCloud('こんにちは。よろしくお願いします。'); toast('Natural voice is on.'); } catch (err) { toast('Natural voice: ' + err.message); } go(); };
-  const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); $('#wkpd').onchange = e => { S.wkpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#lpd').onchange = e => { S.lpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#dg').onchange = e => { S.dgoal = e.target.value; saveS(); goalCheck(); }; bind('or', 'order'); if (!S.meanQ) S.meanQ = 'choice'; bind('mq', 'meanQ'); bind('ap', 'autoplay', Boolean, 'checked'); if (S.speakQ == null) S.speakQ = true; bind('spq', 'speakQ', Boolean, 'checked'); if (S.pitch == null) S.pitch = true; bind('pch', 'pitch', Boolean, 'checked'); $('#pch').addEventListener('change', () => { if (S.pitch) Pitch.load(); });
+  const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); $('#wkpd').onchange = e => { S.wkpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#lpd').onchange = e => { S.lpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#dg').onchange = e => { S.dgoal = e.target.value; saveS(); goalCheck(); }; bind('or', 'order'); if (!S.wkAns) S.wkAns = 'type'; bind('wkans', 'wkAns'); if (!S.meanQ) S.meanQ = 'choice'; bind('mq', 'meanQ'); bind('ap', 'autoplay', Boolean, 'checked'); if (S.speakQ == null) S.speakQ = true; bind('spq', 'speakQ', Boolean, 'checked'); if (S.pitch == null) S.pitch = true; bind('pch', 'pitch', Boolean, 'checked'); $('#pch').addEventListener('change', () => { if (S.pitch) Pitch.load(); });
   const vl = $('#vl'), vlShow = () => $('#vlv').textContent = Math.round(TTS.vol() * 100) + '%'; vl.value = TTS.vol(); vlShow(); vl.oninput = () => { S.vol = +vl.value; vlShow(); saveS(); if (TTS.el) TTS.applyVol(TTS.el); }; vl.onchange = () => TTS.speak('{音量|おんりょう}はこのくらいです。'.replace(/\{([^|}]+)\|[^}]+\}/g, '$1'));
   const rt = $('#rt'); rt.value = S.rate; $('#rtv').textContent = S.rate + '×'; rt.oninput = () => { S.rate = +rt.value; $('#rtv').textContent = S.rate + '×'; saveS(); };
   // Keyboard shortcuts: one row per action; a key already in use moves to the new action
@@ -2746,7 +2786,7 @@ routes.settings = () => {
     const hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
     // a new version took over: reload once so the newest app is what's on screen (not mid-session)
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !document.querySelector('.sess #ans') && Date.now() - (+sessionStorage.getItem('swReloaded') || 0) > 60000) { sessionStorage.setItem('swReloaded', Date.now()); location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !document.querySelector('.sess #ans, .sess #fans') && Date.now() - (+sessionStorage.getItem('swReloaded') || 0) > 60000) { sessionStorage.setItem('swReloaded', Date.now()); location.reload(); } });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); });
   }
 })();
