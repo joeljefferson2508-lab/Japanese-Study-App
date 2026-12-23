@@ -17,6 +17,10 @@
   // the service worker answers with a web page when it has nothing: that isn't the file that was asked for
   var good = function (r) { if (!r.ok || /text\/html/.test(r.headers.get('Content-Type') || '')) throw new Error('no data'); return r; };
 
+  var webAudio = function (h, v) { return 'audio/' + h + '.mp3' + (v > 1 ? '?v=' + v : ''); };
+  // [name, version] of a saved clip
+  var clip = function (k) { var u = new URL(k.url); return [u.pathname.split('/').pop().replace('.mp3', ''), +u.searchParams.get('v') || 1]; };
+
   var Offline = {
     CACHE: 'jhub-audio',
     desktop: desktop,
@@ -32,7 +36,8 @@
       if (!own) own = bundle ? fetch(bundle + 'web/audio/index.json').then(good).then(function (r) { return r.json(); }).then(function (j) { return j.files || {}; }).catch(function () { return {}; }) : Promise.resolve({});
       return own;
     },
-    audioUrl: function (h) { return Offline.builtIn().then(function (f) { return (f[h] ? bundle + 'web/' : '') + 'audio/' + h + '.mp3'; }); },
+    // v: its number in audio/index.json. A clip recorded again gets a higher one, so older saved copies aren't used.
+    audioUrl: function (h, v) { return Offline.builtIn().then(function (f) { return f[h] && (!v || f[h] === v) ? bundle + 'web/audio/' + h + '.mp3' : webAudio(h, v); }); },
     // A data file: the newest, or the built-in copy with no connection
     data: function (path) {
       return fetch(path).then(good).catch(function (e) { if (!bundle) throw e; return fetch(bundle + 'web/' + path).then(good); });
@@ -50,10 +55,10 @@
     // ---- saving ----
     async status() {
       var idx = await fetch('audio/index.json', { cache: 'no-cache' }).then(good).then(function (r) { return r.json(); }).catch(function () { return null; });
-      var inApp = await Offline.builtIn(), c = await caches.open(Offline.CACHE), have = new Set(Object.keys(inApp));
-      (await c.keys()).forEach(function (k) { have.add(new URL(k.url).pathname.split('/').pop().replace('.mp3', '')); });
-      var all = idx ? Object.keys(idx.files || {}) : [];
-      return { total: all.length, missing: all.filter(function (h) { return !have.has(h); }), saved: have.size, offline: !idx };
+      var inApp = await Offline.builtIn(), c = await caches.open(Offline.CACHE), have = new Set(Object.keys(inApp).map(function (h) { return h + inApp[h]; })), names = new Set(Object.keys(inApp));
+      (await c.keys()).forEach(function (k) { var x = clip(k); have.add(x[0] + x[1]); names.add(x[0]); });
+      var files = idx ? idx.files || {} : {}, all = Object.keys(files);
+      return { total: all.length, files: files, missing: all.filter(function (h) { return !have.has(h + files[h]); }), saved: names.size, offline: !idx };
     },
     async saveAudio() {
       var st = await Offline.status(), next = 0, done = 0, failed = 0;
@@ -61,12 +66,15 @@
       var c = await caches.open(Offline.CACHE), base = st.total - st.missing.length;
       async function worker() {
         while (next < st.missing.length && !Offline.stopped) {
-          var u = new URL('audio/' + st.missing[next++] + '.mp3', location.href).href;
+          var h = st.missing[next++], u = new URL(webAudio(h, st.files[h]), location.href).href;
           try { var r = await fetch(u, { cache: 'no-cache' }); if (r.ok) { if (!(await c.match(u))) await c.put(u, r); } else failed++; } catch (e) { failed++; }
           done++; set({ step: 'audio', done: base + done, total: st.total });
         }
       }
       await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+      // drop copies that are now built into the desktop app, and ones replaced by a newer recording
+      var inApp = await Offline.builtIn();
+      await Promise.all((await c.keys()).map(function (k) { var x = clip(k), now = st.files[x[0]]; return inApp[x[0]] === x[1] || (now && now !== x[1]) ? c.delete(k) : null; }));
       return failed;
     },
     // Stroke order, and every part of the fonts in use (a page alone only fetches the characters it shows)
@@ -112,10 +120,8 @@
       })().finally(function () { Offline.running = null; paint(); });
       return Offline.running;
     },
-    // Copies downloaded before they were built into the desktop app
+    // The speech checker downloaded before it was built into the desktop app
     async tidy() {
-      var f = await Offline.builtIn(), c = await caches.open(Offline.CACHE), ks = await c.keys();
-      await Promise.all(ks.filter(function (k) { return f[new URL(k.url).pathname.split('/').pop().replace('.mp3', '')]; }).map(function (k) { return c.delete(k); }));
       if (window.Whisper && Whisper.builtIn()) { await caches.delete('transformers-cache'); await caches.delete('jhub-models'); }
     },
     async clear() {

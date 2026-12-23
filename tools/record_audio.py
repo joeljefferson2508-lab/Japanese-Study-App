@@ -25,6 +25,21 @@ def fnv1a(text: str) -> str:
 def plain(s: str) -> str:
     return re.sub(r'\{([^|}]+)\|[^}]+\}', r'\1', s)
 
+# Words the voice reads differently from the app's furigana (家で as いえで, ドアが開きます as ひらきます):
+# [text with {kanji|reading}, what to send to the voice instead]. The file is still named after the written sentence.
+SAY = [('{開|あ}', 'あ'), ('{町|まち}', 'まち'), ('{家|うち}', 'うち'), ('{間|ま}に{合|あ}', 'まに{合|あ}'), ('{来|こ}', 'こ'),
+       ('だった{日|ひ}', 'だったひ'), ('{入|はい}るが', 'はいるが'), ('{入|はい}っ', 'はいっ'),
+       ('{世界中|せかいじゅう}', 'せかいじゅう'), ('{何|なん}だっけ', 'なんだっけ')]
+spoken = {}
+
+def sentence(marked: str) -> str:
+    s, said = plain(marked), marked
+    for a, b in SAY:
+        said = said.replace(a, b)
+    if plain(said) != s:
+        spoken[s] = plain(said)
+    return s
+
 def sentences():
     found = []
     # ["japanese", "english"] pairs, in double or single quotes (stories.js uses single quotes)
@@ -36,14 +51,14 @@ def sentences():
           for m in rx.finditer(text):
             jp = json.loads('"' + m.group(1).replace("\\'", "'").replace('"', '\\"') + '"') if rx is sq else json.loads('"' + m.group(1) + '"')
             if re.search(r'[぀-ヿ一-鿿]', jp) and re.search(r'[。？！?!、]|[぀-ゟ]{2}', jp):
-                found.append(plain(jp))
+                found.append(sentence(jp))
     # practice sentences: window.DRILLS = {...}; the tested part is in [brackets]
     drills = (DATA / 'drills.js').read_text(encoding='utf-8')
     for d in json.loads(drills[drills.index('window.DRILLS'):].split('=', 1)[1].strip().rstrip(';')).values():
-        found += [plain(re.sub(r'[\[\]]', '', e[0])) for e in d['e']]
+        found += [sentence(re.sub(r'[\[\]]', '', e[0])) for e in d['e']]
     # the drills (data/extra-drills.js): particle sentences, with the particle in [brackets], and the counter charts
     extra = (DATA / 'extra-drills.js').read_text(encoding='utf-8')
-    found += [plain(re.sub(r'[\[\]]', '', m)) for m in re.findall(r"'([^'\n]*\[[はがをにでとや]\][^'\n]*)'", extra)]
+    found += [sentence(re.sub(r'[\[\]]', '', m)) for m in re.findall(r"'([^'\n]*\[[はがをにでとや]\][^'\n]*)'", extra)]
     found += [r.split('/')[0] for line in re.findall(r"'((?:[ぁ-ん/]+ ){9,}[ぁ-ん/]+)'", extra) for r in line.split(' ')]
     return list(dict.fromkeys(found))
 
@@ -52,6 +67,7 @@ async def main():
     ap.add_argument('--voice', default='ja-JP-NanamiNeural')
     ap.add_argument('--rate', default='-5%')
     ap.add_argument('--all', action='store_true', help='re-record everything')
+    ap.add_argument('--jobs', type=int, default=4, help='how many sentences to record at once')
     a = ap.parse_args()
     try:
         import edge_tts
@@ -62,22 +78,37 @@ async def main():
     idx = json.loads(idx_path.read_text()) if idx_path.exists() and not a.all else {'voice': a.voice, 'files': {}}
     if idx.get('voice') != a.voice:
         idx = {'voice': a.voice, 'files': {}}
-    todo = [s for s in sentences() if fnv1a(s) not in idx['files']]
+    # 1 = read as written, 2 = read from the SAY spelling
+    todo = [s for s in sentences() if idx['files'].get(fnv1a(s)) != (2 if s in spoken else 1)]
     print(f'{len(todo)} sentences to record with {a.voice}')
-    for n, s in enumerate(todo, 1):
+    gate, failed, n = asyncio.Semaphore(max(1, a.jobs)), [], 0
+
+    async def record(s):
+        nonlocal n
         h = fnv1a(s)
-        for attempt in range(3):
-            try:
-                await edge_tts.Communicate(s, a.voice, rate=a.rate).save(str(OUT / f'{h}.mp3'))
-                idx['files'][h] = 1
-                break
-            except Exception as e:
-                print('  retry', s, e)
-                await asyncio.sleep(2)
-        if n % 25 == 0 or n == len(todo):
+        async with gate:
+            for attempt in range(4):
+                try:
+                    mp3 = b''.join([c['data'] async for c in edge_tts.Communicate(spoken.get(s, s), a.voice, rate=a.rate).stream() if c['type'] == 'audio'])
+                    if len(mp3) < 2000:
+                        raise ValueError(f'only {len(mp3)} bytes')
+                    (OUT / f'{h}.mp3').write_bytes(mp3)
+                    idx['files'][h] = 2 if s in spoken else 1
+                    break
+                except Exception as e:
+                    print('  retry', s, e)
+                    await asyncio.sleep(2 * 2 ** attempt)
+            else:
+                failed.append(s)
+        n += 1
+        if n % 100 == 0 or n == len(todo):
             idx_path.write_text(json.dumps(idx, ensure_ascii=False))
-            print(f'  {n}/{len(todo)}')
+            print(f'  {n}/{len(todo)}', flush=True)
+
+    await asyncio.gather(*map(record, todo))
     idx_path.write_text(json.dumps(idx, ensure_ascii=False))
+    if failed:
+        sys.exit(f'{len(failed)} could not be recorded; run it again to retry them: ' + ' / '.join(failed[:10]))
     print('Done. Commit the audio/ folder and push.')
 
 if __name__ == '__main__':

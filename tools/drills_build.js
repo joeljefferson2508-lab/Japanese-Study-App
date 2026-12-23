@@ -23,6 +23,20 @@ const walk = (o, i) => { if (typeof o === 'string') learn(o, i); else if (Array.
 L.forEach((l, i) => { walk(l, i); walk(GUIDES[l.id] || [], i); }); walk(STORIES, 99);
 const FORCE = JSON.parse(fs.readFileSync(__dirname + '/drills/readings.json', 'utf8')); // [text, kanji, reading]: readings the lessons can't settle
 const warn = [];
+// numbers with a counter are read as one piece: 四時 よじ, 三枚 さんまい, 六回 ろっかい
+const DIGIT = { 一: 'いち', 二: 'に', 三: 'さん', 四: 'よん', 五: 'ご', 六: 'ろく', 七: 'なな', 八: 'はち', 九: 'きゅう' }, TSU = { 一: 'ひと', 二: 'ふた', 三: 'みっ', 四: 'よっ', 五: 'いつ', 六: 'むっ', 七: 'なな', 八: 'やっ', 九: 'ここの' };
+const BIG = { 十: ['じゅう', {}], 百: ['ひゃく', { 三: 'さんびゃく', 六: 'ろっぴゃく', 八: 'はっぴゃく' }], 千: ['せん', { 三: 'さんぜん', 八: 'はっせん' }], 万: ['まん', {}] };
+const HARD = { いち: 'いっ', ろく: 'ろっ', はち: 'はっ', じゅう: 'じゅっ', ひゃく: 'ひゃっ' }, SA = { いち: 'いっ', はち: 'はっ', じゅう: 'じゅっ' };
+const COUNT = { 時間: ['じかん', { よん: 'よ', なな: 'しち', きゅう: 'く' }], 時: ['じ', { よん: 'よ', なな: 'しち', きゅう: 'く' }], 人: ['にん', { よん: 'よ' }], 枚: ['まい'], 台: ['だい'], 円: ['えん'], 冊: ['さつ', SA], 歳: ['さい', SA], 回: ['かい', HARD], 階: ['かい', HARD, 'がい', 'がい'], 本: ['ほん', HARD, 'ぽん', 'ぼん'], 匹: ['ひき', HARD, 'ぴき', 'びき'], 分: ['ふん', HARD, 'ぷん', 'ぷん'] };
+function counted(s) {
+  let m = s.match(/^([一二三四五六七八九])つ/); if (m) return [m[1], TSU[m[1]]];
+  m = s.match(/^([一二三四五六七八九十百千万]+)(時間|時|人|枚|台|円|冊|歳|回|階|本|匹|分)/); if (!m || m[0] === '十分' || m[0] === '千本') return null;
+  if (m[0] === '一人' || m[0] === '二人') return [m[0], m[0] === '一人' ? 'ひとり' : 'ふたり'];
+  const parts = m[1].match(/[一二三四五六七八九]?[十百千万]|[一二三四五六七八九]/g).map(x => x.length === 2 ? BIG[x[1]][1][x[0]] || DIGIT[x[0]] + BIG[x[1]][0] : DIGIT[x] || BIG[x][0]);
+  const [base, last, soft, three] = COUNT[m[2]], n = parts.join(''), end = last && Object.keys(last).sort((a, b) => b.length - a.length).find(k => n.endsWith(k));
+  if (end) return [m[0], n.slice(0, -end.length) + last[end] + (soft && last === HARD && m[2] !== '階' ? soft : base)];
+  return [m[0], n + (three && n.endsWith('さん') ? three : m[2] === '分' && n.endsWith('よん') ? soft : base)];
+}
 function mark(src, i, where) {
   let out = '', p = 0;
   while (p < src.length) {
@@ -32,6 +46,7 @@ function mark(src, i, where) {
     while (q < e) {
       const f = FORCE.find(([ctxt, b]) => src.startsWith(b, q) && (() => { let k = src.indexOf(ctxt); while (k >= 0) { if (k <= q && k + ctxt.length >= q + b.length) return true; k = src.indexOf(ctxt, k + 1); } return false; })());
       if (f) { out += `{${f[1]}|${f[2]}}`; q += f[1].length; continue; }
+      const cn = counted(src.slice(q)); if (cn) { out += `{${cn[0]}|${cn[1]}}`; q += cn[0].length; continue; }
       let n = e - q; while (n > 0 && !dict.has(src.slice(q, q + n))) n--;
       if (!n) { warn.push(`${where}: no reading for ${src[q]} in ${src}`); out += src[q++]; continue; }
       const b = src.slice(q, q + n), tail = (src.slice(q + n).match(/^[ぁ-んー]*/) || [''])[0].slice(0, 3);

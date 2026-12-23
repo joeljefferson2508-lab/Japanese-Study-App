@@ -304,7 +304,7 @@ const TTS = {
   rec: null,
   loadRec() { if (!TTS.rec) TTS.rec = Promise.all([fetch('audio/index.json').then(r => r.ok ? r.json() : {}).catch(() => ({})), Offline.builtIn()]).then(([web, own]) => ({ files: { ...own, ...web.files } })); return TTS.rec; },
   fnv(t) { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(t)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); },
-  async speakRec(text, btn, rate) { const idx = await TTS.loadRec(); const h = TTS.fnv(text); if (!idx.files || !idx.files[h]) return false; await TTS.playUrl(await Offline.audioUrl(h), btn, rate); return true; },
+  async speakRec(text, btn, rate) { const idx = await TTS.loadRec(); const h = TTS.fnv(text); if (!idx.files || !idx.files[h]) return false; await TTS.playUrl(await Offline.audioUrl(h, idx.files[h]), btn, rate); return true; },
   // Always resolves: true once something played, false when no voice could play it (then the caller can show the text),
   // null when the browser wants a tap first.
   speak(text, btn, rate) {
