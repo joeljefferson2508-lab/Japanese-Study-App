@@ -15,7 +15,7 @@ const saveS = () => LS.set('settings', S);
 let done = new Set(LS.get('g.done', []));
 const saveDone = () => LS.set('g.done', [...done]);
 const lessonIdx = id => L.findIndex(l => l.id === id);
-const nextLesson = () => L.find(l => !done.has(l.id));
+const nextLesson = () => L.find(l => !done.has(l.id) && lessonOpen(l)); // null when the next group is still locked
 // Cumulative pool: everything from lessons finished so far (plus, optionally, the one open now).
 const unlocked = (extra) => L.filter(l => done.has(l.id) || l.id === extra);
 
@@ -92,7 +92,7 @@ function kanaWords(unitId, before) {
   return out;
 }
 // every sentence a lesson shows or asks about: examples, reading, quiz questions and options
-const lessonSentences = l => { const out = []; const walk = o => { if (typeof o === 'string') { if (o.includes('{')) out.push(o); } else if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') for (const k in o) if (!['points', 'core', 'why', 'table', 'title', 'short'].includes(k)) walk(o[k]); }; walk([l.ex, l.read, l.quiz, l.drill, l.ex2]); return out; };
+const lessonSentences = l => { const out = []; const walk = o => { if (typeof o === 'string') { if (o.includes('{')) out.push(o); } else if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') for (const k in o) if (!['points', 'core', 'why', 'table', 'title', 'short'].includes(k)) walk(o[k]); }; walk([l.ex, l.read, l.quiz, l.drill, l.ex2, drillSents(l).map(x => x[0])]); return out; };
 function addWordsFrom(seen, list) { for (const jp of list) for (const [b, r] of sentWords(jp) || []) if (!seen.has(b) && !wordKnown(b)) seen.set(b, { b, r: r || b, ...wordMeaning(b) }); }
 function newWords(l) {
   const kw = kanaWords(l.id, lessonIdx(l.id));
@@ -191,12 +191,14 @@ function lessonJp(jp, lid) {
   for (let k = 0; k < pts.length - 1; k++) { const s0 = pts[k], p = parts.find(x => s0 >= x.s && s0 < x.e); if (!p) continue; const sp = inSpot(s0); ranges.push({ s: s0, e: pts[k + 1], open: `<span class="pt pt-${p.tag}${sp ? ' gp' : ''}"${PART_NAME[p.tag] ? ` title="${PART_NAME[p.tag]}"` : ''}>`, close: '</span>' }); }
   return rubyRanges(jp, ranges);
 }
+// the pieces of a sentence: a word with the particles and endings that hang on it
+const sentChunks = jp => { const ps = sentParts(jp), us = units(jp), out = []; for (const p of ps) { if (p.chunk && p.tag !== 's' || !out.length) out.push({ s: p.s, e: p.e }); else out[out.length - 1].e = p.e; } return out.map((c, k) => ({ k, html: us.filter(u => u.at >= c.s && u.at < c.e).map(u => ruby(u.m)).join(''), text: plain(jp).slice(c.s, c.e) })); };
 // "Build the sentence": tap the pieces in order
 function builderGame(box, list, { onDone } = {}) {
   const items = sample(list.filter(([jp]) => { const p = sentParts(jp); if (!p) return false; const n = p.filter(x => x.chunk && x.tag !== 's').length; return n >= 3 && n <= 7; }), 5);
   if (!items.length) { box.remove(); return; }
   let i = 0, right = 0;
-  const chunksOf = jp => { const ps = sentParts(jp), us = units(jp), out = []; for (const p of ps) { if (p.chunk && p.tag !== 's' || !out.length) out.push({ s: p.s, e: p.e }); else out[out.length - 1].e = p.e; } return out.map((c, k) => ({ k, html: us.filter(u => u.at >= c.s && u.at < c.e).map(u => ruby(u.m)).join(''), text: plain(jp).slice(c.s, c.e) })); };
+  const chunksOf = sentChunks;
   const show = () => {
     if (i >= items.length) { box.innerHTML = `<p><b>${right} / ${items.length}</b> built on the first try.</p><button class="btn" id="bgagain">Another five</button>`; $('#bgagain', box).onclick = () => builderGame(box, list, { onDone }); onDone && onDone(right, items.length); return; }
     const [jp, en] = items[i], ch = chunksOf(jp); let order = shuffle(ch.map(c => c.k)); if (order.every((k, n) => k === n) && ch.length > 1) order = order.reverse();
@@ -470,7 +472,7 @@ routes.home = () => {
   const hello = hr < 11 ? 'おはよう' : hr < 18 ? 'こんにちは' : 'こんばんは';
   const st = streak();
   const pct = Math.round(done.size / L.length * 100);
-  const nlUnit = nl ? (UNITS[nl.unit || 1] || ['Unit ' + nl.unit])[0] : '';
+  seedCards(); checkUnlock(); const wg = waitGroup(), hg = nl ? groupOf(lessonIdx(nl.id)) : wg;
   let counts = '', wkNote = '', wkHtml = '';
   if (!WK.hasToken()) wkNote = `<div class="notice" style="margin-top:22px"><span class="sp">WaniKani isn't connected, so lessons, reviews and kanji search are off.</span><a class="btn" href="#settings">Connect in Settings</a></div>`;
   else if (!WK.ready) wkNote = `<div class="notice" style="margin-top:22px"><span class="sp" id="syncmsg">Downloading your WaniKani data for the first time…</span></div>`;
@@ -502,10 +504,10 @@ routes.home = () => {
     ${(() => { const ex = keyExpiry(); if (!ex) return ''; const d = Math.ceil((ex - Date.now()) / 86400000); return d <= 4 ? `<div class="notice" style="margin-top:22px"><span class="sp">${d > 0 ? `Your Claude key expires in ${d} day${d === 1 ? '' : 's'}.` : 'Your Claude key has probably expired.'} Make a new one at platform.claude.com/settings/keys and paste it in Settings.</span><a class="btn" href="#settings">Settings</a></div>` : ''; })()}
     ${wkNote}
     <div class="homeg">
-      <section><h2>Grammar</h2><div class="row"><div class="sp"><span class="small mute">${esc(nlUnit) || 'All units'}</span><h3 style="margin:2px 0 0">${nl ? ruby(nl.title) : 'Every lesson finished'}</h3>${nl ? `<span class="small mute">${esc(nl.short)}</span>` : ''}</div>
-        ${nl ? `<a class="btn" href="#lesson-${nl.id}">${done.size ? 'Continue' : 'Start lesson 1'}</a>` : ''}</div>
+      <section><h2>Grammar</h2><div class="row"><div class="sp">${hg ? `<span class="small mute"><span>Group ${hg.n}</span> ${esc(hg.t)}</span>` : ''}<h3 style="margin:2px 0 0">${nl ? ruby(nl.title) : wg ? `Firm up group ${wg.n} to open the next one` : 'Every lesson finished'}</h3>${nl ? `<span class="small mute">${esc(nl.short)}</span>` : ''}${wg ? gateLine(wg) : ''}</div>
+        ${nl ? `<a class="btn" href="#lesson-${nl.id}">${done.size ? 'Continue' : 'Start lesson 1'}</a>` : wg ? `<a class="btn" href="${!gateOf(wg).test && ckptOpen(wg.to) ? '#checkpoint-' + wg.to : '#practice-g' + wg.n}">${!gateOf(wg).test && ckptOpen(wg.to) ? 'Take the group test' : 'Practice this group'}</a>` : ''}</div>
         <div class="meter"><i style="width:${pct}%"></i></div><p class="small mute" style="margin:0">${pct}% of the course finished</p>
-        ${f && !(nl && f.href === '#lesson-' + nl.id) ? `<div class="row" style="margin-top:18px"><div class="sp"><span class="small mute">Work on next</span><h3 style="margin:2px 0 0">${esc(f.t)}</h3><span class="small mute">${esc(f.d)}</span></div><a class="btn" href="${f.href}">${esc(f.b)}</a></div>` : ''}</section>
+        ${f && !(wg && /^#practice-g/.test(f.href)) && !(nl && f.href === '#lesson-' + nl.id) ? `<div class="row" style="margin-top:18px"><div class="sp"><span class="small mute">Work on next</span><h3 style="margin:2px 0 0">${esc(f.t)}</h3><span class="small mute">${esc(f.d)}</span></div><a class="btn" href="${f.href}">${esc(f.b)}</a></div>` : ''}</section>
       <section>${streakCard(true)}</section>
       ${wkHtml}
     </div>
@@ -596,9 +598,9 @@ async function doSync(force) {
 }
 
 // ---------- grammar ----------
-const UNITS = { 1: ['Unit 1: Foundations', 'Sentence core, particles, adjectives, verbs, tense, clauses'], 2: ['Unit 2: Essential grammar', 'Polite speech, questions, the て-form, potential, conditionals, giving and receiving'], 3: ['Unit 3: Special expressions', 'Causative and receptive, keigo, こと/もの/わけ, hearsay and comparisons'], 4: ['Unit 4: Advanced and native reading', 'Formal style, advanced patterns, 気 expressions, deeper particles, and native text'] };
-// ---------- checkpoint tests ----------
-// After every 6 lessons (and at the end), a longer test of everything so far. Pass with 80%.
+
+// ---------- group tests ----------
+// Every group of lessons ends with a longer test of everything so far. Pass with 80%.
 const CKPTS = [6, 12, 18, 24, 30, 36, 42, 48, 54, L.length].filter((k, i, a) => k <= L.length && a.indexOf(k) === i);
 const ckptOpen = k => L.slice(0, k).every(l => done.has(l.id));
 const ckptRes = () => LS.get('ckpt', {});
@@ -606,7 +608,7 @@ function dueCheckpoint() { const r = ckptRes(); const k = CKPTS.filter(ckptOpen)
 function ckptRow(i) {
   const k = i; if (!CKPTS.includes(k) || !k) return '';
   const r = ckptRes()[k], open = ckptOpen(k);
-  return `<li class="${r && r.passed ? 'done' : open ? 'next' : ''} ckpt"><a href="#checkpoint-${k}"><span class="num">試</span><span><b>Checkpoint test: lessons 1–${k}</b><br><span class="small mute">${r ? `Best ${r.best}%${r.passed ? ', passed' : ', 80% to pass'}` : open ? 'Ready: grammar, vocabulary, reading, listening and speaking' : `Unlocks after lesson ${k}`}</span></span></a></li>`;
+  return `<li class="${r && r.passed ? 'done' : open ? 'next' : ''} ckpt"><a href="#checkpoint-${k}"><span class="num">試</span><span><b>Group ${CKPTS.indexOf(k) + 1} test: lessons 1–${k}</b><br><span class="small mute">${r ? `Best ${r.best}%${r.passed ? ', passed' : ', 80% to pass'}` : open ? 'Ready: grammar, vocabulary, reading, listening, writing and speaking' : `Unlocks after lesson ${k}`}</span></span></a></li>`;
 }
 // Known words to test: kana words taught so far, plus WaniKani vocabulary you've started
 function ckptWords(k) {
@@ -617,63 +619,205 @@ function ckptWords(k) {
   return [...out].map(([w, m]) => ({ w, m }));
 }
 function ckptQuiz(k) {
-  const cov = L.slice(0, k), recent = cov.slice(-6), earlier = cov.slice(0, -6);
-  const tagQ = (q, l) => ({ ...q, lid: l.id });
-  const gq = (ls, n) => sample(ls.flatMap(l => l.quiz.map(q => tagQ(q, l))), n);
-  const lines = preferKnown(cov.flatMap(l => l.ex.concat(l.read.lines).map(x => [x[0], x[1], l.id])), 12);
+  const cov = L.slice(0, k), at = CKPTS[CKPTS.indexOf(k) - 1] || 0, recent = cov.slice(at), earlier = cov.slice(0, at);
+  // two questions on every lesson of the group (one point, one combined), and a few on the groups before it
+  const set = qSet(); recent.forEach(l => { set.add(() => pointQ(l, Math.floor(Math.random() * drill(l.id).p.length), 1)); set.add(() => mixQ(l, 2)); });
+  for (const l of sample(earlier, 6)) set.add(() => mixQ(l, 1));
+  const lines = preferKnown(shuffle(recent.concat(sample(earlier, 6))).flatMap(l => lessonSents(l).map(x => [x[0], x[1], l.id])), 12);
   const pool = cov.flatMap(l => l.ex);
-  const pick = sample(lines, 10), withL = (q, x) => ({ ...q, lid: x[2] });
+  const pick = sample(lines, 12), withL = (q, x) => ({ ...q, lid: x[2] });
   const words = ckptWords(k), vq = sample(words, 6).map(({ w, m }) => { const o = shuffle([m, ...sample([...new Set(words.map(x => x.m).filter(x => x !== m))], 3)]); return { kind: 'vocab', q: 'What does this word mean?', jp: w, o, a: o.indexOf(m), plainOpts: true, noSay: false, mean: wordMeanings(w, m), word: true }; });
   const writable = pick.filter(([jp]) => plain(jp).length <= 16);
   return shuffle([
-    ...gq(recent, earlier.length ? 5 : 8), ...gq(earlier, earlier.length ? 3 : 0),
+    ...set.list,
     ...vq,
     ...pick.slice(0, 4).map(x => withL(meaningQ(x, pool), x)),
     ...pick.slice(4, 8).map(x => withL({ ...meaningQ(x, pool, 'listen'), audioOnly: true }, x)),
-    ...sample(writable.length >= 2 ? writable : pick, 2).map(x => withL(writeQ(x, L[lessonIdx(x[2])]), x)),
+    ...sample(writable.length >= 3 ? writable : pick, 3).map(x => withL(writeQ(x, L[lessonIdx(x[2])]), x)),
     ...(S.speakQ !== false ? sample(speakable(lines), 3).map(x => ({ kind: 'speak', q: x[1], jp: x[0], retry: true, lid: x[2] })) : [])
   ]);
 }
+// ---------- question bank: drills for every grammar point (data/drills.js, js/conj.js) ----------
+// Each lesson has a few grammar points. A point is practised with its own sentences and word forms; "combined"
+// questions put the lesson's grammar together with grammar from other finished lessons. Lesson practice, lesson
+// tests, group tests, mixed practice and grammar reviews all draw from here, and what was asked lately waits its turn.
+const DR = window.DRILLS || {};
+const drill = lid => DR[lid] || { p: [], e: [] };
+const unmarkQ = s => s.replace(/[[\]]/g, '');
+const drillSents = l => drill(l.id).e.map(e => [unmarkQ(e[0]), e[1]]);
+const lessonSents = l => l.ex.concat(l.read.lines, drillSents(l)); // examples, reading and practice sentences
+// which lesson first uses a word, so form questions only use words you've met
+let wordAt = null;
+function metWord(w, i) {
+  if (!wordAt) { wordAt = new Map(); L.forEach((l, k) => lessonSentences(l).forEach(jp => (SW[plain(jp)] || []).forEach(([b]) => { if (!wordAt.has(b)) wordAt.set(b, k); }))); }
+  const k = wordAt.get(plain(w).replace(/する$/, '')); return k != null && (k <= i || done.has(L[k].id));
+}
+// practice sentences by the grammar they use: lesson id -> [[lesson index, entry index]]
+let usesIdx = null;
+function sentsUsing(lid) {
+  if (!usesIdx) { usesIdx = new Map(L.map(l => [l.id, []])); L.forEach((l, i) => drill(l.id).e.forEach((e, k) => { for (const n of Grammar.needs(e[0].replace(/[[\]]/g, ''))) if (n.id !== l.id) usesIdx.get(n.id).push([i, k]); })); }
+  return usesIdx.get(lid) || [];
+}
+// Lately asked questions go to the back of the line
+const seenQ = () => LS.get('gseen', []);
+const noteQ = k => { const s = seenQ().filter(x => x !== k); s.push(k); LS.set('gseen', s.slice(-700)); };
+function freshest(list, key) { const s = new Map(seenQ().map((k, i) => [k, i + 1])), at = x => s.get(key(x)) || 0; const l = shuffle(list).sort((a, b) => at(a) - at(b)); return l[Math.floor(Math.random() * Math.min(l.length, Math.max(1, Math.ceil(l.filter(x => !at(x)).length || l.length / 3))))]; }
+const usesNote = (jp, lid) => { const ids = [...new Set([lid, ...Grammar.needs(jp).map(n => n.id)])].map(id => L[lessonIdx(id)]).filter(Boolean); return ids.length > 1 ? `<p class="small mute"><span>Combines:</span> ${ids.map(l => `<a href="#lesson-${l.id}">${ruby(l.title)}</a>`).join(', ')}</p>` : ''; };
+const BLANK = '（　）';
+// A practice sentence as a question. lv 0: pick the missing part or the meaning. 1: also type it, put the sentence
+// in order, or catch it by ear. 2: mostly produce it: type the part or write the whole sentence.
+function entryQ(l, k, lv, only) {
+  const e = drill(l.id).e[k], [src, en, bad, p, hint] = e, jp = unmarkQ(src), ans = [...src.matchAll(/\[([^\]]+)\]/g)].map(m => m[1]), pt = p < 0 ? 'x' : p;
+  const len = plain(jp).length, parts = sentParts(jp), chunks = parts ? parts.filter(x => x.chunk && x.tag !== 's').length : 0, typed = hint != null && ans.length === 1;
+  const W = { choose: [6, 3, 1][lv], fill: typed ? [0, 5, 5][lv] : 0, order: chunks >= 3 && chunks <= 7 ? [0, 2, 2][lv] : 0, read: [2, 1, 0][lv], listen: [1, 2, 2][lv], write: len <= 20 && !/[ァ-ヴ]{4,}/.test(plain(jp)) ? [0, 0, 4][lv] : 0 };
+  let kind = only && W[only] ? only : null;
+  if (!kind) { let r = Math.random() * Object.values(W).reduce((a, b) => a + b, 0); for (const x in W) if ((r -= W[x]) < 0) { kind = x; break; } }
+  const rule = p >= 0 ? `<p>${ruby(drill(l.id).p[p][1])}</p>` : usesNote(jp, l.id);
+  const base = { lid: l.id, pt, key: `${l.id}:${k}` }, full = `<div class="row"><div class="jp sp">${ruby(jp)}</div>${sayBtn(jp)}</div>`;
+  const pool = drillSents(l).concat(l.ex);
+  if (kind === 'read') return { ...meaningQ([jp, en], pool), ...base, why: rule, whyHtml: true };
+  if (kind === 'listen') return { ...meaningQ([jp, en], pool, 'listen'), audioOnly: true, ...base, why: rule, whyHtml: true };
+  if (kind === 'write') return { ...writeQ([jp, en], l), ...base };
+  if (kind === 'order') return { kind: 'order', q: 'Put the pieces in order.', en, jp, why: rule, whyHtml: true, ...base };
+  const shown = src.replace(/\[[^\]]+\]/g, BLANK), right = ans.join(' … ');
+  if (kind === 'fill') return { kind: 'fill', q: 'Type the missing part.', en, jp: shown, hint, ok: ans[0].split('='), full: jp, why: rule + full, whyHtml: true, ...base };
+  const o = shuffle([right, ...bad.map(b => b.replace(/…/g, ' … '))]);
+  return { q: ans.length > 1 ? 'Which pair fits?' : 'Which fits?', en, jp: shown, noSay: true, o, a: o.indexOf(right), plainOpts: false, why: rule + full, whyHtml: true, ...base };
+}
+// "Put 食べる in this form", from js/conj.js
+function formQ(c, l, pt, typed) {
+  if (!c) return null;
+  const base = { q: 'Change the word to this form:', word: c.word, wen: c.en, form: c.form, lid: l.id, pt, key: `${l.id}:f:${c.key}` };
+  const why = `<div class="row"><div class="jp sp">${ruby(c.word)} → ${ruby(c.ans)}</div>${sayBtn(c.ans)}</div>${pt !== 'x' ? `<p>${ruby(drill(l.id).p[pt][1])}</p>` : `<p class="small mute"><span>Combines:</span> ${[...new Set(c.ops.map(o => Conj.lessonOf(o, /い$/.test(c.word) && c.word.includes('|') && Conj.WORDS.some(w => w[0] === c.word && w[1] === 'a'))))].map(id => `<a href="#lesson-${id}">${ruby(L[lessonIdx(id)].title)}</a>`).join(', ')}</p>`}`;
+  if (typed) return { kind: 'fill', ...base, ok: c.ok, ans: c.ans, why, whyHtml: true };
+  const o = shuffle([c.ans, ...c.wrong]); return { ...base, o, a: o.indexOf(c.ans), plainOpts: false, why, whyHtml: true };
+}
+const drillScope = upTo => ({ known: w => metWord(w, upTo), taught: id => done.has(id) || lessonIdx(id) <= upTo });
+// words you know first, when WaniKani is connected and the lesson is already behind you
+const readable = (l, ks) => { if (!wkOn() || !done.has(l.id)) return ks; const ok = ks.filter(k => !unknownIn(unmarkQ(drill(l.id).e[k][0])).length); return ok.length >= 3 ? ok : ks; };
+// A question on one point of a lesson. upTo: index of the lesson being studied (it isn't in "done" yet).
+function pointQ(l, p, lv, upTo = -1) {
+  const d = drill(l.id); if (!d.p[p]) return mixQ(l, lv, upTo);
+  if (Math.random() < 0.4) { const c = Conj.point(l.id, p, { ...drillScope(Math.max(upTo, lessonIdx(l.id))), typed: false }); if (c) return formQ(c, l, p, lv > 0 && Math.random() < (lv > 1 ? 0.85 : 0.5)); }
+  const old = d.p[p][2]; if (old.length && Math.random() < 0.18) { const k = sample(old, 1)[0]; return { ...l.quiz[k], lid: l.id, pt: p, key: `${l.id}:q${k}` }; }
+  const ks = readable(l, d.e.map((e, k) => k).filter(k => d.e[k][3] === p));
+  return entryQ(l, freshest(ks, k => `${l.id}:${k}`), lv);
+}
+// A question that combines this lesson with other grammar already learned. The pool grows with every lesson finished.
+function mixQ(l, lv, upTo = -1) {
+  const i = lessonIdx(l.id), sc = drillScope(Math.max(upTo, i)), r = Math.random();
+  if (r < 0.3) { const c = Conj.mix(l.id, { ...sc, typed: false }); if (c) return formQ(c, l, 'x', lv > 0 && Math.random() < (lv > 1 ? 0.85 : 0.5)); }
+  if (r > 0.88 && done.has(l.id)) { const v = variantQ(l); if (v) return { ...v, pt: 'x', key: `${l.id}:v:${v.jp}` }; }
+  const own = readable(l, drill(l.id).e.map((e, k) => k).filter(k => drill(l.id).e[k][3] < 0)).map(k => [i, k]);
+  const other = sentsUsing(l.id).filter(([j, k]) => j > i ? done.has(L[j].id) && (!wkOn() || !unknownIn(unmarkQ(drill(L[j].id).e[k][0])).length) : false);
+  const [j, k] = freshest(own.concat(other), ([a, b]) => `${L[a].id}:${b}`);
+  const q = entryQ(L[j], k, lv); return { ...q, lid: l.id, pt: 'x', why: q.kind === 'write' ? q.why : (j === i ? q.why : usesNote(unmarkQ(drill(L[j].id).e[k][0]), l.id) + `<div class="row"><div class="jp sp">${ruby(unmarkQ(drill(L[j].id).e[k][0]))}</div>${sayBtn(unmarkQ(drill(L[j].id).e[k][0]))}</div>`) };
+}
+// Builds a set with no question twice
+function qSet() {
+  const used = new Set(), list = [];
+  const add = f => { let q = null; for (let t = 0; t < 10; t++) { q = f(); if (q && !used.has(q.key)) break; } if (q) { used.add(q.key); noteQ(q.key); list.push(q); } return q; };
+  return { list, add };
+}
+// Finishing a lesson takes three steps: practise each point, combine it with earlier grammar, then the lesson test.
+const STEP = { point: 4, mix: 8, pass: 0.8 };
+function practiceSet(l, i) {
+  const s = qSet(), n = drill(l.id).p.length, late = [];
+  for (let p = 0; p < n; p++) { s.add(() => pointQ(l, p, 0, i)); s.add(() => pointQ(l, p, 0, i)); }
+  const first = s.list.length; for (let r = 2; r < STEP.point; r++) for (let p = 0; p < n; p++) s.add(() => pointQ(l, p, 1, i));
+  return s.list.slice(0, first).concat(shuffle(s.list.slice(first)));
+}
+function combineSet(l, i) {
+  const s = qSet(); for (let k = 0; k < STEP.mix; k++) s.add(() => mixQ(l, k < 3 ? 0 : 1, i));
+  const back = L.slice(0, i).filter(x => done.has(x.id)); // and two on older lessons, weakest first
+  back.sort((a, b) => lessonLevel(a).p - lessonLevel(b).p).slice(0, 4).sort(() => Math.random() - 0.5).slice(0, 2).forEach(x => s.add(() => mixQ(x, 1)));
+  return s.list;
+}
+function lessonTest(l, i) {
+  const s = qSet(), n = drill(l.id).p.length, exs = l.ex.concat(drillSents(l)), pool = exs;
+  for (let r = 0; r < 2; r++) for (let p = 0; p < n; p++) s.add(() => pointQ(l, p, 1, i));
+  for (let k = 0; k < 5; k++) s.add(() => mixQ(l, k < 2 ? 1 : 2, i));
+  const own = sample(exs, 40), tag = q => ({ ...q, lid: l.id, key: 't:' + plain(q.jp) + q.kind });
+  let at = 0; const next = ok => { while (at < own.length && ok && !ok(own[at])) at++; return own[at++] || own[0]; };
+  s.add(() => tag(meaningQ(next(), pool))); for (let k = 0; k < 2; k++) s.add(() => tag({ ...meaningQ(next(), pool, 'listen'), audioOnly: true }));
+  for (let k = 0; k < 3; k++) s.add(() => tag(writeQ(next(([jp]) => plain(jp).length <= 18), l)));
+  if (S.speakQ !== false) sample(speakable(exs), 2).forEach(([jp, en]) => s.add(() => tag({ kind: 'speak', q: en, jp, retry: true })));
+  return s.list;
+}
+// ---------- groups ----------
+// Lessons come in groups. The next group opens when enough lessons of this one are solid in reviews and its test is passed.
+const GROUPS = [['The core sentence', 'だ, は and が, adjectives, verbs, negative and past'], ['Particles and describing', 'を に で, transitive pairs, relative clauses, adverbs, polite form'], ['Questions and the て-form', 'This and that, か, joining sentences, ている, can do'],
+  ['Conditions, wishes and quotes', 'なる, if and when, must and may, want to, と言う'], ['Favours, requests and counting', 'てみる, あげる and くれる, ください, counters, casual speech, receptive'], ['Respect and certainty', 'Causative, 敬語, こと and もの, かもしれない, べき and はず, すぎる'],
+  ['Comparing, seeming and timing', 'そう and らしい, より, やすい, ずに, ながら, まま'], ['Written style and nuance', 'である, さえ, がる, かねる, つつ, まい'], ['Advanced patterns', 'だらけ, 次第, からには, 気 expressions, double particles, もう and まだ'], ['Native reading', 'なんて, compound verbs, long sentences, news, a story']]
+  .slice(0, CKPTS.length).map(([t, d], g) => ({ g, n: g + 1, t, d, from: g ? CKPTS[g - 1] : 0, to: CKPTS[g], ls: L.slice(g ? CKPTS[g - 1] : 0, CKPTS[g]) }));
+const groupOf = i => GROUPS.find(G => i < G.to) || GROUPS[GROUPS.length - 1];
+const SOLID = 5; // the review stage that counts as Solid
+const cardIds = l => drill(l.id).p.map((_, k) => `g:${l.id}:${k}`).concat(`g:${l.id}:x`);
+function lessonLevel(l) {
+  const ids = cardIds(l), cs = ids.map(id => (gsrs[id] || {}).s || 0), ok = cs.filter(s => s >= SOLID).length, need = Math.ceil(ids.length * 0.75);
+  return { ok, n: ids.length, solid: done.has(l.id) && ok >= need, p: done.has(l.id) ? cs.reduce((a, s) => a + Math.min(s, SOLID), 0) / (SOLID * ids.length) : 0 };
+}
+function gateOf(G) {
+  const lv = G.ls.map(lessonLevel), solid = lv.filter(x => x.solid).length, need = Math.ceil(G.ls.length * 0.8), r = ckptRes()[G.to];
+  return { solid, need, test: !!(r && r.passed), ok: solid >= need && !!(r && r.passed), done: G.ls.filter(l => done.has(l.id)).length };
+}
+// Open: the first group, a group already started or opened before, or one whose previous group has met its goal
+const groupOpen = G => G.g === 0 || G.g <= LS.get('gopen', 0) || GROUPS.slice(G.g).some(X => X.ls.some(l => done.has(l.id))) || gateOf(GROUPS[G.g - 1]).ok;
+const lessonOpen = l => groupOpen(groupOf(lessonIdx(l.id)));
+// The group holding up the next one, once there's no open lesson left to learn
+const waitGroup = () => nextLesson() || done.size >= L.length ? null : GROUPS.filter(groupOpen).pop();
+function checkUnlock() {
+  const was = LS.get('gopen', null), top = GROUPS.filter(groupOpen).pop().g;
+  if (was == null || top > was) { LS.set('gopen', top); if (was != null) { const G = GROUPS[top]; toast(`Group ${G.n} unlocked: ${G.t}!`); return true; } }
+  return false;
+}
+const gateLine = G => { const x = gateOf(G); return `<div class="meter"><i style="width:${Math.round((Math.min(x.solid, x.need) + (x.test ? 1 : 0)) / (x.need + 1) * 100)}%"></i></div><p class="small mute gate"><span>${x.solid} of ${x.need} lessons solid</span> <span>${x.test ? 'Group test passed' : 'Group test not passed yet'}</span></p>`; };
+// how each point of a finished lesson is doing in reviews
+const pointLevels = l => `<ul class="plv">${cardIds(l).map((id, k) => { const c = gsrs[id], s = c ? c.s : 0; return `<li><span class="sp">${k < drill(l.id).p.length ? ruby(drill(l.id).p[k][0]) : 'Combined with other grammar'}</span><span class="small mute">${s >= 9 ? 'Done' : s >= 7 ? 'Strong' : s >= SOLID ? 'Solid' : 'Learning'}</span><span class="dots" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${s >= n ? 'on' : ''}"></i>`).join('')}</span></li>`; }).join('')}</ul>`;
+
 routes.checkpoints = () => {
-  main.innerHTML = `<h1>Checkpoint tests</h1><p class="mute">After every few lessons, a longer test of everything you've learned so far: grammar, vocabulary, reading, listening, writing and speaking. Score 80% to pass. Missed questions feed into What to work on.</p><ol class="lessons">${CKPTS.map(k => ckptRow(k)).join('')}</ol>`;
+  main.innerHTML = `<h1>Group tests</h1><p class="mute">Each group of lessons ends with a longer test of everything so far: grammar, vocabulary, reading, listening, writing and speaking. Score 80% to pass. Passing it is half of what opens the next group; the other half is keeping the group's lessons solid in reviews.</p><ol class="lessons">${CKPTS.map(k => ckptRow(k)).join('')}</ol>`;
 };
 routes.checkpoint = arg => {
   const k = +arg; if (!CKPTS.includes(k)) return routes.checkpoints();
-  if (!ckptOpen(k)) { const nl = nextLesson(); main.innerHTML = `<p class="small"><a href="#checkpoints">Checkpoint tests</a></p><h1>Checkpoint: lessons 1–${k}</h1><div class="card empty"><p>This test unlocks when lessons 1 to ${k} are done.</p>${nl ? `<a class="btn pri" href="#lesson-${nl.id}">Continue the course</a>` : ''}</div>`; return; }
+  if (!ckptOpen(k)) { const nl = nextLesson(); main.innerHTML = `<p class="small"><a href="#checkpoints">Group tests</a></p><h1>Group ${CKPTS.indexOf(k) + 1} test: lessons 1–${k}</h1><div class="card empty"><p>This test unlocks when lessons 1 to ${k} are done.</p>${nl ? `<a class="btn pri" href="#lesson-${nl.id}">Continue the course</a>` : ''}</div>`; return; }
   const r = ckptRes()[k];
-  main.innerHTML = `<p class="small"><a href="#checkpoints">Checkpoint tests</a></p><h1>Checkpoint: lessons 1–${k}</h1><p class="mute">Everything so far, mixed together: grammar, vocabulary, reading, listening, writing${S.speakQ !== false ? ' and speaking' : ''}. Score 80% to pass.${r ? ` Your best: ${r.best}%.` : ''} You can leave and come back; it picks up where you stopped.</p><div id="quiz"></div>`;
+  main.innerHTML = `<p class="small"><a href="#checkpoints">Group tests</a></p><h1>Group ${CKPTS.indexOf(k) + 1} test: lessons 1–${k}</h1><p class="mute">Everything so far, mixed together: grammar, vocabulary, reading, listening, writing${S.speakQ !== false ? ' and speaking' : ''}. Score 80% to pass.${r ? ` Your best: ${r.best}%.` : ''} You can leave and come back; it picks up where you stopped.</p><div id="quiz"></div>`;
   const key = 'quiz.ckpt.' + k, rq = resumable(key, () => ckptQuiz(k)), qs = rq.qs;
   const tally = LS.get(key + '.tally', {});
   runQuiz($('#quiz'), qs, (score, total = qs.length) => {
     const pct = Math.round(score / Math.max(1, total) * 100), pass = pct >= 80, res = ckptRes(), prev = res[k];
-    res[k] = { best: Math.max(pct, prev ? prev.best : 0), passed: pass || !!(prev && prev.passed), last: pct, at: Date.now() }; LS.set('ckpt', res); LS.del(key + '.tally'); bump('ckpt');
+    res[k] = { best: Math.max(pct, prev ? prev.best : 0), passed: pass || !!(prev && prev.passed), last: pct, at: Date.now() }; LS.set('ckpt', res); LS.del(key + '.tally'); bump('ckpt'); const opened = checkUnlock(), G = GROUPS[CKPTS.indexOf(k)], gate = gateOf(G);
     const names = { grammar: 'Grammar', vocab: 'Vocabulary', read: 'Reading', listen: 'Listening', write: 'Writing', speak: 'Speaking' };
     const rows = Object.keys(names).filter(x => tally[x]).map(x => { const [rt, n] = tally[x], a = rt / n; return `<tr><td>${names[x]}</td><td><div class="meter" style="margin:0;min-width:120px"><i style="width:${a * 100}%;${a < 0.7 ? 'background:var(--bad)' : ''}"></i></div></td><td class="small">${rt} / ${n}</td></tr>`; }).join('');
     return `<div class="stamp">${pass ? '合' : '試'}</div><p><b>${pct}%</b> (${score} / ${total}). ${pass ? 'Passed. Well done!' : 'Not quite 80% yet. Review what you missed, then try again another day.'}</p>
-      <table class="t" style="margin:10px 0">${rows}</table>
+      <table class="t" style="margin:10px 0">${rows}</table>${opened ? `<p><b>Group ${G.n + 1} is open.</b></p>` : pass && GROUPS[G.n] && !groupOpen(GROUPS[G.n]) ? `<p class="small mute">Group ${G.n + 1} opens when ${gate.need} of this group's lessons are solid in reviews. You have ${gate.solid} so far.</p>` : ''}
       <div class="row"><a class="btn${pass ? '' : ' pri'}" href="#focus">What to work on</a><button class="btn" data-act="again">Take it again</button></div>`;
-  }, act => { if (act === 'again') { LS.del(key); go(); } }, { saveKey: key, state: rq.state, onAnswer: (q, right) => { const kk = q.kind || 'grammar', t = LS.get(key + '.tally', {}); t[kk] = t[kk] || [0, 0]; t[kk][1]++; if (right) t[kk][0]++; LS.set(key + '.tally', t); Object.assign(tally, t); } });
+  }, act => { if (act === 'again') { LS.del(key); go(); } }, { test: true, saveKey: key, state: rq.state, onAnswer: (q, right) => { const kk = q.kind === 'fill' || q.kind === 'order' ? 'grammar' : q.kind || 'grammar', t = LS.get(key + '.tally', {}); t[kk] = t[kk] || [0, 0]; t[kk][1]++; if (right) t[kk][0]++; LS.set(key + '.tally', t); Object.assign(tally, t); } });
 };
 
 routes.grammar = () => {
-  const nl = nextLesson();
-  const units = [...new Set(L.map(l => l.unit || 1))];
+  seedCards(); checkUnlock();
+  const nl = nextLesson(), wait = waitGroup(), due = dueCards().length;
+  const row = l => { const i = L.indexOf(l), ok = done.has(l.id), v = ok ? lessonLevel(l) : null; return `<li class="${ok ? 'done' : nl && nl.id === l.id ? 'next' : ''}"><a href="#lesson-${l.id}"><span class="num">${ok ? '済' : i + 1}</span><span><b>${ruby(l.title)}</b><br><span class="small mute">${esc(l.short)}</span></span><span class="small mute">${v ? (v.solid ? 'Solid' : Math.round(v.p * 100) + '%') : ''}</span></a></li>`; };
   main.innerHTML = `<h1>Grammar</h1>
-    <p class="mute">Covers Tae Kim's Guide to Learning Japanese in order, with the core ideas Cure Dolly teaches built into every lesson. Examples, readings and practice only use grammar from lessons you've already covered, so each lesson builds on the last.</p>
-    ${units.map(u => { const ls = L.filter(l => (l.unit || 1) === u); const d = ls.filter(l => done.has(l.id)).length; return `<h2>${esc((UNITS[u] || ['Unit ' + u])[0])}</h2><p class="small mute">${esc((UNITS[u] || ['', ''])[1])} · ${d} of ${ls.length} done</p>
-    <ol class="lessons">${ls.map(l => { const i = L.indexOf(l); return ckptRow(i) + `<li class="${done.has(l.id) ? 'done' : nl && nl.id === l.id ? 'next' : ''}"><a href="#lesson-${l.id}"><span class="num">${done.has(l.id) ? '済' : i + 1}</span><span><b>${ruby(l.title)}</b><br><span class="small mute">${esc(l.short)}</span></span><span class="small mute">${l.ex.length} ex.</span></a></li>`; }).join('')}</ol>`; }).join('')}
-    <ol class="lessons" style="margin-top:8px">${ckptRow(L.length)}</ol>
-    <div class="row" style="margin-top:16px"><a class="btn pri" href="#practice">Mixed practice (${unlocked().length} lessons)</a></div>`;
+    <p class="mute">Lessons come in groups. The next group opens once most lessons in this one are solid and you've passed its test. A lesson turns solid as you get its questions right in grammar reviews, over about four days.</p>
+    ${done.size ? `<div class="row" style="margin-top:16px"><a class="btn pri" href="#greview">${due ? `Grammar reviews (${due})` : 'Grammar reviews'}</a><a class="btn" href="#practice">Mixed practice</a></div>` : ''}
+    ${GROUPS.map(G => { const open = groupOpen(G), x = gateOf(G), nextG = GROUPS[G.g + 1], cur = open && nextG && !groupOpen(nextG);
+      if (!open) return `<section class="lgroup shut"><h2><span>Group ${G.n}</span> ${esc(G.t)}</h2><p class="small mute">${esc(G.d)}</p><details><summary class="small"><span>Locked.</span> <span>Lessons ${G.from + 1}–${G.to}</span></summary><ol class="lessons">${G.ls.map((l, k) => `<li><span class="locked"><span class="num">${G.from + k + 1}</span><span><b>${ruby(l.title)}</b><br><span class="small mute">${esc(l.short)}</span></span><span></span></span></li>`).join('')}</ol></details></section>`;
+      return `<section class="lgroup"><h2><span>Group ${G.n}</span> ${esc(G.t)}</h2><p class="small mute">${esc(G.d)}</p>${cur ? `${gateLine(G)}` : ''}
+      <ol class="lessons">${G.ls.map(row).join('')}${ckptRow(G.to)}</ol>${wait && wait.g === G.g ? `<div class="row" style="margin-top:10px"><a class="btn" href="#practice-g${G.n}">Practice this group</a></div>` : ''}</section>`; }).join('')}`;
 };
 
 routes.lesson = id => {
   const i = lessonIdx(id); if (i < 0) return routes.grammar();
   const l = L[i];
+  if (!lessonOpen(l) && !done.has(id)) return lockedLesson(l, i);
   const tk = 'https://guidetojapanese.org/learn/grammar/' + l.tk;
   const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(l.dolly);
   const prevDone = L.slice(0, i).every(x => done.has(x.id));
   const nw = newWords(l), guide = window.GUIDES && GUIDES[l.id];
-  main.innerHTML = `<p class="small"><a href="#grammar">Grammar</a> · Lesson ${i + 1} of ${L.length}</p>
+  main.innerHTML = `<p class="small"><a href="#grammar">Grammar</a> · <span>Group ${groupOf(i).n}</span> · <span>Lesson ${i + 1} of ${L.length}</span></p>
     <h1>${ruby(l.title)}</h1>
     ${prevDone ? '' : `<p class="card small">Earlier lessons aren't marked done yet. You can still study this one; its examples use their grammar.</p>`}
     ${guide ? `<h2>The lesson</h2><div class="card guide">${guide.map(([h, ...ps]) => `<h3>${ruby(h)}</h3>${ps.map(p => `<p>${ruby(p)}</p>`).join('')}`).join('')}<p class="small faint guide-src">Written for this app. It blends the coverage of Tae Kim's grammar guide with Cure Dolly's way of explaining how Japanese works.</p></div>` : l.core ? `<div class="card core"><h3>Core idea</h3><p>${ruby(l.core)}</p></div>` : ''}
@@ -692,7 +836,7 @@ routes.lesson = id => {
     <h2>Reading: ${esc(l.read.title)}</h2>${l.read.note ? `<p class="small mute">${esc(l.read.note)}</p>` : ''}
     <div class="row" style="margin-bottom:8px"><button class="btn" id="playall">${icon.say} Play the whole passage</button><button class="btn" id="shadow">Shadow it</button>${Speech.can() ? '<button class="btn" id="shadowck">Shadow and check me</button>' : ''}</div>
     <div class="${S.parts ? 'showparts' : ''}" id="rdwrap">${exList(l.read.lines, l.id)}</div>
-    <h2>Lesson quiz</h2><p class="small mute">Grammar, reading, listening and writing. Score 75% to finish the lesson.</p><div id="quiz"></div>`;
+    <div id="finish"></div>`;
   if ($('#gen')) genBox(l, i);
   TTS.prefetch(l.ex.concat(l.read.lines).map(([jp]) => plain(jp)));
   const pb = $('#partsbtn'); if (pb) pb.onclick = () => { S.parts = !S.parts; saveS(); pb.setAttribute('aria-pressed', S.parts); $('.parts-key').hidden = !S.parts; ['#exwrap', '#rdwrap'].forEach(x => $(x).classList.toggle('showparts', S.parts)); };
@@ -706,16 +850,46 @@ routes.lesson = id => {
   $('#shadow').onclick = e => shadowRun(l.read.lines, e.currentTarget, [...$('#playall').closest('.row').nextElementSibling.querySelectorAll('li')]);
   const sck = $('#shadowck'); if (sck) sck.onclick = e => shadowRun(l.read.lines, e.currentTarget, [...$('#playall').closest('.row').nextElementSibling.querySelectorAll('li')], true);
   $('#playall').onclick = async e => { for (const [jp] of l.read.lines) { if (!document.body.contains(e.target)) break; await TTS.speak(plain(jp), e.currentTarget); } };
-  // lesson quiz: hand-written questions + meaning questions from this lesson's examples
-  const qkey = 'quiz.lesson.' + l.id, rq = resumable(qkey, () => lessonQuiz(l)), qs = rq.qs;
-  runQuiz($('#quiz'), qs, (score, total = qs.length) => {
-    const pass = score / total >= 0.75;
-    // passing finishes the lesson straight away (and ticks it off today's plan)
-    if (pass && !done.has(l.id)) { done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); bump('lesson'); seedCards(); toast('Lesson passed and marked done.'); }
-    return `<p><b>${score} / ${total}</b> ${pass ? 'Passed. This lesson is now part of your practice pool.' : 'Aim for 75% to finish the lesson.'}</p>
-      <div class="row">${pass || done.has(l.id) ? '' : '<button class="btn" data-act="retry">Try again</button>'}<button class="btn ${pass ? 'shu' : ''}" data-act="done">${done.has(l.id) ? 'Done' : pass ? 'Mark lesson done' : 'Mark done anyway'}</button>${L[i + 1] ? `<a class="btn pri" href="#lesson-${L[i + 1].id}">Next lesson</a>` : ''}</div>`;
-  }, act => { if (act === 'done') { const before = STORIES.filter(storyOpen).length; done.add(l.id); saveDone(); teach(newWords(l).map(w => w.b)); bump('lesson'); seedCards(); const ns = STORIES.filter(storyOpen); toast(ns.length > before ? 'Lesson done. New story unlocked: ' + ns[ns.length - 1].en + '!' : 'Lesson done. Its sentences now show up in practice, reading and listening.'); go(); } if (act === 'retry') go(); }, { saveKey: qkey, state: rq.state });
+  finishBox($('#finish'), l, i);
 };
+function lockedLesson(l, i) {
+  const G = groupOf(i), P = GROUPS.filter(groupOpen).pop();
+  main.innerHTML = `<p class="small"><a href="#grammar">Grammar</a> · <span>Group ${G.n}</span> · <span>Lesson ${i + 1} of ${L.length}</span></p><h1>${ruby(l.title)}</h1>
+    <p class="mute">This lesson is in group ${G.n}, which isn't open yet. Group ${P.n + 1} opens next, once group ${P.n} is firm enough to build on.</p><h2><span>Group ${P.n}</span> ${esc(P.t)}</h2>${gateLine(P)}
+    <div class="row"><a class="btn pri" href="#greview">Grammar reviews</a><a class="btn" href="#grammar">Back to lessons</a></div>`;
+}
+// The end of a lesson: 1 practise each point, 2 combine with earlier grammar, 3 the lesson test. LS 'lp' keeps the step.
+function finishLesson(l) {
+  if (done.has(l.id)) return; const before = STORIES.filter(storyOpen).length, words = newWords(l).map(w => w.b);
+  done.add(l.id); saveDone(); teach(words); bump('lesson'); seedCards();
+  const ns = STORIES.filter(storyOpen); toast(ns.length > before ? 'Lesson done. New story unlocked: ' + ns[ns.length - 1].en + '!' : 'Lesson passed. Its first reviews are in 4 hours.');
+}
+function finishBox(box, l, i) {
+  const lp = LS.get('lp', {}), fin = done.has(l.id), at = fin ? 3 : Math.min(2, lp[l.id] || 0), n = drill(l.id).p.length;
+  const steps = [['Practice each point', `${n * STEP.point} questions, more if you miss some`], ['Combine it', i ? 'Questions that mix in grammar you already know' : 'This lesson\'s points mixed together'], ['Lesson test', 'Everything at once. Score 80% to finish the lesson']];
+  box.innerHTML = fin ? `<h2>How it's sticking</h2><p class="small mute">Each point comes back in grammar reviews with a different question every time. Five dots is solid.</p>${pointLevels(l)}<div class="row" style="margin-top:14px"><button class="btn pri" id="more">Practice this lesson</button><button class="btn" id="retest">Take the test again</button></div><div id="quiz" style="margin-top:14px"></div>`
+    : `<h2>Finish the lesson</h2><ol class="lessons steps">${steps.map(([t, d], k) => `<li class="${k < at ? 'done' : k === at ? 'next' : ''}"><div class="mrow"><span class="num" lang="ja" aria-hidden="true">${k < at ? '済' : '一二三'[k]}</span><span><b>${t}</b><br><span class="small mute">${d}</span></span></div></li>`).join('')}</ol><div id="quiz"></div>`;
+  LS.del('quiz.lesson.' + l.id); // the short quiz this replaced
+  const q = $('#quiz', box), again = () => { finishBox(box, l, i); $('.steps,.plv', box).scrollIntoView({ block: 'start' }); };
+  const setStep = k => { const x = LS.get('lp', {}); if (!done.has(l.id)) { x[l.id] = Math.max(k, x[l.id] || 0); LS.set('lp', x); } };
+  // a missed question brings another one on the same point
+  const retry = m => { let z = null; for (let t = 0; t < 8; t++) { z = m.pt === 'x' ? mixQ(L[lessonIdx(m.lid)] || l, 0, i) : pointQ(l, m.pt, 0, i); if (z && z.key !== m.key) break; } if (z) noteQ(z.key); return z; };
+  const practise = () => { const key = 'quiz.lp1.' + l.id, rq = resumable(key, () => practiceSet(l, i)); runQuiz(q, rq.qs, () => { setStep(1); return `<p><b>Every point practiced.</b> ${fin ? '' : 'Next, use them together with what you already know.'}</p><div class="row"><button class="btn pri" data-act="go">${fin ? 'Done' : 'Go to step 2'}</button></div>`; }, again, { saveKey: key, state: rq.state, again: retry }); };
+  const combine = () => { const key = 'quiz.lp2.' + l.id, rq = resumable(key, () => combineSet(l, i)); runQuiz(q, rq.qs, () => { setStep(2); return `<p><b>Combined.</b> The lesson test is next.</p><div class="row"><button class="btn pri" data-act="go">Go to the test</button></div>`; }, again, { saveKey: key, state: rq.state, again: retry }); };
+  const test = () => {
+    const key = 'quiz.lp3.' + l.id, rq = resumable(key, () => { LS.del(key + '.miss'); return lessonTest(l, i); });
+    runQuiz(q, rq.qs, (score, total = rq.qs.length) => {
+      const pass = score / Math.max(1, total) >= STEP.pass, was = done.has(l.id), miss = LS.get(key + '.miss', {}); LS.del(key + '.miss'); if (pass) finishLesson(l);
+      const nx = nextLesson(), G = groupOf(i), left = G.ls.filter(x => !done.has(x.id)).length, weak = Object.keys(miss).filter(k => miss[k] && drill(l.id).p[k]).map(k => `<li>${ruby(drill(l.id).p[k][0])}</li>`).join('');
+      return `<p><b>${Math.round(score / Math.max(1, total) * 100)}%</b> (${score} / ${total}). ${pass ? was ? 'Still solid.' : 'Passed. Its points now come back in grammar reviews.' : 'You need 80% to finish the lesson.'}</p>${weak ? `<p class="small mute" style="margin-bottom:0">Points to look at again:</p><ul class="pts">${weak}</ul>` : ''}
+        <div class="row" style="margin-top:12px">${pass ? '' : '<button class="btn pri" data-act="weak">Practice what you missed</button><button class="btn" data-act="retest">Take the test again</button>'}${pass && nx && !was ? `<a class="btn pri" href="#lesson-${nx.id}">Next lesson</a>` : pass && !left && !gateOf(G).test ? `<a class="btn pri" href="#checkpoint-${G.to}">Take the group test</a>` : ''}${pass ? '<button class="btn" data-act="go">See how it\'s sticking</button>' : ''}</div>`;
+    }, act => { if (act === 'weak') { const key2 = 'quiz.lp4.' + l.id; LS.del(key2); const s = qSet(), ps = Object.keys(lastMiss); (ps.length ? ps : ['x']).forEach(p => { for (let k = 0; k < Math.max(3, Math.ceil(8 / Math.max(1, ps.length))); k++) s.add(() => p === 'x' ? mixQ(l, k ? 1 : 0, i) : pointQ(l, +p, k < 2 ? 0 : 1, i)); }); runQuiz(q, s.list, () => `<p><b>Good.</b> Ready to try the test again?</p><div class="row"><button class="btn pri" data-act="go">Go to the test</button></div>`, again, { again: retry }); } else again(); if (act === 'retest' && fin) test(); },
+    { test: true, saveKey: key, state: rq.state, onAnswer: (m, right) => { const x = LS.get(key + '.miss', {}), k = m.pt == null ? 'x' : m.pt; if (!right) x[k] = (x[k] || 0) + 1; else if (m.missed) { x[k] = Math.max(0, (x[k] || 1) - 1); if (!x[k]) delete x[k]; } LS.set(key + '.miss', x); lastMiss = x; } });
+  };
+  let lastMiss = LS.get('quiz.lp3.' + l.id + '.miss', {});
+  if (fin) { $('#more', box).onclick = practise; $('#retest', box).onclick = test; if (LS.get('quiz.lp3.' + l.id, null)) test(); else if (LS.get('quiz.lp1.' + l.id, null)) practise(); }
+  else [practise, combine, test][at]();
+}
 
 // More example sentences for a lesson, found on the device: WaniKani's example sentences for words you've started
 // (given furigana from WaniKani's readings), stories and passages you've opened, and other lessons' sentences.
@@ -812,7 +986,7 @@ let jpIdx = null;
 function enFor(jp, en) {
   if (!jpIdx) {
     jpIdx = new Map(); const add = ([j, e]) => { if (!e) return; const k = plain(j), x = jpIdx.get(k) || []; if (!x.includes(e)) x.push(e); jpIdx.set(k, x); };
-    L.forEach(l => l.ex.concat(l.read.lines).forEach(add)); STORIES.forEach(st => storyLines(st).forEach(add));
+    L.forEach(l => lessonSents(l).forEach(add)); STORIES.forEach(st => storyLines(st).forEach(add));
   }
   return [en, ...(jpIdx.get(plain(jp)) || []).filter(x => x !== en)];
 }
@@ -825,22 +999,6 @@ function wordMeanings(w, m) {
 }
 // Writing question: English prompt, learner types Japanese.
 const writeQ = ([jp, en], lesson) => ({ kind: 'write', q: en, jp, lesson });
-
-// End-of-lesson quiz: grammar questions, reading, listening and writing.
-function lessonQuiz(l) {
-  const pool = unlocked(l.id).flatMap(x => x.ex);
-  const exs = preferKnown(genFor(l).concat(l.ex));
-  const writable = exs.filter(([jp]) => plain(jp).length <= 16 && !/[ァ-ヴ]{3,}/.test(plain(jp)));
-  const [r1, r2, a1, a2] = sample(exs, 4);
-  const speak = S.speakQ !== false ? sample(speakable(exs), 2).map(([jp, en]) => ({ kind: 'speak', q: en, jp, retry: true })) : [];
-  return [
-    ...sample(l.quiz, 3),
-    meaningQ(r1, pool), meaningQ(r2, pool),
-    { ...meaningQ(a1, pool, 'listen'), audioOnly: true }, { ...meaningQ(a2, pool, 'listen'), audioOnly: true },
-    ...sample(writable.length >= 2 ? writable : exs, 2).map(ex => writeQ(ex, l)),
-    ...speak
-  ].map(q => ({ ...q, lid: l.id }));
-}
 
 // Accept kanji or kana for every ruby segment, optional punctuation, and a dropped leading 私は/僕は.
 const normJp = s => Kana.kataToHira(s.normalize('NFKC')).replace(/[\s。、．，,.!！?？「」『』〜~ー]/g, '');
@@ -874,7 +1032,7 @@ function readingDict() {
   if (jpDict && jpDict.sig === sig) return jpDict.map;
   const map = new Map(), add = (b, r) => { const x = map.get(b) || []; if (!x.includes(r)) { x.push(r); map.set(b, x); } };
   const scan = jp => String(jp).replace(/\{([^|}]+)\|([^}]+)\}/g, (_, b, r) => { add(b, r); return ''; });
-  L.forEach(l => l.ex.concat(l.read.lines, genFor(l)).forEach(([jp]) => scan(jp)));
+  L.forEach(l => lessonSents(l).concat(genFor(l)).forEach(([jp]) => scan(jp)));
   STORIES.forEach(st => storyLines(st).forEach(([jp]) => scan(jp)));
   if (WK.ready) for (const x of WK.subjects.values()) { const w = wkRuby(x); if (w) w.rs.forEach(r => add(w.b, r)); }
   jpDict = { sig, map }; return map;
@@ -885,7 +1043,7 @@ const enKey = s => String(s).toLowerCase().replace(/[‘’]/g, "'").replace(/[^
 function sameEnglish(en, jp) {
   if (!enIdx) {
     enIdx = new Map(); const add = ([j, e]) => { if (!e) return; const k = enKey(e), x = enIdx.get(k) || []; if (!x.includes(j)) x.push(j); enIdx.set(k, x); };
-    L.forEach(l => l.ex.concat(l.read.lines).forEach(add)); STORIES.forEach(st => storyLines(st).forEach(add));
+    L.forEach(l => lessonSents(l).forEach(add)); STORIES.forEach(st => storyLines(st).forEach(add));
   }
   return (enIdx.get(enKey(en)) || []).filter(x => x !== jp);
 }
@@ -933,17 +1091,20 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
   const st = opts.state;
   if (st) { qs = st.queue.map(qDe); i = st.i; score = st.score; skipped = st.skipped || 0; }
   const save = () => { if (opts.saveKey) LS.set(opts.saveKey, { orig: qs0.map(qSer), queue: qs.map(qSer), i, score, skipped }); };
-  const label = { read: 'Reading', listen: 'Listening', write: 'Writing', speak: 'Speaking', vocab: 'Vocabulary' };
-  const finish = right => { if (right) score++; markStudied(); track(qs[i], right); opts.onAnswer && opts.onAnswer(qs[i], right); };
+  const label = { read: 'Reading', listen: 'Listening', write: 'Writing', speak: 'Speaking', vocab: 'Vocabulary', fill: 'Type it', order: 'Word order' };
+  let miss = null; // the question just missed; with opts.again, another like it joins the end of the queue
+  const step = () => { const m = miss; miss = null; if (m && opts.again && qs.length < qs0.length * 2.5) { const z = opts.again(m); if (z) qs.push(z); } delete box.dataset.locked; i++; show(); };
+  const finish = right => { miss = right ? null : qs[i]; if (right) score++; markStudied(); track(qs[i], right); opts.onAnswer && opts.onAnswer(qs[i], right); };
   // after a wrong answer: "Mark as right" counts it as correct; "Retry later" takes the miss back and asks it again at the end
   const wrongActs = (q, onRight) => {
     const ov = $('#ovr', box), lt = $('#later', box);
+    if (opts.test && lt) lt.remove(); // in a test a miss stays a miss
     const clear = () => { ov && ov.remove(); lt && lt.remove(); };
-    if (ov) ov.onclick = () => { score++; opts.onAnswer && opts.onAnswer(q, true); clear(); onRight(); };
-    if (lt) lt.onclick = () => { qs.push(q); clear(); delete box.dataset.locked; i++; show(); };
+    if (ov) ov.onclick = () => { miss = null; score++; opts.onAnswer && opts.onAnswer({ ...q, missed: true }, true); clear(); onRight(); };
+    if (lt) lt.onclick = () => { miss = null; qs.push(q); clear(); delete box.dataset.locked; i++; show(); };
   };
   box.addEventListener('click', e => { if (e.target.closest('[data-restart]')) { LS.del(opts.saveKey); go(); } });
-  const nextBtn = () => { const b = $('#nx', box); b.onclick = () => { delete box.dataset.locked; i++; show(); }; b.focus(); keyHints(box); };
+  const nextBtn = () => { const b = $('#nx', box); b.onclick = step; b.focus(); keyHints(box); };
   const audioBtns = q => {
     const hb = $('#hear', box), play = r => TTS.speak(plain(q.jp), hb, r)
       .then(ok => { if (ok !== false || $('#nosound', box) || !document.body.contains(hb)) return; hb.closest('.row').insertAdjacentHTML('afterend', `<div id="nosound" class="card"><p class="small mute">The audio couldn't play here, so read it instead:</p><div class="jp">${ruby(q.jp)}</div></div>`); });
@@ -959,7 +1120,7 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
       <p class="small faint" style="margin:8px 0 0">${q.word ? 'Any of its meanings counts.' : 'Your own words are fine. You can leave out "I", "it" and so on.'}</p><div class="why" id="why"></div></div>`;
     if (q.audioOnly) audioBtns(q);
     const inp = $('#ma', box), why = $('#why', box);
-    const model = () => `${q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>` : ''}${q.why ? `<p>${q.whyHtml ? q.why : ruby(q.why)}</p>` : `<p class="small mute" style="margin:8px 0 2px">${q.word ? 'Meaning' : 'Meaning in the lesson'}</p><p>${esc(q.word ? q.mean.slice(0, 4).join(', ') : q.mean[0])}</p>`}`;
+    const model = () => `${q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>` : ''}${q.whyHtml && q.lid ? `<p class="small mute" style="margin:8px 0 2px">Meaning in the lesson</p><p>${esc(q.mean[0])}</p>${q.why}` : q.why ? `<p>${q.whyHtml ? q.why : ruby(q.why)}</p>` : `<p class="small mute" style="margin:8px 0 2px">${q.word ? 'Meaning' : 'Meaning in the lesson'}</p><p>${esc(q.word ? q.mean.slice(0, 4).join(', ') : q.mean[0])}</p>`}`;
     $('#mf', box).onsubmit = async e => {
       e.preventDefault(); if (box.dataset.locked) return;
       const ans = inp.value.trim(); if (!ans) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); return; }
@@ -978,6 +1139,51 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
       nextBtn();
     };
     inp.focus();
+  };
+  // the English to express, or the word to change and the form it should take
+  const task = q => q.form ? `<div class="task"><span class="jp" lang="ja">${ruby(q.word)}</span> <span class="mute">${esc(q.wen)}</span><p><b data-raw>${esc(q.form)}</b></p></div>` : q.en ? `<p class="task en">${esc(q.en)}</p>` : '';
+  const verdict = (right, note, q) => { $('#why', box).innerHTML = `<p><b>${right ? 'Correct.' : 'Not quite.'}</b>${note ? ' <span>' + note + '</span>' : ''}</p>${q.why || ''}<div class="row">${right ? '' : '<button class="btn" id="ovr">Mark as right</button><button class="btn" id="later">Retry later</button>'}<span class="sp"></span><button class="btn pri" id="nx">Next</button></div>`; };
+  // type the missing part of a sentence, or a word in a given form
+  const fillIn = (q, head) => {
+    box.innerHTML = `<div class="card">${head}<div class="q">${esc(q.q)}</div>${task(q)}${q.jp ? `<div class="jp">${ruby(q.jp)}</div>` : ''}${q.hint ? `<p class="small mute" style="margin:6px 0 0"><span>Use</span> <span class="jp" lang="ja">${ruby(q.hint)}</span></p>` : ''}
+      <form id="ff" class="ansrow" autocomplete="off" style="margin-top:12px"><input class="ans jpin" id="fa" inputmode="text" enterkeyhint="go" placeholder="日本語で (romaji turns into kana)" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"><button class="btn pri go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form><div class="why" id="why"></div></div>`;
+    const inp = $('#fa', box); inp.oninput = () => kanaInput(inp);
+    $('#ff', box).onsubmit = e => {
+      e.preventDefault(); if (box.dataset.locked) return;
+      inp.value = Kana.toKana(inp.value, true); const ans = inp.value.trim();
+      if (!ans) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); return; }
+      box.dataset.locked = 1; inp.readOnly = true;
+      const flat = x => normJp(x).replace(/ではな/g, 'じゃな').replace(/ではあ/g, 'じゃあ');
+      let right = q.ok.some(o => [plain(o), kanaOf(o)].some(x => flat(x) === flat(ans))) || q.ok.some(o => writeMatches(ans, o)), note = '';
+      // the whole sentence typed in, or a different answer the checker accepts for this English
+      if (!right && q.full) { const whole = writeMatches(ans, q.full); if (whole) right = true; else if (!/\(polite\)|\(casual\)|\(rough\)|\(formal\)|\(humble\)|\(respectful\)/.test(q.en)) { const g = localGrade({ q: q.en, jp: q.full }, q.jp.replace(BLANK, ans).replace(/\{([^|}]+)\|([^}]+)\}/g, '$2')); if (g.ok && g.kind !== 'typo') { right = true; note = esc(g.note || ''); } else if (!g.ok && g.note) note = esc(g.note); } }
+      if (right && !note) inp.value = plain(kanjified(ans, q.ok)); inp.classList.add(right ? 'ok' : 'bad'); if (!right) { void inp.offsetWidth; inp.classList.add('shake'); }
+      finish(right); verdict(right, note, right ? q : { ...q, why: `<p class="small mute" style="margin:8px 0 2px">Answer</p><p class="jp" lang="ja">${ruby(q.ok[0])}</p>${q.why || ''}` });
+      if (!right) wrongActs(q, () => inp.classList.replace('bad', 'ok')); nextBtn();
+    };
+    inp.focus();
+  };
+  // tap the pieces of a sentence into order
+  const putInOrder = (q, head) => {
+    const ch = sentChunks(q.jp), lone = !/[。、？！].+/.test(plain(q.jp)); if (lone) ch.forEach(c => c.html = c.html.replace(/。$/, '')); // the full stop would give the last piece away
+    let order = shuffle(ch.map(c => c.k)); if (order.every((k, n) => k === n)) order = order.reverse(); let placed = [];
+    box.innerHTML = `<div class="card">${head}<div class="q">${esc(q.q)}</div>${task(q)}<div class="bg-line jp" lang="ja" aria-label="Your sentence"></div><div class="bg-pool jp" lang="ja"></div><div class="row" id="ordrow" style="margin-top:12px"><button class="btn quiet" id="ordclr">Clear</button><span class="sp"></span><button class="btn pri" id="ordchk" disabled>Check</button></div><div class="why" id="why"></div></div>`;
+    const line = $('.bg-line', box), pool = $('.bg-pool', box);
+    const draw = () => {
+      line.innerHTML = placed.map(k => `<button class="bgt on" data-k="${k}">${ch[k].html}</button>`).join('') || '<span class="small faint">Tap the pieces below in order.</span>';
+      pool.innerHTML = order.filter(k => !placed.includes(k)).map(k => `<button class="bgt" data-k="${k}">${ch[k].html}</button>`).join('');
+      $('#ordchk', box).disabled = placed.length !== ch.length;
+      line.querySelectorAll('.bgt').forEach(t => t.onclick = () => { placed = placed.filter(k => k !== +t.dataset.k); draw(); });
+      pool.querySelectorAll('.bgt').forEach(t => t.onclick = () => { placed.push(+t.dataset.k); draw(); });
+    };
+    draw(); $('#ordclr', box).onclick = () => { placed = []; draw(); };
+    $('#ordchk', box).onclick = () => {
+      if (box.dataset.locked) return; box.dataset.locked = 1;
+      const mine = placed.map(k => ch[k].text).join(''), right = normJp(mine) === normJp(plain(q.jp)) || localGrade({ q: q.en, jp: q.jp }, mine).ok;
+      line.classList.add(right ? 'ok' : 'bad'); line.querySelectorAll('.bgt').forEach(t => t.onclick = null); $('#ordrow', box).remove();
+      finish(right); verdict(right, '', { why: `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>${q.why || ''}` });
+      if (!right) wrongActs(q, () => line.classList.replace('bad', 'ok')); nextBtn();
+    };
   };
   const show = () => {
     if (i >= qs.length) { if (opts.saveKey) LS.del(opts.saveKey); box.innerHTML = `<div class="card">${endHtml(score, qs0.length - skipped)}${nextPlanHtml()}</div>`; box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => onAct(b.dataset.act)); return; }
@@ -1039,10 +1245,12 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
       inp.focus();
       return;
     }
+    if (q.kind === 'fill') { fillIn(q, head); return; }
+    if (q.kind === 'order') { putInOrder(q, head); return; }
     if (S.meanQ === 'type' && Array.isArray(q.mean) && q.mean.length) { typedMeaning(q, head); return; }
     box.innerHTML = `<div class="card">${head}
       ${q.audioOnly ? `<div class="row" style="margin:14px 0 4px"><button class="btn pri" id="hear">${icon.say} Play</button><button class="btn" id="slow">Slower</button></div>` : ''}
-      <div class="q">${q.audioOnly ? 'What did you hear?' : ruby(q.q)}</div>
+      <div class="q">${q.audioOnly ? 'What did you hear?' : ruby(q.q)}</div>${task(q)}
       ${q.jp && !q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${q.noSay ? '' : sayBtn(q.jp)}</div>` : ''}
       <div class="opts">${(() => { // choices that look the same in kanji (来ない/来ない) are shown in kana so they can be told apart
         const pl = q.o.map(o => plain(o)), clash = pl.some((x, k) => pl.indexOf(x) !== k);
@@ -1053,7 +1261,7 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
       const k = +b.dataset.k, right = k === q.a;
       finish(right);
       box.querySelectorAll('.opt').forEach((x, j) => { if (j === q.a) x.classList.add('right'); else if (j === k) x.classList.add('wrong'); });
-      $('#why', box).innerHTML = `${q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>` : ''}${q.why ? `<p>${right ? '' : '<b>Not quite.</b> '}${q.whyHtml ? q.why : ruby(q.why)}</p>` : `<p>${right ? '<b>Correct.</b>' : '<b>Not quite.</b>'}</p>`}<div class="row">${right ? '' : '<button class="btn" id="ovr">Mark as right</button><button class="btn" id="later">Retry later</button>'}<span class="sp"></span><button class="btn pri" id="nx">Next</button></div>`;
+      $('#why', box).innerHTML = `${q.audioOnly ? `<div class="row"><div class="jp sp">${ruby(q.jp)}</div>${sayBtn(q.jp)}</div>` : ''}${q.why && !q.whyHtml ? `<p>${right ? '' : '<b>Not quite.</b> '}${ruby(q.why)}</p>` : `<p>${right ? '<b>Correct.</b>' : '<b>Not quite.</b>'}</p>${q.why || ''}`}<div class="row">${right ? '' : '<button class="btn" id="ovr">Mark as right</button><button class="btn" id="later">Retry later</button>'}<span class="sp"></span><button class="btn pri" id="nx">Next</button></div>`;
       if (!right) wrongActs(q, () => { b.classList.replace('wrong', 'right'); });
       nextBtn();
     });
@@ -1063,18 +1271,17 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
 
 // ---------- mixed practice (cumulative) ----------
 routes.practice = arg => {
-  const weak = arg === 'weak' ? weakLessons().map(x => x.l).filter(l => done.has(l.id)) : null;
-  const pool = weak && weak.length ? weak : unlocked();
+  seedCards();
+  const weak = arg === 'weak' ? weakLessons().map(x => x.l).filter(l => done.has(l.id)) : null, G = /^g\d+$/.test(arg || '') ? GROUPS[+arg.slice(1) - 1] : null;
+  const inG = G ? G.ls.filter(l => done.has(l.id)) : [], pool = weak && weak.length ? weak : inG.length ? inG : unlocked();
   if (!pool.length) { main.innerHTML = `<h1>Mixed practice</h1><div class="card empty"><p>Finish your first grammar lesson to unlock practice.</p><a class="btn pri" href="#lesson-${L[0].id}">Start lesson 1</a></div>`; return; }
-  const stats = LS.get('g.stats', {});
-  // weight questions you've missed more often
-  const allQ = pool.flatMap(l => l.quiz.map((q, k) => ({ ...q, key: l.id + ':' + k })).concat(l.ex.map((ex, k) => [ex, k]).filter(([ex]) => !wkOn() || !unknownIn(ex[0]).length).map(([ex, k]) => ({ ...meaningQ(ex, pool.flatMap(p => p.ex)), key: l.id + ':e' + k }))));
-  const pkey = weak ? 'quiz.practice.weak' : 'quiz.practice';
-  const fresh = q => { if (Math.random() < 0.7) { const l = L[lessonIdx(q.key.split(':')[0])]; if (q.kind === 'read' || /:e\d+$/.test(q.key)) { const vp = variantSentences(); if (vp.length > 8) { const x = vp[Math.floor(Math.random() * vp.length)]; return { ...meaningQ(x, vp), key: q.key }; } } else { const v = l && variantQ(l); if (v) return { ...v, key: q.key }; } } return q; };
-  const rq = resumable(pkey, () => allQ.map(q => ({ q, w: Math.random() * (1 + ((stats[q.key] || {}).miss || 0) * 1.5) / (1 + ((stats[q.key] || {}).hit || 0) * 0.3) })).sort((a, b) => b.w - a.w).slice(0, 15).map(x => fresh(x.q))), weighted = rq.qs;
-  main.innerHTML = weak ? `<h1>Weak grammar</h1><p class="mute">${weak.length ? `15 questions from the ${weak.length} lesson${weak.length === 1 ? '' : 's'} you've been missing most: ${weak.map(l => esc(plain(l.title))).join(', ')}.` : 'No weak lessons right now, so here is a mixed round.'}</p><div id="quiz"></div>` : `<h1>Mixed practice</h1><p class="mute">15 questions drawn from all ${pool.length} lessons you've finished. Ones you miss come back more often.</p><div id="quiz"></div>`;
-  runQuiz($('#quiz'), weighted, s => `<p><b>${s} / ${weighted.length}</b></p><div class="row"><button class="btn pri" data-act="again">Another round</button><a class="btn" href="#grammar">Back to lessons</a></div>`, () => go(),
-    { saveKey: pkey, state: rq.state, onAnswer: (q, right) => { if (weak) bump('weak'); const st = stats[q.key] || (stats[q.key] = { hit: 0, miss: 0 }); right ? st.hit++ : st.miss++; LS.set('g.stats', stats); } });
+  // grammar points you miss, and ones still early in reviews, come up more often
+  const w = id => { const c = gsrs[id] || { s: 0 }; return Math.random() * (1 + (c.miss || 0) * 0.8 + Math.max(0, SOLID - c.s) * 0.4 + (id.endsWith(':x') ? 1 : 0)); };
+  const pkey = weak ? 'quiz.practice.weak' : inG.length ? 'quiz.practice.g' + G.n : 'quiz.practice';
+  const make = () => { const s = qSet(), ids = pool.flatMap(cardIds).map(id => [id, w(id)]).sort((a, b) => b[1] - a[1]).map(x => x[0]); for (let k = 0; k < 15; k++) s.add(() => { const { cid, ...q } = cardQ(ids[k % ids.length]); return q; }); return s.list; };
+  const rq = resumable(pkey, make), qs = rq.qs;
+  main.innerHTML = `<h1>${weak ? 'Weak grammar' : inG.length ? `Group ${G.n} practice` : 'Mixed practice'}</h1><p class="mute">${weak ? (weak.length ? `15 questions from the ${weak.length} lesson${weak.length === 1 ? '' : 's'} you've been missing most: ${weak.map(l => esc(plain(l.title))).join(', ')}.` : 'No weak lessons right now, so here is a mixed round.') : inG.length ? '15 questions from this group, alone and combined. A miss brings that point back in reviews within 4 hours.' : `15 questions drawn from all ${pool.length} lessons you've finished. Ones you miss come back more often.`}</p><div id="quiz"></div>`;
+  runQuiz($('#quiz'), qs, (s, total = qs.length) => `<p><b>${s} / ${total}</b></p><div class="row"><button class="btn pri" data-act="again">Another round</button><a class="btn" href="#grammar">Back to lessons</a></div>`, () => go(), { saveKey: pkey, state: rq.state, onAnswer: () => bump(weak ? 'weak' : 'gprac') });
 };
 
 // ---------- reading ----------
@@ -1115,7 +1322,7 @@ routes.read = id => {
 routes.listen = () => {
   const pool = unlocked();
   const useWk = LS.get('listen.wk', false) && WK.ready;
-  let sents = pool.flatMap(l => l.ex.concat(l.read.lines));
+  let sents = pool.flatMap(lessonSents);
   if (useWk) sents = sents.concat(sample(wkSentences(), 40).map(s => [s.jp, s.en]));
   main.innerHTML = `<h1>Listening</h1><p class="mute">Press play, listen, then ${S.meanQ === 'type' ? 'type' : 'pick'} what it means. The Japanese appears after you answer.${TTS.ok() ? '' : ' <b>This browser has no speech support.</b>'}</p>
     ${WK.ready ? `<label class="row small" style="margin-bottom:10px"><input type="checkbox" id="wkmix" ${useWk ? 'checked' : ''} style="width:22px;height:22px"> Mix in sentences from my WaniKani vocabulary</label>` : ''}
@@ -1360,7 +1567,7 @@ const speakable = list => list.filter(([jp]) => { const p = plain(jp); return p.
 routes.speak = () => {
   const pool = unlocked();
   const mode = sessionStorage.getItem('speakMode') || 'read';
-  let sents = speakable(pool.flatMap(l => l.ex.concat(l.read.lines)));
+  let sents = speakable(pool.flatMap(lessonSents));
   if (wkOn()) sents = sents.filter(x => !unknownIn(x[0]).length);
   main.innerHTML = `<h1>Speaking</h1><p class="mute">Say sentences out loud. Read aloud shows the sentence; shadowing plays it first and you repeat it. ${Speech.can() ? 'Your browser listens and checks how close you were.' : Speech.canRecord() ? 'Record yourself, then compare with the natural voice.' : 'Say it, then mark yourself.'} Sentences come from lessons you've finished.</p>
     <div class="seg" role="group" aria-label="Mode" style="margin-bottom:12px"><button data-m="read" aria-pressed="${mode === 'read'}">Read aloud</button><button data-m="shadow" aria-pressed="${mode === 'shadow'}">Shadowing</button></div>
@@ -1404,11 +1611,11 @@ const SKILL = { vocab: ['Vocabulary', '#checkpoints'], grammar: ['Grammar', '#pr
 function pace(k, ms) { const p = LS.get('pace', {}), now = Date.now(), last = (p._t || {})[k]; p._t = { ...(p._t || {}), [k]: now }; const gap = ms != null ? ms : last ? now - last : null; if (gap && gap > 1500 && gap < 180000) p[k] = (p[k] || []).concat(Math.round(gap / 1000)).slice(-30); LS.set('pace', p); }
 const secsPer = (k, dflt) => { const a = (LS.get('pace', {})[k] || []).slice().sort((x, y) => x - y); return a.length >= 5 ? a[Math.floor(a.length / 2)] : dflt; };
 function track(q, right) {
-  const k = q.kind || 'grammar'; if (!SKILL[k]) return; pace(k);
+  const k = q.kind === 'fill' || q.kind === 'order' ? 'grammar' : q.kind || 'grammar'; if (!SKILL[k]) return; pace(k);
   const sk = LS.get('skill', {}), s = sk[k] || (sk[k] = { log: [] });
   s.log = (s.log || []).concat(right ? 1 : 0).slice(-50); LS.set('skill', sk); bump(k);
   const lid = q.lid || (q.key && q.key.split(':')[0]) || q.lessonId || (q.lesson && q.lesson.id);
-  if (lid && lessonIdx(lid) >= 0 && !right && !q.cid && done.has(lid)) gNudge(lid);
+  if (lid && lessonIdx(lid) >= 0 && !right && !q.cid && done.has(lid)) gNudge(lid, q.pt);
   if (lid && lessonIdx(lid) >= 0) { const lm = LS.get('lessonmiss', {}), m = lm[lid] || (lm[lid] = { log: [] }); m.log = (m.log || []).concat(right ? 1 : 0).slice(-20); LS.set('lessonmiss', lm); }
 }
 const acc = log => log && log.length ? log.reduce((a, b) => a + b, 0) / log.length : null;
@@ -1423,12 +1630,13 @@ function focusItems() {
   if (skills.length >= 2 && skills[0].a < 0.8) out.push({ t: `${SKILL[skills[0].k][0]} is your weakest skill`, d: `${Math.round(skills[0].a * 100)}% right lately, against ${Math.round(skills[skills.length - 1].a * 100)}% for ${SKILL[skills[skills.length - 1].k][0].toLowerCase()}.`, href: SKILL[skills[0].k][1], b: 'Practice ' + SKILL[skills[0].k][0].toLowerCase() });
   const ah = activeHabits(); if (ah.length) out.push({ t: `Habit to fix: ${HABITS[ah[0].tag][0]}`, d: `Came up ${ah[0].n} times in your answers.${ah.length > 1 ? ` ${ah.length - 1} more habit${ah.length > 2 ? 's' : ''} below.` : ''}`, href: '#habit-' + ah[0].tag, b: 'Drill it' });
   const wl0 = gLeeches().filter(x => x.id.startsWith('v:')); if (wl0.length) out.push({ t: `${wl0.length} word${wl0.length === 1 ? '' : 's'} from your lessons keep slipping`, d: 'Missed again and again in reviews: ' + wl0.slice(0, 4).map(x => x.id.slice(2) + ' (' + (vInfo(x.id.slice(2)) || {}).m + ')').join(', ') + '.', href: '#greview', b: 'Review now' });
-  const gl = gLeeches().filter(x => !x.id.startsWith('v:')); if (gl.length) { const ids = [...new Set(gl.filter(x => x.id.startsWith('q:')).map(x => x.id.split(':')[1]))]; out.push({ t: `${gl.length} grammar review card${gl.length === 1 ? '' : 's'} keep slipping`, d: ids.length ? 'Missed again and again in reviews: ' + ids.slice(0, 3).map(id => plain(L[lessonIdx(id)].title)).join(', ') + '. Rereading the lesson usually fixes it.' : 'Saved sentences you keep missing in reviews. Look at them again in My saved sentences.', href: ids.length ? '#lesson-' + ids[0] : '#mined', b: ids.length ? 'Reread the lesson' : 'See them' }); }
+  const gl = gLeeches().filter(x => !x.id.startsWith('v:')); if (gl.length) { const ids = [...new Set(gl.filter(x => x.id.startsWith('g:')).map(x => x.id.split(':')[1]))]; out.push({ t: `${gl.length} grammar review card${gl.length === 1 ? '' : 's'} keep slipping`, d: ids.length ? 'Missed again and again in reviews: ' + ids.slice(0, 3).map(id => plain(L[lessonIdx(id)].title)).join(', ') + '. Rereading the lesson usually fixes it.' : 'Saved sentences you keep missing in reviews. Look at them again in My saved sentences.', href: ids.length ? '#lesson-' + ids[0] : '#mined', b: ids.length ? 'Reread the lesson' : 'See them' }); }
   const wl = weakLessons();
   if (wl.length) out.push({ t: `Grammar to review: ${plain(wl[0].l.title)}`, d: `${Math.round(wl[0].a * 100)}% right in recent questions.${wl.length > 1 ? ` ${wl.length - 1} more lesson${wl.length > 2 ? 's' : ''} below 75%.` : ''}`, href: '#practice-weak', b: 'Practice weak grammar' });
   if (WK.ready) { const le = WK.leeches(30); if (le.length >= 3) out.push({ t: `${le.length} WaniKani leeches`, d: 'Items you keep getting wrong: ' + le.slice(0, 5).map(x => x.s.data.characters || x.s.data.slug).join('、'), href: '#extra-leeches', b: 'Drill leeches' }); }
   const rev = WK.ready ? WK.reviewQueue().length : 0; if (rev >= 50) out.push({ t: `${rev} reviews waiting`, d: 'Clearing reviews keeps new items from piling up.', href: '#review', b: 'Do reviews' });
   const st = STORIES.find(x => storyOpen(x) && !storiesRead.has(x.id)); if (st) out.push({ t: `Unread story: ${plain(st.title)}`, d: st.en + '. Reading longer text builds speed.', href: '#story-' + st.id, b: 'Read it' });
+  const wg = waitGroup(); if (wg) { const x = gateOf(wg); out.push({ t: `Firm up group ${wg.n} to open the next one`, d: `${x.solid} of ${x.need} lessons solid. ${x.test ? 'Group test passed.' : 'Group test not passed yet.'}`, href: '#practice-g' + wg.n, b: 'Practice this group' }); }
   const nl = nextLesson(); if (nl) out.push({ t: `Next lesson: ${plain(nl.title)}`, d: nl.short || '', href: '#lesson-' + nl.id, b: 'Continue' });
   return { out, skills, wl };
 }
@@ -1500,7 +1708,8 @@ routes['done-today'] = () => {
 };
 
 // ---------- grammar reviews (spaced repetition) ----------
-// Every hand-written question of a finished lesson, and every sentence you save, becomes a card.
+// Every grammar point of a finished lesson is a card (g:<lesson>:<point>), plus one for that lesson's grammar combined
+// with the rest (g:<lesson>:x). Each review asks a different question. Sentences you save are cards too.
 // Stages work like WaniKani: 4 h, 8 h, 1 day, 2 days, 1 week, 2 weeks, 1 month, 4 months, then done.
 const GINT = [0, 4, 8, 24, 48, 168, 336, 720, 2880];
 let gsrs = LS.get('gsrs', {});
@@ -1509,7 +1718,12 @@ let mined = LS.get('mined', []);
 const saveMined = () => LS.set('mined', mined);
 function seedCards() {
   gsrs = LS.get('gsrs', {}); let ch = false;
-  for (const l of L) if (done.has(l.id)) l.quiz.forEach((q, k) => { const id = 'q:' + l.id + ':' + k; if (!gsrs[id]) { gsrs[id] = { s: 1, due: gDue(1) }; ch = true; } });
+  for (const l of L) if (done.has(l.id)) {
+    // cards from before points existed (q:<lesson>:<question>) hand their progress over; combining starts a little lower
+    const old = l.quiz.map((q, k) => 'q:' + l.id + ':' + k).filter(id => gsrs[id]), avg = old.length ? Math.round(old.reduce((a, id) => a + gsrs[id].s, 0) / old.length) : 0;
+    for (const id of cardIds(l)) if (!gsrs[id]) { gsrs[id] = avg ? { s: Math.max(1, Math.min(8, id.endsWith(':x') ? Math.min(3, avg) : avg)), due: Math.max(gDue(1), Math.min(...old.map(o => gsrs[o].due))) } : { s: 1, due: gDue(1) }; ch = true; }
+    if (old.length) { old.forEach(id => delete gsrs[id]); ch = true; }
+  }
   for (const m of mined) if (!gsrs[m.id]) { gsrs[m.id] = { s: 0, due: Date.now() }; ch = true; }
   // words the app taught you (lesson and story New words, quick drills) that WaniKani doesn't already review.
   // A big first batch is spread out, 15 a day, so it doesn't arrive all at once.
@@ -1527,7 +1741,7 @@ function vInfo(w) {
 // WaniKani reviews this word itself (you've started it there), so the app doesn't
 const wkReviews = w => WK.ready && studyVocab.has(w);
 const dueCards = (now = Date.now()) => Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due <= now && cardOk(id)).map(([id]) => id);
-const cardOk = id => id.startsWith('m:') ? mined.some(m => m.id === id) : id.startsWith('v:') ? (w => taught.has(w) && !wkReviews(w) && !!vInfo(w))(id.slice(2)) : (([, lid, k]) => { const l = L[lessonIdx(lid)]; return l && l.quiz[k]; })(id.split(':'));
+const cardOk = id => id.startsWith('m:') ? mined.some(m => m.id === id) : id.startsWith('v:') ? (w => taught.has(w) && !wkReviews(w) && !!vInfo(w))(id.slice(2)) : id.startsWith('g:') && (([, lid, k]) => done.has(lid) && (k === 'x' || !!drill(lid).p[k]))(id.split(':'));
 // A word card: pick the meaning (stages 1-2), hear it and pick the meaning (3-4), then from the meaning pick the word (5+)
 function wordQ(id) {
   const c = gsrs[id] || { s: 0 }, w = id.slice(2), v = vInfo(w), jp = v.r ? `{${w}|${v.r}}` : w;
@@ -1545,7 +1759,7 @@ function variantSentences() {
   if (vpoolCache && vpoolCache.sig === done.size + '|' + (WK.ready ? 1 : 0)) return vpoolCache.list;
   const seen = new Set(), list = [];
   const add = (jp, en) => { const k = plain(jp); if (!en || seen.has(k) || k.length > 40) return; seen.add(k); list.push([jp, en]); };
-  unlocked().forEach(l => { l.ex.concat(l.read.lines, genFor(l)).forEach(([jp, en]) => add(jp, en)); });
+  unlocked().forEach(l => { lessonSents(l).concat(genFor(l)).forEach(([jp, en]) => add(jp, en)); });
   STORIES.filter(storyOpen).forEach(st => storyLines(st).forEach(([jp, en]) => add(jp, en)));
   wkSentences().forEach(x => add(x.jp, x.en));
   const ok = list.filter(([jp]) => Grammar.fits(jp, done) && !unknownIn(jp).length);
@@ -1599,8 +1813,7 @@ function variantQ(l) {
   return null;
 }
 // A review card as a question. Saved sentences: reading, then listening from stage 3, then writing it yourself from
-// stage 5. Lesson cards: usually a fresh sentence with the same grammar; from stage 4 sometimes a sentence to write;
-// now and then (and always for a leech) the original question.
+// stage 5. Grammar points: a question from the bank that you haven't had lately.
 function cardQ(id) {
   const c = gsrs[id] || { s: 0 };
   if (id.startsWith('v:')) return wordQ(id);
@@ -1611,18 +1824,15 @@ function cardQ(id) {
     const listen = c.s >= 3 && r < 0.65;
     return { ...meaningQ([m.jp, m.en], pool, listen ? 'listen' : 'read'), audioOnly: listen, cid: id };
   }
-  const [, lid, k] = id.split(':'), l = L[lessonIdx(lid)];
-  if (!isLeech(c)) {
-    if (c.s >= 4 && Math.random() < 0.25) { const ws = preferKnown(l.ex.concat(genFor(l))).filter(([jp]) => plain(jp).length <= 18 && !/[ァ-ヴ]{3,}/.test(plain(jp))); if (ws.length) return { ...writeQ(sample(ws, 1)[0], l), lid, cid: id }; }
-    const v = Math.random() < 0.75 ? variantQ(l) : null;
-    if (v) return { ...v, cid: id };
-  }
-  return { ...l.quiz[+k], lid, cid: id };
+  // the further along the card, the more you produce yourself; one that keeps slipping goes back to picking
+  const [, lid, k] = id.split(':'), l = L[lessonIdx(lid)], lv = isLeech(c) || c.s <= 2 ? 0 : c.s <= 4 ? 1 : 2;
+  const q = k === 'x' ? mixQ(l, lv) : pointQ(l, +k, lv); noteQ(q.key);
+  return { ...q, lid, cid: id };
 }
 // Due times are rounded down to the hour, like WaniKani, so reviews arrive in batches instead of one at a time.
 const gDue = s => { const t = Date.now() + GINT[Math.min(8, s)] * 3600000; return t - t % 3600000; };
 // Right: one stage up. Wrong: down one stage, or two from Solid and above, never below 1. Misses are counted, and
-// a card missed 4 or more times after it reached Solid is a leech: What to work on lists it and reviews use its original question.
+// a card missed 4 or more times after it reached Solid is a leech: What to work on lists it and reviews go back to easier questions.
 function gAnswer(id, right) {
   const c = gsrs[id] || { s: 0 };
   const s = right ? Math.min(9, c.s + 1) : Math.max(1, c.s - (c.s >= 5 ? 2 : 1));
@@ -1634,23 +1844,23 @@ const isLeech = c => c && c.s < 9 && ((c.lapse || 0) >= 2 || (c.miss || 0) >= 4)
 const gLeeches = () => Object.entries(gsrs).filter(([id, c]) => isLeech(c) && cardOk(id)).map(([id, c]) => ({ id, c }));
 // A miss on a finished lesson anywhere in the app (mixed practice, writing, checkpoints) brings one of that
 // lesson's grammar cards back within 4 hours, without changing its stage.
-function gNudge(lid) {
-  const soon = Date.now() + 4 * 3600000, cands = Object.entries(gsrs).filter(([id, c]) => id.startsWith('q:' + lid + ':') && c.s < 9 && c.due > soon).sort((p, q) => p[1].s - q[1].s);
+function gNudge(lid, pt) {
+  const soon = Date.now() + 4 * 3600000, cands = Object.entries(gsrs).filter(([id, c]) => id.startsWith('g:' + lid + ':') && c.s < 9 && c.due > soon).sort((p, q) => (q[0].endsWith(':' + pt) - p[0].endsWith(':' + pt)) || p[1].s - q[1].s);
   if (cands.length) { cands[0][1].due = soon - soon % 3600000; saveG(); }
 }
 const gForecast = () => { const now = Date.now(); return Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due > now && c.due - now < 86400000 && cardOk(id)).length; };
 routes.greview = () => {
   seedCards();
   const due = dueCards();
-  const counts = [0, 0, 0, 0, 0]; Object.values(gsrs).forEach(c => counts[c.s === 0 ? 0 : c.s <= 4 ? 1 : c.s <= 6 ? 2 : c.s <= 8 ? 3 : 4]++);
+  const counts = [0, 0, 0, 0, 0]; Object.entries(gsrs).filter(([id]) => cardOk(id)).forEach(([, c]) => counts[c.s === 0 ? 0 : c.s <= 4 ? 1 : c.s <= 6 ? 2 : c.s <= 8 ? 3 : 4]++);
   const nWords = Object.keys(gsrs).filter(id => id.startsWith('v:') && cardOk(id)).length;
-  main.innerHTML = `<h1>Grammar reviews</h1><p class="mute">Questions from lessons you've finished, sentences you've saved, and words your lessons and stories taught you come back on a spaced schedule, like WaniKani, so they stick. Right answers push a card further out; misses bring it back sooner.</p>
+  main.innerHTML = `<h1>Grammar reviews</h1><p class="mute">Every grammar point you've learned comes back on a spaced schedule, like WaniKani, with a different question each time: on its own, and combined with other grammar you know. Your saved sentences and the words from lessons and stories are in here too.</p>
     <div class="stages card" style="margin-bottom:12px">${[['New'], ['Learning'], ['Solid'], ['Strong'], ['Done']].map(([n], k) => `<div><b>${counts[k]}</b><span>${n}</span></div>`).join('')}</div>
     <div class="row small mute" style="margin-bottom:10px"><span class="sp">${due.length} due now · ${gForecast()} more in the next 24 h${nWords ? ` · ${nWords} words in your deck` : ''}</span><a href="#mined">My saved sentences (${mined.length})</a></div><div id="quiz"></div>`;
   if (!due.length && !LS.get('quiz.greview', null)) { $('#quiz').innerHTML = `<div class="card empty">${Object.keys(gsrs).length ? 'All caught up. Come back later.' : 'Finish a grammar lesson, or save a sentence, to get your first cards.'}</div>`; return; }
   const answered = new Map();
   const rq = resumable('quiz.greview', () => shuffle(due.sort((a, b) => gsrs[a].due - gsrs[b].due).slice(0, 20)).map(cardQ)), qs = rq.qs;
-  runQuiz($('#quiz'), qs, (s, total = qs.length) => `<p><b>${s} / ${total}</b> right.</p><div class="row">${dueCards().length ? '<button class="btn pri" data-act="again">Next batch</button>' : ''}<a class="btn" href="#today">Back to today's plan</a></div>`, () => go(),
+  runQuiz($('#quiz'), qs, (s, total = qs.length) => `<p><b>${s} / ${total}</b> right.</p>${checkUnlock() ? '<p><b>You opened the next group of lessons.</b></p>' : ''}<div class="row">${dueCards().length ? '<button class="btn pri" data-act="again">Next batch</button>' : ''}<a class="btn" href="#today">Back to today's plan</a></div>`, () => go(),
     { saveKey: 'quiz.greview', state: rq.state, onAnswer: (q, right) => {
       if (!q.cid) return;
       if (!answered.has(q.cid)) { answered.set(q.cid, { prev: { ...(gsrs[q.cid] || { s: 0 }) }, right }); gAnswer(q.cid, right); bump('greview'); }
@@ -1677,7 +1887,7 @@ routes.mined = () => {
 // ---------- writing practice ----------
 routes.write = () => {
   const pool = unlocked();
-  let exs = pool.flatMap(l => l.ex.map(ex => [ex, l]));
+  let exs = pool.flatMap(l => l.ex.concat(drillSents(l)).map(ex => [ex, l]));
   if (wkOn()) exs = exs.filter(([ex]) => !unknownIn(ex[0]).length);
   exs = exs.filter(([[jp]]) => plain(jp).length <= 18 && !/[ァ-ヴ]{3,}/.test(plain(jp)));
   main.innerHTML = `<h1>Writing</h1><p class="small"><a class="btn" href="#draw">筆 Handwriting practice: draw kana and kanji</a></p><p class="mute">Turn English into Japanese. Type in romaji and it becomes kana. Any correct phrasing counts: kana or kanji, polite or plain style, a different word order, and small typos are forgiven.</p><div id="quiz"></div>`;
@@ -2008,10 +2218,12 @@ function buildPlan() {
       if (k >= 1 && hwNew().length) t.push({ id: 'hwles', icon: '筆', t: `Handwriting: learn ${Math.min(hwBatch(), hwNew().length)} new`, why: 'The next batch of your WaniKani kanji and words, in WaniKani order.', href: '#hw-learn', need: Math.min(hwBatch(), hwNew().length) });
     }
   }
-  const cp = dueCheckpoint(); if (cp) t.push({ id: 'ckpt', icon: '試', t: `Checkpoint test: lessons 1–${cp.k}`, why: 'Checks everything so far: grammar, vocabulary, reading, listening and speaking.', href: '#checkpoint-' + cp.k, need: 1, focus: true });
-  const gd = dueCards().length; if (gd) t.push({ id: 'greview', icon: '文', t: `Grammar reviews (${Math.min(gd, 20)})`, why: 'Keeps the grammar you\'ve learned from fading.', href: '#greview', need: Math.min(gd, 20) });
-  const nl = nextLesson(), nlp = Math.min(lessonsPerDay(), L.filter(l => !done.has(l.id)).length + (daylog().lesson || 0));
+  const cp = dueCheckpoint(); if (cp) t.push({ id: 'ckpt', icon: '試', t: `Group ${CKPTS.indexOf(cp.k) + 1} test: lessons 1–${cp.k}`, why: 'Checks everything so far: grammar, vocabulary, reading, listening and speaking.', href: '#checkpoint-' + cp.k, need: 1, focus: true });
+  const gd = dueCards().length; if (gd) t.push({ id: 'greview', icon: '文', t: `Grammar reviews (${Math.min(gd, k > 1 ? 40 : 20)})`, why: 'Every point comes back with a new question before it fades.', href: '#greview', need: Math.min(gd, k > 1 ? 40 : 20) });
+  const nl = nextLesson(), nlp = Math.min(lessonsPerDay(), L.filter(l => !done.has(l.id) && lessonOpen(l)).length + (daylog().lesson || 0)), wg = waitGroup(), gx = wg && gateOf(wg);
   if (nl && nlp) t.push({ id: 'lesson', icon: '課', t: nlp > 1 ? `New lessons (${nlp}), next: ${plain(nl.title)}` : `New lesson: ${plain(nl.title)}`, why: nl.short || '', href: '#lesson-' + nl.id, need: nlp });
+  if (wg) t.push({ id: 'gprac', icon: '固', t: `Firm up group ${wg.n}`, why: `${gx.solid} of ${gx.need} lessons solid. The next group opens when they are${gx.test ? '' : ' and you pass the group test'}.`, href: '#practice-g' + wg.n, need: 15, focus: true });
+  else if (k >= 1 && done.size > 1) t.push({ id: 'gprac', icon: '練', t: 'Mixed grammar practice', why: 'New grammar and old grammar in the same questions.', href: '#practice', need: 15 });
   const wl = weakLessons().filter(x => done.has(x.l.id)); if (wl.length) t.push({ id: 'weak', icon: '弱', t: `Weak grammar: ${plain(wl[0].l.title)}${wl.length > 1 ? ` and ${wl.length - 1} more` : ''}`, why: `You've been getting ${Math.round(wl[0].a * 100)}% right on it lately.`, href: '#practice-weak', need: 15, focus: true });
   const ah = activeHabits(); if (ah.length) t.push({ id: 'habit', icon: '癖', t: `Fix a habit: ${HABITS[ah[0].tag][0]}`, why: `It has come up ${ah[0].n} times in your answers.`, href: '#habit-' + ah[0].tag, need: 10, focus: true });
   if (WK.ready && WK.leeches(10).length >= 3) t.push({ id: 'leech', icon: '蛭', t: 'Drill your WaniKani leeches', why: 'The items you keep missing, with no SRS change.', href: '#extra-leeches', need: 1, focus: true });
@@ -2030,11 +2242,11 @@ function buildPlan() {
     if (LS.get('ai.key', '') && k >= 1) t.push({ id: 'chat', icon: '会', t: 'Conversation with Claude', why: 'A short chat using only grammar and words you know.', href: '#chat', need: k > 1 ? 8 : 5 });
   }
   t.sort((a, b) => (b.focus ? 1 : 0) - (a.focus ? 1 : 0));
-  return { d: today(), v: 3, goal: S.goal || 'heavy', tasks: t };
+  return { d: today(), v: 4, goal: S.goal || 'heavy', tasks: t };
 }
 // The plan is rebuilt when the day changes, and also when what it was built from changes (lessons finished on
 // another device, WaniKani data arriving after it was made): tasks already finished stay ticked.
-const planSig = () => lessonsPerDay() + '|' + wkPerDay() + '|' + done.size + '|' + (WK.ready ? 1 : 0) + '|' + (LS.get('ai.key', '') ? 1 : 0) + '|' + activeHabits().map(h => h.tag).join(',');
+const planSig = () => lessonsPerDay() + '|' + wkPerDay() + '|' + done.size + '|' + (WK.ready ? 1 : 0) + '|' + LS.get('gopen', 0) + '|' + (LS.get('ai.key', '') ? 1 : 0) + '|' + activeHabits().map(h => h.tag).join(',');
 function rebuildPlan(old) {
   const keep = new Set(old ? old.tasks.filter(taskDone).map(t => t.id) : []);
   const fresh = buildPlan(); fresh.sig = planSig();
@@ -2044,7 +2256,7 @@ function rebuildPlan(old) {
 function plan() {
   let p = LS.get('plan', null);
   if (!p || p.d !== today() || p.goal !== (S.goal || 'heavy')) p = rebuildPlan(null);
-  else if (p.v !== 3) p = rebuildPlan(p);
+  else if (p.v !== 4) p = rebuildPlan(p);
   else if (p.sig !== planSig()) p = rebuildPlan(p);
   return p;
 }
@@ -2073,7 +2285,8 @@ function taskMins(task) {
     case 'wkrev': sec = (WK.ready ? WK.reviewQueue().length : 0) * 2 * secsPer('wk', 9); break;
     case 'wkles': sec = task.need * (60 + 2 * secsPer('wk', 9)); break;
     case 'greview': sec = left(task.need) * secsPer('grammar', 15); break;
-    case 'lesson': sec = left(task.need || 1) * 20 * 60; break;
+    case 'lesson': sec = left(task.need || 1) * 35 * 60; break;
+    case 'gprac': sec = left(task.need) * secsPer('grammar', 15); break;
     case 'weak': sec = left(task.need) * secsPer('grammar', 15); break;
     case 'habit': sec = left(task.need) * secsPer('grammar', 15); break;
     case 'leech': sec = Math.min(20, WK.ready ? WK.leeches(20).length : 10) * 2 * secsPer('wk', 9); break;
@@ -2085,13 +2298,13 @@ function taskMins(task) {
     case 'hwrev': sec = left(task.need) * 45; break;
     case 'hwles': sec = left(task.need) * 120; break;
     case 'chat': sec = left(task.need) * 50; break;
-    case 'ckpt': sec = 28 * 22; break;
+    case 'ckpt': sec = 38 * 22; break;
     default: sec = 300;
   }
   return Math.max(1, Math.round(sec / 60));
 }
 const fmtMin = m => m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60 ? m % 60 + ' min' : '') : m + ' min';
-const taskProg = task => { if (taskDone(task)) return ''; const d = daylog(), v = { lesson: d.lesson, habit: d.habit, greview: d.greview, weak: d.weak, read: d.read, listen: d.listen, speak: d.speak, write: d.write, chat: d.chat, draw: d.draw }[task.id]; return task.need > 1 && v != null ? Math.min(v, task.need) + ' / ' + task.need : ''; };
+const taskProg = task => { if (taskDone(task)) return ''; const d = daylog(), v = { lesson: d.lesson, habit: d.habit, greview: d.greview, gprac: d.gprac, weak: d.weak, read: d.read, listen: d.listen, speak: d.speak, write: d.write, chat: d.chat, draw: d.draw }[task.id]; return task.need > 1 && v != null ? Math.min(v, task.need) + ' / ' + task.need : ''; };
 function goalStreak() { // days in a row the daily goal was met
  const g = LS.get('goaldays', []); let n = 0; const d = new Date(); if (!g.includes(today())) d.setDate(d.getDate() - 1); for (;;) { const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!g.includes(k)) break; n++; d.setDate(d.getDate() - 1); } return n; }
 function planStatus() {

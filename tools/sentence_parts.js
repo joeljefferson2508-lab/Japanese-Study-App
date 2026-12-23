@@ -5,12 +5,13 @@
    Run: npm i kuromoji (anywhere), then  NODE_PATH=<that>/node_modules node tools/sentence_parts.js */
 const fs = require('fs'), vm = require('vm'), path = require('path'), kuromoji = require('kuromoji');
 const R = path.join(__dirname, '..') + '/', ctx = { window: {} }; vm.createContext(ctx);
-for (const f of ['lessons', 'unit2a', 'unit2b', 'unit3a', 'unit3b', 'unit4a', 'unit4b', 'stories']) vm.runInContext(fs.readFileSync(R + 'data/' + f + '.js', 'utf8'), ctx);
+for (const f of ['lessons', 'unit2a', 'unit2b', 'unit3a', 'unit3b', 'unit4a', 'unit4b', 'drills', 'stories']) vm.runInContext(fs.readFileSync(R + 'data/' + f + '.js', 'utf8'), ctx);
+const drillSents = ids => ids.flatMap(id => (ctx.window.DRILLS[id] || { e: [] }).e.map(e => e[0].replace(/[\[\]]/g, ''))); // practice sentences (data/drills.js)
 const plain = s => s.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
 kuromoji.builder({ dicPath: path.dirname(require.resolve('kuromoji')) + '/../dict' }).build((e, tk) => {
   if (e) throw e;
   const out = {};
-  const all = ctx.window.LESSONS.flatMap(l => l.ex.concat(l.read.lines)).concat(ctx.window.STORIES.flatMap(st => st.paras.flat()));
+  const all = ctx.window.LESSONS.flatMap(l => l.ex.concat(l.read.lines)).concat(ctx.window.STORIES.flatMap(st => st.paras.flat())).concat(drillSents(Object.keys(ctx.window.DRILLS)).map(jp => [jp]));
   for (const [jp] of all) {
     const t = plain(jp); if (out[t]) continue;
     let code = '', prev = null;

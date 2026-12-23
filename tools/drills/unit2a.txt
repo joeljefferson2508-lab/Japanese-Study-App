@@ -1,0 +1,226 @@
+@ polite-form
+# です | です makes nouns and adjectives polite. An い-adjective keeps its own past: 暑かったです, never 暑いでした. | 2
+私は日本人[です~]。 | I am Japanese. (polite) | ます / だです / います
+昨日は雨[でした~]。 | Yesterday it was raining. (polite) | だったでした / ました / ですた
+昨日は[暑かったです~暑い]。 | It was hot yesterday. (polite) | 暑いでした / 暑いだったです / 暑いました
+この部屋は静か[じゃありません]。 | This room is not quiet. (polite) | くないです / ません / じゃないます
+今日は[寒くないです~寒い]。 | It isn't cold today. (polite) | 寒いじゃないです / 寒いません / 寒くありです
+# ます stems | る-verbs drop る. う-verbs move to the い row: 行く → 行きます. する → します, 来る → 来ます (きます). | 0,3
+毎日、学校に[行きます~行く]。 | (I) go to school every day. (polite) | 行くます / 行かます / 行ます
+は / を / だ、友達が[来ます~来る]。 | (My) friend is coming tomorrow. (polite) | 来るます / 来ります / 来います
+私は本を[読みます~読む]。 | I read books. (polite) | 読むます / 読ます / 読まます
+図書館で[勉強します~勉強する]。 | (I'll) study at the library. (polite) | 勉強すます / 勉強するます / 勉強すります
+公園で友達を[待ちます~待つ]。 | (I'll) wait for (my) friend in the park. (polite) | 待つます / 待ます / 待たます
+# ません, ました, ませんでした | Negative ません, past ました, past negative ませんでした. | 1
+肉は[食べませんでした~食べる]。 | (I) didn't eat meat. (polite) | 食べませんだった / 食べなかったます / 食べませんました
+田中さんは[帰りました~帰る]。 | Tanaka went home. (polite) | 帰ったます / 帰ました / 帰りますた
+私は[分かりません~分かる]。 | I don't understand. (polite) | 分からないます / 分かません / 分かるません
+昨日、雨が[降りました~降る]。 | It rained yesterday. (polite) | 降ったます / 降ました / 降るました
+先生に[会いませんでした~会う]。 | (I) didn't meet the teacher. (polite) | 会わなかったます / 会いませんだった / 会うませんでした
+# Plain inside, polite at the end | Only the last engine is polite. A description before a noun stays plain. | 4
+昨日[会った]人は先生です。 | The person (I) met yesterday is a teacher. | 会いました / 会いましたの / 会ったです
+[働かない]人もいます。 | There are people who don't work, too. | 働きません / 働きませんな / 働かないです
+図書館で[読んだ]本は面白かったです。 | The book (I) read at the library was interesting. | 読みました / 読んだです / 読みましたの
+[静かな]部屋が好きです。 | (I) like quiet rooms. | 静かです / 静かですの / 静か
+# +
+昨日、友達[と]映画を[見ました]。 | Yesterday (I) watched a movie with a friend. (polite) | の…見るました / を…見ました / と…見たます
+田中さんが買った車は[高かったです~高い]。 | The car Tanaka bought was expensive. (polite) | 高いでした / 高いだったです / 高くでした
+電気[が]つき[ませんでした]。 | The light didn't come on. (polite) | を…ませんでした / が…なかったです / を…ませんだった
+本を読む[の]が[好きです]。 | (I) like reading books. (polite) | は…好きます / の…好きます / と…好きです
+日本語が[上手に]なり[ました]ね。 | (Your) Japanese has gotten good, hasn't it? (polite) | 上手く…ました / 上手に…ますた / 上手な…ました
+車で行き[ません~]。バスで行きます。 | (I) won't go by car. (I'll) go by bus. (polite) | ないです / ませんです / ました
+全然[分かりませんでした~分かる]。 | (I) didn't understand at all. (polite) | 分かりました / 分からなかったます / 分かりませんだった
+
+@ kosoado
+# これ, それ, あれ, どれ | These stand alone as nouns. こ is near me, そ near you, あ far from both, ど asks. | 2
+[これ]は私の本です。 | This is my book. | この / ここ / こんな
+[それ]は何ですか？ | What is that (near you)? | その / そこの / そんな
+[あれ]は学校です。 | That over there is a school. | あの / あんな / あの人の
+[どれ]が好き？ | Which one do (you) like? | どの / どんな / どこ
+# この, その, あの, どの + noun | These need a noun right after them. | 0
+[この]部屋は静かだ。 | This room is quiet. | これ / ここ / こう
+[あの]人は誰ですか？ | Who is that person over there? | あれ / あそこ / ああ
+[どの]車が田中さんの車？ | Which car is Tanaka's? | どれ / どこ / どう
+[その]本は面白いよ。 | That book (near you) is interesting. | それ / そこ / そう
+# ここ, そこ, あそこ, どこ | Places. They take the same particles as any place word. | 1
+[ここ]で待ちます。 | (I'll) wait here. | これ / この / こう
+トイレは[どこ]ですか？ | Where is the restroom? | どれ / どの / どう
+友達は[あそこ]にいる。 | (My) friend is over there. | あれ / あの / ああ
+[そこ]に本がある。 | There is a book there (near you). | それ / その / そう
+# こんな and こう | こんな + noun means "this kind of". こう + verb means "in this way". | 3
+[こんな]本は読まない。 | (I) don't read this kind of book. | こう / これ / ここ
+[どんな]映画が好き？ | What kind of movies do (you) like? | どう / どれ / どこ
+日本語で[こう]書きます。 | In Japanese (you) write it like this. | こんな / この / これ
+[そんな]人に会わなかった。 | (I) didn't meet a person like that. | そう / それ / そこ
+# +
+[この]本は高く[ない]です。 | This book isn't expensive. | これ…ない / この…じゃない / ここ…じゃない
+[あそこ]で本を読む人は誰？ | Who is the person reading a book over there? | あれ / あの / ああ
+[どこ]で日本語を[勉強しました]か？ | Where did (you) study Japanese? | どの…勉強しました / どこ…勉強したます / どれ…勉強しました
+[それ]は私が[買った]本です。 | That is a book I bought. | その…買った / それ…買いました / そこ…買っただ
+[あの]人[の]車は赤い。 | That person's car is red. | あれ…の / あの…は / あそこ…が
+昨日[ここ]に来ました。 | (I) came here yesterday. | この / これ / こう
+[この]部屋をきれい[に]しました。 | (I) cleaned this room. | これ…に / この…く / ここ…な
+
+@ addressing-people
+# Names, not あなた | Use the person's name with さん, even when you mean "you". Never add さん to yourself. | 1
+[山田さん]は肉が好き？ | Do you like meat? (said to Yamada) | あなたさん / 私さん / 山田
+私は[山田]です。 | I'm Yamada. | 山田さん / 山田様 / 山田くん
+[山田先生]が来ました。 | Mr. Yamada (a teacher) came. | 山田さん先生 / 先生山田 / 先生さん
+これは[田中さんの]本ですか？ | Is this your book? (said to Tanaka) | あなたさんの / 田中の / 私の
+# 私, 僕, 俺 | 私 is neutral and safe. 僕 is softer and casual. 俺 is rough: friends only. | 0
+[私]は田中です。 | I'm Tanaka. (at work) | 俺 / 田中さん / 彼女
+[僕]も行くよ。 | I'm going too. (to a friend) | 僕さん / 彼女 / あなた
+[僕の]友達は大学生だ。 | My friend is a college student. | 僕は / 僕さんの / 僕を
+[私]が窓を開けました。 | I opened the window. (to a teacher) | 俺 / 彼女 / 私さん
+# Your family, my family | 母 is my mother, talking to others. お母さん is someone else's mother, or what I call mine. | 3
+[母]は元気です。 | My mother is well. (to a teacher) | お母さん / 母さん様 / 田中さんのお母さん
+田中さんの[お母さん]は親切だ。 | Tanaka's mother is kind. | 母 / 私の母 / 母の
+[母]は料理が上手です。 | My mother is good at cooking. (to a coworker) | お母さん / 山田さんのお母さん / 母さん
+けんたくんの[お母さん]に会いました。 | (I) met Kenta's mother. | 母 / 私の母 / 母の
+# Leaving it out | When it is clear who you mean, leave the pronoun out. | 2
+昨日、図書館で[勉強した~勉強する]。 | (I) studied at the library yesterday. | 勉強だった / 勉強しった / 勉強するだ
+明日、[来る~]？ | Are you coming tomorrow? (to a friend) | 来た / 来るだ / 来い
+今日は学校に[行かない~行く]。 | (I'm) not going to school today. | 行くない / 行きない / 行かないだ
+昨日、映画を[見た~見る]。面白かった。 | (I) saw a movie yesterday. (It) was good. | 見った / 見るだ / 見んだ
+# +
+[あの]人は山田さん[の]お母さんです。 | That person is Yamada's mother. | あれ…の / あの…は / あそこ…を
+僕[も]料理が好き[です]。 | I like cooking too. (polite) | を…ます / も…ます / は…だです
+[母]が作った料理は[おいしかったです~おいしい]。 | The food my mother made was delicious. | お母さん…おいしいでした / 母…おいしいでした / 母…おいしいだったです
+けんたくん[と]学校へ[行きました]。 | (I) went to school with Kenta. | の…行くました / と…行ったます / を…行きました
+山田先生は日本語[の]先生です[よ]。 | Mr. Yamada is a Japanese teacher, you know. | は…よ / の…だよ / を…よ
+彼女は大学生[じゃありません]。 | She isn't a college student. (polite) | くないです / ません / じゃないます
+
+@ questions
+# か | か turns a sentence into a question. In casual speech, drop it and raise your voice. | 3
+明日、学校に行きます[か]。 | Are (you) going to school tomorrow? | は / を / だ
+あの人は先生です[か]。 | Is that person a teacher? | だ / を / だか
+どこで買いました[か]。 | Where did (you) buy it? | だ / を / だか
+今日、[来る~]？ | Are you coming today? (casual) | 来るだか / 来ますだ / 来た
+# Question word + か: some- | 何か something, 誰か someone, どこか somewhere, いつか someday. | 2
+部屋に[誰か]いる。 | There is someone in the room. | 誰も / 誰が / 誰は
+[何か]食べましたか。 | Did (you) eat something? | 何も / 何は / 何が
+[いつか]日本に行きます。 | (I'll) go to Japan someday. | いつも / いつが / いつは
+[どこか]で会いましたか。 | Have (we) met somewhere? | どこも / どこが / どこは
+# Question word + も: not any- | With a negative verb: 何も nothing, 誰も no one. | 0
+[何も]買わなかった。 | (I) bought nothing. | 何か / 何が / 何を
+[誰も]来なかった。 | No one came. | 誰か / 誰が / 誰を
+今日は[何も]しない。 | (I'm) not doing anything today. | 何か / 何が / 何は
+部屋には[誰も]いません。 | There is no one in the room. | 誰か / 誰が / 誰は
+# か and かどうか inside a sentence | A question word takes just か. With no question word, use かどうか, "whether or not". | 1
+田中さんが来る[かどうか]分かりません。 | (I) don't know whether Tanaka is coming. | どうか / だかどう / をどうか
+誰が来る[か]分からない。 | (I) don't know who is coming. | かどうかか / だか / のを
+この本が高い[かどうか]知らない。 | (I) don't know whether this book is expensive. | どうかか / だか / がどうか
+トイレがどこ[か]分かりません。 | (I) don't know where the restroom is. | だか / を / かどうかか
+# +
+昨日[何]を[食べました]か。 | What did (you) eat yesterday? | 何も…食べました / 何…食べるました / 何か…食べませんか
+図書館[で]誰か[に]会いましたか。 | Did (you) meet someone at the library? | を…で / に…を / で…を
+[誰が]窓を[開けた]か分からない。 | (I) don't know who opened the window. | 誰は…開けた / 誰が…開いた / 誰も…開いた
+あの人が先生[かどうか~]分からない。 | (I) don't know whether that person is a teacher. | だかどうか / どうか / ですかか
+お金がなかった。[何も]買い[ませんでした]。 | (I) had no money. (I) didn't buy anything. | 何か…ませんでした / 何も…ました / 何が…ませんだった
+[どの]映画を見ます[か]。 | Which movie will (you) watch? | どれ…か / どの…だか / どこ…か
+日本に行くのが[好きか]どうか聞きました。 | (I) asked whether (they) like going to Japan. | 好きだか / 好きなか / 好きいか
+
+@ te-form
+# Making the て-form | It is the past form with て for た and で for だ: 食べた → 食べて, 飲んだ → 飲んで. | 0,4
+本を[読んで~読む]、寝ました。 | (I) read a book and went to bed. | 読みて / 読って / 読いで
+家に[帰って~帰る]、勉強した。 | (I) went home and studied. | 帰て / 帰りて / 帰いて
+学校に[行って~行く]、友達に会った。 | (I) went to school and met a friend. | 行いて / 行きて / 行んで
+田中さんと[話して~話す]、帰りました。 | (I) talked with Tanaka and went home. | 話って / 話いて / 話んで
+電気を[消して~消す]、寝た。 | (I) turned off the light and slept. | 消えて / 消って / 消いて
+友達を[待って~待つ]、一緒に行った。 | (I) waited for (my) friend and (we) went together. | 待ちて / 待て / 待いて
+# Joining adjectives and nouns | い-adjectives use くて. Nouns and な-adjectives use で. | 1
+あの店は[安くて~安い]、おいしいです。 | That shop is cheap and tasty. | 安いで / 安で / 安いくて
+田中さんは親切[で~]、面白い。 | Tanaka is kind and funny. | くて / なで / だて
+この部屋は[広くて~広い]、静かだ。 | This room is big and quiet. | 広いで / 広で / 広いくて
+母は先生[で~]、父は医者です。 | (My) mother is a teacher and (my) father is a doctor. | くて / だて / なで
+# から and ので: because | The reason comes first. After a noun or な-adjective it is だから and なので. | 2
+今日は休み[だから]、学校に行かない。 | Today is a day off, so (I'm) not going to school. | から / なから / のだに
+お金がない[から]、買わない。 | (I) have no money, so (I) won't buy it. | だから / なので / のに
+静か[なので]、ここで勉強します。 | It's quiet, so (I'll) study here. | ので / だので / のに
+雨が降った[ので]、バスで帰りました。 | It rained, so (I) went home by bus. | なので / だので / のに
+# けど and のに: but | けど is a plain "but". のに is "even though", with surprise or disappointment. | 3
+この本は高い[けど]、買います。 | This book is expensive, but (I'll) buy it. | だけど / から / ので
+勉強した[のに]、全然分からない。 | Even though (I) studied, (I) don't understand at all. | から / なのに / ので
+今日は休み[なのに]、早く起きた。 | Even though today is a day off, (I) got up early. | のに / だのに / だから
+日本語は難しい[けど]、楽しい。 | Japanese is hard, but fun. | だけど / から / ので
+# たり〜たりする | Past form + り, twice, then する: "do things like A and B". |
+昨日は映画を[見たり]、本を[読んだり]した。 | Yesterday (I) did things like watch a movie and read a book. | 見て…読んでり / 見るり…読むり / 見たり…読みたり
+公園で[歩いたり]、友達と[話したり]する。 | In the park (I) do things like walk and talk with friends. | 歩きたり…話したり / 歩くり…話すり / 歩いたり…話しり
+休みの日は[寝たり]、音楽を[聞いたり]します。 | On days off (I) do things like sleep and listen to music. | 寝り…聞きり / 寝ったり…聞きたり / 寝たり…聞くたり
+# +
+朝早く[起きて]、日本語[を]勉強しました。 | (I) got up early and studied Japanese. | 起きって…を / 起きて…に / 起いて…を
+[暑かった]から、窓を[開けました]。 | It was hot, so (I) opened the window. | 暑いだった…開けました / 暑かった…開きました / 暑いでした…開けました
+雨だった[のに]、公園[に]行った。 | Even though it was raining, (I) went to the park. | なのに…を / から…を / だから…で
+誰も[いなかった]から、[帰った]。 | No one was there, so (I) went home. | いた…帰った / いなかった…帰た / なかった…帰いた
+この店は安[くて]、店の人[も]親切です。 | This shop is cheap, and the staff are kind too. | いで…も / くて…を / で…は
+図書館に[行って]、昨日[読んだ]本を返した。 | (I) went to the library and returned the book (I) read yesterday. | 行きて…読んだ / 行って…読みました / 行いて…読む
+時間が[なくて~ない]、何も食べませんでした。 | (I) had no time, so (I) didn't eat anything. | ないくて / なで / ないで
+来る[かどうか]分からない[ので]、電話します。 | (I) don't know whether (they're) coming, so (I'll) call. | どうか…なので / かどうか…なので / だかどうか…のに
+
+@ te-iru
+# ている: ongoing action or lasting state | ている is "doing now", or the state left after a change: 結婚している is "is married". | 0,4
+今、本を[読んでいる~読む]。 | (I'm) reading a book now. | 読んである / 読みている / 読んでおく
+田中さんは[結婚している~結婚する]。 | Tanaka is married. | 結婚してある / 結婚しておく / 結婚するいる
+雨が[降っている~降る]。 | It is raining. | 降ってある / 降りている / 降っておく
+電気が[ついている~つく]。 | The light is on. | ついてある / つけている / ついておく
+その店を[知っています~知る]。 | (I) know that shop. (polite) | 知りています / 知ってあります / 知るいます
+# てある: done on purpose | てある says someone did it and it stays done. It uses a transitive verb. | 1
+窓が[開けてある]。 | The window has been opened (on purpose). | 開けておく / 開いてある / 開けるある
+飲み物が[買ってある]。 | Drinks have been bought (and are ready). | 買っている / 買いてある / 買ってしまう
+ここに名前が[書いてある]。 | A name is written here. | 書いておく / 書きてある / 書いてしまう
+電気が[消してある]。 | The light has been switched off (on purpose). | 消えてある / 消してしまう / 消すある
+# ておく: ahead of time | ておく means doing something now so it is ready later. | 2
+明日の前に、宿題を[しておく]。 | (I'll) do (my) homework ahead of tomorrow. | してある / している / するおく
+友達が来るから、部屋をきれいに[しておいた]。 | A friend is coming, so (I) cleaned the room in advance. | してあった / していた / したおいた
+パーティーの前に、ケーキを[作っておきます]。 | (I'll) make the cake before the party. | 作ってあります / 作りておきます / 作るおきます
+バスで行くから、時間を[見ておいた]。 | (I'm) going by bus, so (I) checked the times in advance. | 見てあった / 見っておいた / 見たおいた
+# てしまう: all done, or oops | てしまう means finished completely, often with regret. Casual: ちゃう, じゃう. | 3
+財布を[落としてしまった]。 | (I) dropped (my) wallet (oh no). | 落としてあった / 落ちてしまった / 落としておいた
+宿題を[忘れちゃった]。 | (I) forgot (my) homework (oops). | 忘れじゃった / 忘れてちゃった / 忘ちゃった
+ビールを全部[飲んじゃった]。 | (I) drank all the beer. | 飲んちゃった / 飲みちゃった / 飲んでちゃった
+電気が[消えてしまった]。 | The light went out (unfortunately). | 消えてあった / 消えておいた / 消えるしまった
+# ていく and てくる | てくる changes toward now, or comes toward you. ていく goes away, or on into the future. |
+[寒くなってきた]。 | It has been getting cold. | 寒くなってあった / 寒いなってきた / 寒いになってきた
+日本語が[分かってきた]。 | (I've) started to understand Japanese. | 分かってあった / 分かりてきた / 分かってしまいた
+明日は雨だから、傘を[持っていく]。 | It'll rain tomorrow, so (I'll) take an umbrella. | 持ってくる / 持ちていく / 持ってある
+子供は大きく[なっていく]。 | Children go on getting bigger. | なってある / なりていく / なっておく
+# +
+今、友達[と]映画を[見ています]。 | (I'm) watching a movie with a friend now. | の…見てあります / と…見てあります / を…見ています
+あそこで本を[読んでいる]人は[誰]ですか。 | Who is the person reading a book over there? | 読んである…誰 / 読みている…誰 / 読んでいる…誰も
+電気が[ついている]から、誰か[いる]。 | The light is on, so someone is there. | ついておく…ある / ついてある…いる / ついている…ある
+昨日買った本を[忘れてしまいました]。 | (I) forgot the book (I) bought yesterday. | 忘れてあります / 忘れておきました / 忘れるしまいました
+窓が開[いて]いて、寒[かった]です。 | The window was open, and it was cold. | けて…いだった / いて…いでした / きて…かった
+雨が[降っている]のに、傘を[持っていない]。 | It's raining, but (I) don't have an umbrella. | 降ってある…持っていない / 降っておく…持っていない / 降りている…持ちていない
+部屋を[きれいに]しておき[ました]。 | (I) got the room clean ahead of time. (polite) | きれいく…ました / きれいな…ました / きれいに…ますた
+結婚しているか[どうか]知[りません]。 | (I) don't know whether (they) are married. | か…らません / どうか…るません / を…りません
+
+@ potential
+# う-verbs: え row + る | Move the last sound to the え row and add る: 読む → 読める. | 0
+漢字が少し[読める~読む]。 | (I) can read a little kanji. | 読られる / 読みる / 読むれる
+明日、[行けます~行く]か。 | Can (you) go tomorrow? (polite) | 行られます / 行かけます / 行くれます
+日本語が[話せます~話す]。 | (I) can speak Japanese. (polite) | 話しれます / 話せられます / 話すれます
+ここで映画の本が[買える~買う]。 | (You) can buy movie books here. | 買られる / 買いれる / 買うれる
+私は[泳げる~泳ぐ]。 | I can swim. | 泳がげる / 泳ぎる / 泳ぐれる
+# る-verbs: られる; する → できる, 来る → 来られる | る-verbs add られる. する becomes できる and 来る becomes 来られる (こられる). | 1
+刺身が[食べられる~食べる]。 | (I) can eat sashimi. | 食べえる / 食べらえる / 食べるれる
+ピアノが[できますか~する]。 | Can (you) play the piano? (polite) | すられますか / しられますか / するますか
+明日は[来られる~来る]？ | Can (you) come tomorrow? | 来える / 来るれる / 来れられる
+昨日は早く[寝られた~寝る]。 | (I) was able to get to bed early yesterday. | 寝えた / 寝れらた / 寝らえた
+# Negative and past | The new verb is a る-verb, so it changes like 食べる: 読めない, 読めた, 読めなかった. | 3
+忙しくて、友達に[会えなかった~会う]。 | (I) was busy and couldn't meet (my) friend. | 会うなかった / 会えらなかった / 会いれなかった
+この漢字は[読めない~読む]。 | (I) can't read this kanji. | 読めらない / 読まめない / 読みない
+肉が[食べられない~食べる]人もいる。 | Some people can't eat meat. | 食べられらない / 食べえない / 食べるれない
+雨で、公園で[遊べなかった~遊ぶ]。 | (We) couldn't play in the park because of the rain. | 遊べらなかった / 遊ばべなかった / 遊びなかった
+# 見える and 聞こえる | These mean something comes into sight or hearing by itself. The thing takes が. | 2
+窓から山[が]見える。 | The mountain is visible from the window. | を / で / に
+音楽が[聞こえる]。 | (I) can hear music. | 聞けられる / 聞かれえる / 聞きえる
+ここから海が[見えます]。 | (You) can see the ocean from here. | 見られえます / 見えられます / 見るます
+電気が消えて、何も[見えなかった]。 | The light went out and (I) couldn't see anything. | 見えらなかった / 見なえかった / 見えないだった
+# +
+日本語[が]少し[話せる]から、一人で行ける。 | (I) can speak a little Japanese, so (I) can go by myself. | を…話しれる / で…話すれる / が…話しれる
+お金がなくて、何も[買えませんでした~買う]。 | (I) had no money and couldn't buy anything. (polite) | 買いれませんでした / 買えないました / 買えらませんでした
+刺身が[食べられない]人は[誰]ですか。 | Who is the person who can't eat sashimi? | 食べられません…誰 / 食べれらない…誰 / 食べられない…誰も
+明日[来られる]かどうか[分からない]。 | (I) don't know whether (I) can come tomorrow. | 来える…分からない / 来られます…分かない / 来られるだ…分からない
+漢字は読[めない]けど、ひらがなは読[める]。 | (I) can't read kanji, but (I) can read hiragana. | まない…める / めない…みる / める…めない
+雨が[降っている]から、[泳げない]。 | It's raining, so (we) can't swim. | 降ってある…泳げない / 降っている…泳がげない / 降りている…泳げない
+やっと漢字が[読めて]、[楽しかった]。 | (I) could finally read the kanji, and it was fun. | 読めって…楽しかった / 読めて…楽しいだった / 読めんで…楽しかった

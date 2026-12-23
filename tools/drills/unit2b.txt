@@ -1,0 +1,326 @@
+@ naru-suru
+# なる: become | Nouns and な-adjectives take になる. い-adjectives take くなる. | 0,3
+外が[暗く~暗い]なった。 | It got dark outside. | 暗いに / 暗に / 暗い
+弟は大学生[に~]なりました。 | (My) younger brother became a college student. | で / を / く
+肉が好き[に]なった。 | (I) came to like meat. | く / な / だ
+部屋が[広く~広い]なりました。 | The room got bigger. | 広いに / 広に / 広い
+# する: make it so, choose | The same forms with する mean making something that way, or deciding on it: コーヒーにする. |
+音を[大きく~大きい]して。 | Turn the sound up. | 大きいに / 大きに / 大きい
+私は魚[に~]します。 | I'll have the fish. | が / く / で
+部屋を[暖かく~暖かい]した。 | (I) made the room warm. | 暖かいに / 暖かに / 暖かい
+公園をきれい[に]しました。 | (We) made the park clean. | く / な / で
+# ことにする, ことになる | ことにする is your own decision. ことになる is how things were decided or turned out. | 1
+車を[買うことにした]。 | (I) decided to buy a car. | 買うにした / 買ってことにした / 買うことにいた
+来月、大阪で[働くことになりました]。 | It's been decided that (I'll) work in Osaka from next month. | 働くになりました / 働きことになりました / 働くことがありました
+毎日日本語を[勉強することにした]。 | (I) decided to study Japanese every day. | 勉強するにした / 勉強してことにした / 勉強ことにした
+肉を[食べないことにした]。 | (I) decided not to eat meat. | 食べないにした / 食べなくことにした / 食べることにない
+# ようになる, ことがある | ようになる is a gradual change in ability or habit. Past form + ことがある means having done it before. | 2
+日本語が[話せるようになった]。 | (I've) become able to speak Japanese. | 話せるになった / 話せてようになった / 話せるくなった
+刺身を[食べたことがある]。 | (I) have eaten sashimi before. | 食べることがあった / 食べてことがある / 食べたがある
+毎日、野菜を[食べるようにしている]。 | (I) make a point of eating vegetables every day. | 食べるにしている / 食べてようにしている / 食べるようがある
+富士山を[見たことがない]。 | (I) have never seen Mt. Fuji. | 見ることない / 見てことがない / 見たがない
+# +
+毎日勉強して、漢字が[読めるように]なりました。 | (I) studied every day and became able to read kanji. | 読むことに / 読めるに / 読めて
+寿司を[食べた]ことが[あります]か。 | Have (you) ever eaten sushi? | 食べる…なります / 食べて…あります / 食べました…います
+外が[暗く]なった[から]、帰りました。 | It got dark outside, so (I) went home. | 暗いに…から / 暗く…だから / 暗に…なので
+日本で働く[こと]に[なった]んです。 | The thing is, it's been decided that (I'll) work in Japan. | の…した / よう…あった / もの…いた
+部屋が静か[に]なった[ので]、寝ました。 | The room went quiet, so (I) slept. | く…ので / に…なので / で…のに
+一人で行く[のは]難しいから、友達と行くこと[にした]。 | Going alone is hard, so (I) decided to go with a friend. | とは…にした / のは…がある / のを…でした
+最近、寒[くなって]きましたね。 | It's been getting cold lately, hasn't it? | いになって / になって / くして
+
+@ conditionals
+# と: whenever A, B follows | A plain present verb + と gives an automatic result, every time. | 4
+春に[なると]、暖かくなる。 | When spring comes, it gets warm. | なったと / なりと / なってと
+このボタンを[押すと]、ドアが開きます。 | When (you) press this button, the door opens. | 押したと / 押しと / 押してと
+右に[曲がると]、銀行があります。 | When (you) turn right, there's a bank. | 曲がったと / 曲がりと / 曲がってと
+電気を[消すと]、何も見えない。 | When (you) turn off the light, (you) can't see anything. | 消したと / 消しと / 消してと
+# ば: provided that | Verbs move to the え row + ば: 行けば. い-adjectives use ければ, and ない becomes なければ. | 0,3
+[安ければ~安い]買います。 | If it's cheap, (I'll) buy it. | 安いければ / 安くば / 安いれば
+ボタンを[押せば~押す]、電気がつく。 | If (you) press the button, the light comes on. | 押すば / 押しば / 押されば
+お金が[あれば~ある]、旅行する。 | If (I) have money, (I'll) travel. | あるば / ありば / あれれば
+時間が[なければ~ない]、明日でいいです。 | If (you) have no time, tomorrow is fine. | ないば / ないければ / なけば
+毎日[勉強すれば~勉強する]、分かるようになる。 | If (you) study every day, (you'll) come to understand. | 勉強せば / 勉強するば / 勉強しれば
+# たら: if, or once A happens | Past form + ら. The all-rounder: works for one-time "if" and for "when/after". | 1
+家に[着いたら~着く]、電話して。 | Call me when (you) get home. | 着くたら / 着きたら / 着ったら
+明日、雨[だったら~]、行きません。 | If it rains tomorrow, (I) won't go. | だたら / なたら / でたら
+[分からなかったら~分からない]、先生に聞いて。 | If (you) don't understand, ask the teacher. | 分からないたら / 分からなたら / 分からなくたら
+駅に[行ったら~行く]、友達がいた。 | When (I) went to the station, (my) friend was there. | 行くたら / 行きたら / 行いたら
+# なら: if that's the case | なら picks up what was just said or known: "if it's X you mean". Nouns need no だ. | 2
+寿司[なら~]、あの店がいい。 | If it's sushi (you want), that place is good. | だなら / たら / ば
+田中さんが行く[なら~]、私も行きます。 | If Tanaka is going, I'll go too. | だなら / れば / たら
+日本に[行くなら]、春がいいですよ。 | If (you're) going to Japan, spring is best. | 行ったなら後 / 行きなら / 行ってなら
+車で[来るなら]、電話して。 | If (you're) coming by car, call me. | 来なら / 来てなら / 来るだなら
+# +
+雨が[降っていなければ]、公園で遊び[ます]。 | If it isn't raining, (we'll) play in the park. | 降っていないば…ます / 降ってなくて…ました / 降っていなければ…ました
+もし日本に[行けたら]、富士山が[見たい]です。 | If (I) could go to Japan, (I'd) want to see Mt. Fuji. | 行けるたら…見えます / 行けば…見たです / 行かたら…見ます
+漢字が[読めれば]、この本も[分かる]。 | If (you) can read kanji, (you'll) understand this book too. | 読めば…分かれる / 読めるば…分かる / 読めれば…分かった
+窓を[開けると]、海が[見えます]。 | When (you) open the window, (you) can see the ocean. | 開くと…見えます / 開けたと…見ます / 開けると…見られえます
+家に帰ったら、弟が[寝ていた]。 | When (I) got home, (my) younger brother was sleeping. | 寝てあった / 寝ておいた / 寝るいた
+高[くなければ]買う[けど]、高い。 | (I'd) buy it if it weren't expensive, but it is. | いなければ…けど / くないば…から / じゃなければ…だけど
+宿題を[忘れてしまったら]、先生に言って。 | If (you) end up forgetting (your) homework, tell the teacher. | 忘れてしまうたら / 忘れてしまいたら / 忘れるしまったら
+
+@ must-may
+# Must | Drop い from ない and add ければならない: "it won't do if not". Casual: なきゃ, なくちゃ. | 0,3
+学校に[行かなければならない~行く]。 | (I) have to go to school. | 行くなければならない / 行けばならない / 行かないばならない
+明日は早く[起きなければなりません~起きる]。 | (I) have to get up early tomorrow. (polite) | 起きるなければなりません / 起きればなりません / 起きないなりません
+もう[帰らなきゃ]。 | (I) have to go home now. | 帰るなきゃ / 帰りなきゃ / 帰れきゃ
+薬を[飲まないとだめ]だよ。 | (You) have to take (your) medicine. | 飲むとだめ / 飲んじゃだめ / 飲んでとだめ
+宿題を[しなくちゃ]。 | (I) have to do (my) homework. | しちゃ / するなくちゃ / してくちゃ
+# May | て-form + もいい: "even if you do, it's fine". | 2
+ここで写真を[撮ってもいいですか]。 | May (I) take a photo here? | 撮るもいいですか / 撮ってはいいですか / 撮りてもいいですか
+窓を[閉めてもいい]よ。 | (You) can close the window. | 閉めるもいい / 閉めたもいい / 閉まってもいい
+この本を[読んでもいいです]。 | (You) may read this book. | 読みてもいいです / 読むもいいです / 読んではいいです
+ここで[食べてもいいですか]。 | Is it OK to eat here? | 食べるもいいですか / 食べたもいいですか / 食べてはいいですか
+# Must not | て-form + はいけない (casual: ちゃだめ, じゃだめ). |
+ここで[泳いではいけません]。 | (You) must not swim here. | 泳いでもいけません / 泳ぐはいけません / 泳ぎてはいけません
+教室で[食べちゃだめ]。 | No eating in the classroom. | 食べじゃだめ / 食べるちゃだめ / 食べないとだめ
+この水を[飲んではいけない]。 | (You) must not drink this water. | 飲みてはいけない / 飲むはいけない / 飲んでもいい
+図書館で[話してはいけません]。 | (You) must not talk in the library. | 話すはいけません / 話しないはいけません / 話してもいいです
+# Don't have to, even if | なくてもいい means you don't have to. ても and でも mean "even if". | 1
+明日は[来なくてもいい]です。 | (You) don't have to come tomorrow. | 来ないもいい / 来なければならない / 来てはいけない
+全部[読まなくてもいい]よ。 | (You) don't have to read all of it. | 読まないもいい / 読んではいけない / 読まなきゃ
+雨が[降っても]、行きます。 | Even if it rains, (I'll) go. | 降るも / 降ったも / 降りても
+[高くても~高い]、買います。 | Even if it's expensive, (I'll) buy it. | 高いても / 高いでも / 高くでも
+# +
+明日試験が[ある]から、勉強[しなければならない]。 | There's an exam tomorrow, so (I) have to study. | いる…しなければならない / あるだ…してもいい / ある…するなければならない
+宿題が[終わったら]、[遊んでもいい]。 | Once (your) homework is done, (you) may play. | 終わるたら…遊んでもいい / 終わったら…遊ぶもいい / 終わりたら…遊んではいけない
+日本語が[話せなくても]、大丈夫です。 | Even if (you) can't speak Japanese, it's fine. | 話せないても / 話せないでも / 話せなくでも
+図書館で[借りた]本は、[返さなければなりません]。 | Books borrowed at the library have to be returned. | 借りました…返さなければなりません / 借りた…返してもいいません / 借りった…返しなければなりません
+忙しかった[ら]、[来なくてもいい]ですよ。 | If (you're) busy, (you) don't have to come. | ば…来なくてもいい / ら…来なければならない / と…来ないもいい
+ここに車を[止めてはいけない]と書いてある。 | It's written here that (you) mustn't park. | 止めるはいけない / 止まってはいけない / 止めてもいける
+もう十時だから、[寝なくちゃ]いけない[けど]、眠くない。 | It's already ten, so (I) have to sleep, but (I'm) not sleepy. | 寝ちゃ…けど / 寝るなくちゃ…から / 寝なくちゃ…だけど
+
+@ desire-volitional
+# たい: want to do | ます stem + たい. It changes like an い-adjective: たくない, たかった. | 0
+水が[飲みたい~飲む]。 | (I) want to drink water. | 飲むたい / 飲んたい / 飲めたい
+今日はどこにも[行きたくない~行く]。 | (I) don't want to go anywhere today. | 行きたいじゃない / 行くたくない / 行きないたい
+子供の時、先生に[なりたかった~なる]。 | When (I) was a child, (I) wanted to become a teacher. | なりたいだった / なるたかった / なりたいかった
+田中さんと[話したいです~話す]。 | (I) want to talk with Tanaka. (polite) | 話すたいです / 話したいます / 話せたいです
+# ほしい | ほしい is for wanting a thing (が). て-form + ほしい is wanting someone to do something. | 2
+新しい車[が~]ほしい。 | (I) want a new car. | で / へ / に
+早く[来てほしい]。 | (I) want (you) to come soon. | 来るほしい / 来たほしい / 来たいほしい
+私は猫[がほしい]です。 | I want a cat. | がたい / がほしがり / したい
+窓を[開けてほしい]。 | (I) want (you) to open the window. | 開けるほしい / 開けたいほしい / 開いてほしい
+# よう and ましょう: let's | る-verbs: 食べよう. う-verbs move to the お row + う: 行こう. Polite: ましょう. | 1
+一緒に昼ご飯を[食べよう~食べる]。 | Let's eat lunch together. | 食べろう / 食べるよう / 食べこう
+もう[帰ろう~帰る]。 | Let's go home now. | 帰よう / 帰るよう / 帰りよう
+公園で[遊びましょう~遊ぶ]。 | Let's play in the park. (polite) | 遊ぶましょう / 遊べましょう / 遊ばましょう
+明日も[勉強しよう~勉強する]。 | Let's study tomorrow too. | 勉強すよう / 勉強そう / 勉強するよう
+少し[休もう~休む]。 | Let's rest a little. | 休みよう / 休むよう / 休めう
+# Inviting and suggesting | ませんか invites politely. たらどう and ばいい suggest what to do. | 3
+一緒に映画を[見ませんか]。 | Won't (you) watch a movie with (me)? | 見ましたか / 見ますんか / 見たくか
+疲れているなら、[休んだらどう]？ | If (you're) tired, why not take a rest? | 休むたらどう / 休みたらどう / 休んだどう
+分からなければ、先生に[聞けばいい]。 | If (you) don't understand, just ask the teacher. | 聞くばいい / 聞きばいい / 聞いてばいい
+荷物を[持ちましょうか]。 | Shall (I) carry (your) bags? | 持つましょうか / 持てましょうか / 持ってましょうか
+# +
+日本に行って、富士山が[見たい]です。 | (I) want to go to Japan and see Mt. Fuji. | 見えたい / 見るたい / 見てほしいたい
+雨が[降っている]から、家で映画を[見よう]。 | It's raining, so let's watch a movie at home. | 降ってある…見よう / 降っている…見ろう / 降りている…見るよう
+お金が[あったら]、新しいパソコンが[ほしい]。 | If (I) had money, (I'd) want a new computer. | あるたら…ほしい / いたら…買いたい / あったら…ほしたい
+宿題をし[たくない]けど、し[なければならない]。 | (I) don't want to do (my) homework, but (I) have to. | たいじゃない…なければならない / たくない…てもいい / ないたい…なきゃならない
+漢字が[読めるように]なりたい。 | (I) want to become able to read kanji. | 読めるに / 読むことに / 読めて
+今日は疲れたから、何も[作りたくなかった~作る]。 | (I) was tired today, so (I) didn't want to cook anything. | 作りたくないだった / 作りたいじゃなかった / 作るたくなかった
+田中さんに[来てほしい]から、[電話した]。 | (I) want Tanaka to come, so (I) called. | 来たい…電話した / 来るほしい…電話する / 来てほしい…電話すた
+
+@ quoting
+# と言う | Put the quoted words in front of と. The quote keeps its own tense. | 3
+田中さんは「行かない」[と~]言いました。 | Tanaka said "I'm not going." | を / に / か
+母は早く寝て[と]言った。 | (My) mother said to go to bed early. | を / が / に
+先生は何[と~]言いましたか。 | What did the teacher say? | を / が / に
+友達は明日[来ると]言っていました。 | (My) friend said (they're) coming tomorrow. | 来るを / 来るだと / 来てと
+# と思う | Use plain forms before と思う. Nouns and な-adjectives need だ. | 0
+明日は[雨だと]思います。 | (I) think it will rain tomorrow. | 雨と / 雨なと / 雨ですのと
+この本は[面白いと]思う。 | (I) think this book is interesting. | 面白いだと / 面白と / 面白くと
+あの部屋は[静かだと]思った。 | (I) thought that room was quiet. | 静かと / 静かなと / 静かいと
+田中さんは[来ないと]思います。 | (I) don't think Tanaka will come. | 来ないだと / 来なくと / 来ませんだと
+# ようと思う: intending to | Volitional + と思う means "I'm thinking of doing". | 1
+車を[買おうと]思っています。 | (I'm) thinking of buying a car. | 買うよと / 買いようと / 買いたと
+明日は早く[起きようと]思う。 | (I) think (I'll) get up early tomorrow. | 起きろうと / 起きるようと / 起きおうと
+日本で[働こうと]思っている。 | (I'm) thinking of working in Japan. | 働くようと / 働きようと / 働けうと
+今日は家に[いようと]思います。 | (I) think (I'll) stay home today. | いろうと / いるようと / いおうと
+# って: casual quoting | って replaces と, and at the end of a sentence it means "they say". | 2
+「行く」[って~]言ったよ。 | (I) said "I'm going." | を / だって / のを
+山田さん、明日[来ないって]。 | Yamada says (they're) not coming tomorrow. | 来ないだって / 来なくって / 来ないをって
+田中さん、今日[休みだって]。 | Tanaka says (they're) off today. | 休みって人だ / 休みなって / 休みをって
+早く[帰りたいって]。 | (He) says (he) wants to go home early. | 帰りたいだって / 帰りたくって / 帰るたいって
+# +
+田中さんは日本に[行ったことがある]と言っていた。 | Tanaka said (they've) been to Japan. | 行くことがあった / 行ってことがある / 行ったがある
+明日は[寒くなる]と[思います]。 | (I) think it will get cold tomorrow. | 寒いになる…思います / 寒くなるだ…思います / 寒になる…言います
+友達が[作った]ケーキはおいしい[と]思った。 | (I) thought the cake (my) friend made was tasty. | 作りました…を / 作った…だと / 作るだ…と
+日本語の本を[読もう]と思ったけど、[読めなかった]。 | (I) meant to read a Japanese book, but (I) couldn't. | 読むよう…読めなかった / 読もう…読まめなかった / 読みよう…読めなかった
+先生が「ここで[寝てはいけない]」[と]言いました。 | The teacher said "You mustn't sleep here." | 寝るはいけない…と / 寝てはいけない…を / 寝てもいけない…が
+来る[かどうか]分からない[って]言ってたよ。 | (They) said (they) don't know whether (they're) coming. | どうか…って / だかどうか…を / をどうか…って
+田中さんは結婚[している]と[聞きました]。 | (I) heard that Tanaka is married. | してある…聞きました / しておく…聞こえました / している…聞くました
+
+@ to-iu
+# という: called | XというY means "a Y called X". って is the casual version. | 0
+「花子」[という]人を知っている？ | Do (you) know a person called Hanako? | をいう / というの / がいう
+これは[何という]料理ですか。 | What is this dish called? | 何をいう / 何の / 何かという
+田中[という]人から電話がありました。 | There was a call from a person called Tanaka. | をいう / がいう / にいう
+「春」[という]映画を見ました。 | (I) saw a movie called "Spring". | をいう / というの / にいう
+富士[という]山に登りたい。 | (I) want to climb a mountain called Fuji. | をいう / がいう / というの
+# という + content | A whole sentence + という describes a noun: the news that…, the fact that… | 1
+田中さんが結婚した[という]ニュースを聞いた。 | (I) heard the news that Tanaka got married. | をいう / と / のと
+学校が休みだ[ということ]を知らなかった。 | (I) didn't know that school was off. | ということだの / をいうこと / というと
+電車が遅れる[という]話を聞きました。 | (I) heard talk that the train will be late. | をいう / がいう / のと
+英語が[話せるということ]は、いいことです。 | Being able to speak English is a good thing. | 話せるをいうこと / 話せるというと / 話せてということ
+# って and というのは as topics | って (casual) and というのは put a word or idea up for discussion. | 2
+日本語[って]楽しいね。 | Japanese is fun, isn't it? | とを / をって / だっての
+留学する[というのは]大変ですか。 | Is studying abroad hard? | というのを / をいうのは / というはの
+明日休む[っていうのは]本当？ | Is it true (you're) off tomorrow? | っていうのを / をっていうのは / っていうはの
+漢字[って]難しいけど、面白い。 | Kanji are hard, but interesting. | をって / だっての / とを
+# +
+「花子」[という]店で[食べたことがある]。 | (I've) eaten at a place called Hanako. | をいう…食べたことがある / という…食べることがあった / という…食べてことがある
+日本に[行けなくなった]という[こと]を聞いた。 | (I) heard that (they) can no longer go to Japan. | 行けないになった…こと / 行けなくなった…の / 行かなくなれた…こと
+これは何[という]花[か]知っていますか。 | Do (you) know what this flower is called? | をいう…か / という…を / が…どうか
+田中[って]人が[来てほしい]と言っていました。 | A person named Tanaka said (they) want (you) to come. | を…来てほしい / って…来るほしい / だって…来たほしい
+毎日勉強しなければ[ならない]というのは、[大変だ]。 | Having to study every day is tough. | いけます…大変 / なる…大変だ / なくて…大変い
+「また明日」[と]いう言葉が[好きです]。 | (I) like the phrase "See you tomorrow". | を…好きます / に…好きです / が…好きいです
+
+@ trying
+# てみる: try and see | て-form + みる: do it and find out what it's like. | 0
+納豆を[食べてみる]。 | (I'll) try natto. | 食べみる / 食べるみる / 食べたみる
+あの店に[行ってみたい]。 | (I) want to try going to that shop. | 行きてみたい / 行くみたい / 行ってみりたい
+日本語で手紙を[書いてみました]。 | (I) tried writing a letter in Japanese. | 書きてみました / 書いたみました / 書くみました
+この靴を[履いてみてもいいですか]。 | May (I) try on these shoes? | 履きてみてもいいですか / 履いてみるもいいですか / 履くみてもいいですか
+先生に[聞いてみた]。 | (I) tried asking the teacher. | 聞きてみた / 聞いたみた / 聞くみた
+# ようとする: attempt, be about to | Volitional + とする: you make the effort, or are about to, often without success. | 1
+寝[ようとした]けど、寝られなかった。 | (I) tried to sleep, but couldn't. | ろうとした / るとした / てみようした
+ドアを[開けようとした]が、開かなかった。 | (I) tried to open the door, but it didn't open. | 開くとした / 開けるとした / 開けてとした
+[帰ろうとした]時、電話が来た。 | (I) was about to go home when a call came. | 帰ようとした / 帰るとした / 帰りようとした
+家を[出ようとしたら]、雨が降ってきた。 | (I) was about to leave the house when it started raining. | 出ろうとしたら / 出るとしたら / 出てようとしたら
+# ようとしない: won't even try | The negative says someone makes no effort at all. | 2
+弟は野菜を[食べようとしない]。 | (My) younger brother won't even try to eat vegetables. | 食べようしない / 食べるとしない / 食べないようとする
+子供は[寝ようとしません]。 | The child won't go to sleep. (polite) | 寝ろうとしません / 寝るとしません / 寝ようしません
+彼は[話そうとしなかった]。 | He made no effort to talk. | 話すとしなかった / 話しようとしなかった / 話そうしなかった
+田中さんは先生に[聞こうとしない]。 | Tanaka won't ask the teacher. | 聞くとしない / 聞きようとしない / 聞こうしない
+# +
+刺身を[食べてみたら]、[おいしかった]。 | (I) tried sashimi, and it was delicious. | 食べるみたら…おいしかった / 食べてみるたら…おいしいでした / 食べようとしたら…おいしいだった
+漢字を[読もうとした]けど、[読めなかった]。 | (I) tried to read the kanji, but couldn't. | 読んでみた…読まめなかった / 読むとした…読めなかった / 読もうとした…読まない
+分からなかったら、辞書で[調べてみて]。 | If (you) don't understand, try looking it up in a dictionary. | 調べるみて / 調べたみて / 調べみて
+一度日本に[住んでみたい]と[思っています]。 | (I) think (I'd) like to try living in Japan once. | 住みてみたい…思っています / 住んでみたい…思ってあります / 住むみたい…思っています
+富士山に[登ってみたことがある]。 | (I've) had a go at climbing Mt. Fuji. | 登りてみたことがある / 登ってみることがあった / 登るみたことがある
+窓を[開けようとした]のに、[開かなかった]。 | Even though (I) tried to open the window, it didn't open. | 開こうとした…開けなかった / 開けるとした…開かなかった / 開けようとした…開かないだった
+
+@ giving-receiving
+# あげる: give outward | あげる moves something away from me. The receiver takes に. | 2
+妹に花[をあげた]。 | (I) gave (my) younger sister flowers. | をくれた / があげた / にあげた
+友達[に~]本をあげました。 | (I) gave (my) friend a book. | を / が / で
+田中さんは山田さんにケーキを[あげた]。 | Tanaka gave Yamada a cake. | くれた / くださった / あった
+弟の宿題を[手伝ってあげた]。 | (I) helped (my) younger brother with (his) homework. | 手伝ってくれた / 手伝いてあげた / 手伝うあげた
+# くれる: give to me | くれる moves something toward me or my side. The giver takes が. | 0
+母が私に靴を[くれた]。 | (My) mother gave me shoes. | あげた / さしあげた / もらった
+友達[が~]花をくれました。 | A friend gave (me) flowers. | を / へ / で
+誰も[助けてくれなかった]。 | No one helped (me). | 助けてあげなかった / 助けくれなかった / 助けるくれなかった
+田中さんが日本語を[教えてくれた]。 | Tanaka taught me Japanese. | 教えてあげた / 教えくれた / 教えるくれた
+# もらう: receive | もらう is told by the receiver. The giver takes に or から. | 1
+友達に本を[もらった]。 | (I) got a book from a friend. | くれた / くださった / さしあげた
+母[に~]お弁当を作ってもらった。 | (I) had (my) mother make a boxed lunch. | を / が / で
+先生に日本語を[教えてもらいました]。 | (I) had the teacher teach (me) Japanese. | 教えてくれました / 教えもらいました / 教えるもらいました
+写真を[撮ってもらえますか]。 | Could (you) take a photo for (me)? | 撮ってあげますか / 撮りてもらえますか / 撮るもらえますか
+# Respectful versions | くださる is an honored くれる. いただく is a humble もらう. さしあげる is a humble あげる. | 3
+先生が本を[くださいました]。 | The teacher gave (me) a book. | いただきました / さしあげました / あげました
+部長[に~]お土産をいただきました。 | (I) received a souvenir from the department head. | が / を / で
+先生に辞書を[いただいた]。 | (I) received a dictionary from the teacher. | くださった / くれた / いただくた
+先生が写真を[撮ってくださった]。 | The teacher kindly took a photo for (us). | 撮っていただいた / 撮りてくださった / 撮ってさしあげた
+# +
+友達[が]作って[くれた]ケーキはおいしかった。 | The cake (my) friend made for (me) was delicious. | に…くれた / が…あげた / を…もらった
+[手伝ってほしい]なら、[手伝ってあげる]よ。 | If (you) want help, I'll help (you). | 手伝うほしい…手伝ってあげる / 手伝ってほしい…手伝ってくれる / 手伝いたい…手伝ってもらう
+田中さんに[もらった]本を[読んでみた]。 | (I) tried reading the book (I) got from Tanaka. | くれた…読んでみた / もらった…読みてみた / あげた…読むみた
+母の誕生日だから、花を[あげようと思う]。 | It's (my) mother's birthday, so (I) think (I'll) give (her) flowers. | くれようと思う / あげろうと思う / もらおうと思う
+先生に漢字を[教えてもらって]、[読めるように]なった。 | (I) had the teacher teach (me) kanji and became able to read them. | 教えてくれて…読めるように / 教えてもらって…読めるに / 教えてあげて…読むことに
+誰か[手伝ってくれない]か[聞いてみる]。 | (I'll) try asking whether someone will help. | 手伝ってあげない…聞いてみる / 手伝ってくれない…聞くみる / 手伝ってもらわない…聞きてみる
+
+@ requests-commands
+# ください: please | Noun を ください, て-form + ください, and ないでください for "please don't". | 1
+水[を~]ください。 | Water, please. | に / で / へ
+名前を[書いてください~書く]。 | Please write (your) name. | 書くください / 書きてください / 書きください
+ここで写真を[撮らないでください~撮る]。 | Please don't take photos here. | 撮らなくてください / 撮るないでください / 撮りないでください
+ゆっくり[話してください~話す]。 | Please speak slowly. | 話すください / 話しください / 話いてください
+窓を[開けないでください~開ける]。 | Please don't open the window. | 開かないでください / 開けなくてください / 開けるないでください
+# Softer requests | From casual to very polite: て → てくれない？ → てもらえますか → ていただけませんか. | 2
+ちょっと[待って]。 | Wait a moment. (casual) | 待ちて / 待つ / 待た
+ドアを[閉めてくれない]？ | Can (you) close the door? (casual) | 閉めるくれない / 閉めてあげない / 閉まってくれない
+もう一度[言っていただけませんか]。 | Could (you) please say that again? (very polite) | 言っていただきませんか / 言うていただけませんか / 言ってくださけませんか
+塩を取って[もらえますか]。 | Could (you) pass the salt? | もらうますか / くれえますか / あげますか
+# なさい and the bare command | ます stem + なさい is a parent's or teacher's order. Bare commands: 行け, 食べろ, しろ, 来い. | 0
+早く[寝なさい~寝る]。 | Go to bed now. (parent) | 寝るなさい / 寝てなさい / 寝れなさい
+もっと早く[走れ~走る]！ | Run faster! (rough) | 走ろ / 走りろ / 走るれ
+こっちに[来い~来る]！ | Come here! (rough) | 来ろ / 来れ / 来え
+静かに[しろ~する]！ | Be quiet! (rough) | すれ / すろ / せろ
+全部[食べろ~食べる]。 | Eat all of it. (rough) | 食べれ / 食べえ / 食べるろ
+# Dictionary form + な: don't! | A dictionary-form verb + な is a blunt "don't". | 3
+ここに[入るな~入る]。 | Don't come in here! | 入らな / 入ないな / 入ってな
+[触るな~触る]！ | Don't touch! | 触らな / 触ってな / 触れな
+それを[食べるな~食べる]。 | Don't eat that! | 食べな / 食べてな / 食べらな
+もう[泣くな~泣く]。 | Don't cry anymore. | 泣かな / 泣いてな / 泣けな
+# +
+家に[着いたら]、[電話してください]。 | Please call when (you) get home. | 着くたら…電話してください / 着いたら…電話するください / 着きたら…電話しください
+母が「早く[起きなさい]」[と]言ったから、起きた。 | (My) mother said "Get up early", so (I) got up. | 起きるなさい…と / 起きなさい…を / 起きてなさい…に
+先生は「ここで[食べないで]」[と]言いました。 | The teacher said "Don't eat here." | 食べなくて…と / 食べないで…を / 食べない…を
+分からなければ、[聞いてください]ね。 | If (you) don't understand, please ask. | 聞くください / 聞きてください / 聞こえてください
+雨が[降っている]から、傘を[持っていきなさい]。 | It's raining, so take an umbrella. (parent) | 降ってある…持っていきなさい / 降っている…持っていくなさい / 降りている…持ってきなさい
+電気を[つけておいてくれない]？ | Can (you) leave the light on (for later)? | ついておいてくれない / つけてあってくれない / つけておいてあげない
+諦め[ないで]、もう一度[やってみて]。 | Don't give up. Try one more time. | なくて…やってみて / るな…やりてみて / ないで…やるみて
+
+@ numbers-counters
+# Things and people | 一つ, 二つ, 三つ count things in general. People: 一人, 二人, then 三人, 四人. | 0,2
+りんごを[三つ]買った。 | (I) bought three apples. | 三人 / 三本 / 三枚
+友達が[二人]来ました。 | Two friends came. | 二つ / 二本 / 二枚
+家族は[四人]です。 | There are four people in (my) family. | 四つ / 四本 / 四匹
+ケーキを[一つ]ください。 | One cake, please. | 一人 / 一本 / 一匹
+# Counters by shape | 本 long things, 枚 flat things, 冊 books, 匹 small animals, 台 machines. | 1
+ペンが[三本]ある。 | There are three pens. | 三枚 / 三人 / 三匹
+切手を[五枚]買いました。 | (I) bought five stamps. | 五本 / 五冊 / 五人
+猫が[二匹]いる。 | There are two cats. | 二人 / 二本 / 二枚
+本を[二冊]読んだ。 | (I) read two books. | 二枚 / 二本 / 二匹
+車が[三台]ある。 | There are three cars. | 三枚 / 三匹 / 三冊
+# Time, dates, big numbers | 時 o'clock, 分 minutes, 月 months, 円 yen. 万 is ten thousand: 30,000 is 三万. | 4
+今、[七時]です。 | It's seven o'clock now. | 七分 / 七回 / 七本
+この車は[百万円]です。 | This car is 1,000,000 yen. | 十万円 / 千万円 / 百円
+会議は[三時半]からです。 | The meeting is from half past three. | 三半時 / 三分半 / 半三時
+この靴は[二万円]でした。 | These shoes were 20,000 yen. | 二千円 / 二十千円 / 二百円
+# Where the number goes | Usually right before the verb, with no particle: 本を二冊読んだ. | 3
+ペンを[二本]買った。 | (I) bought two pens. | 二本を / 二本が / 二本に
+水を[三回]飲んだ。 | (I) drank water three times. | 三回を / 三本 / 三回が
+りんごを[一つ]食べました。 | (I) ate one apple. | 一つを / 一つが / 一つに
+切手を[五枚]ください。 | Five stamps, please. | 五枚を / 五枚が / 五枚に
+# +
+猫が[三匹]いる家に[住んでいる]。 | (I) live in a house with three cats. | 三人…住んでいる / 三匹…住んである / 三匹を…住んでいる
+友達に切手を[二枚][もらいました]。 | (I) got two stamps from a friend. | 二本…もらいました / 二枚を…くれました / 二枚…くれました
+明日は[六時]に[起きなければならない]。 | (I) have to get up at six tomorrow. | 六分…起きなければならない / 六時…起きるなければならない / 六つ…起きてもいい
+日本に[三回][行ったことがあります]。 | (I) have been to Japan three times. | 三つ…行ったことがあります / 三回を…行くことがあります / 三回…行くことがありました
+本を[二冊]借りて、一冊[返した]。 | (I) borrowed two books and returned one. | 二枚…返した / 二冊を…返った / 二本…返した
+このペンを[三本]と、その切手を[五枚]ください。 | Three of these pens and five of those stamps, please. | 三枚…五本 / 三本…五冊 / 三人…五枚
+もう一度日本に[行けたら]、[二週間]いたい。 | If (I) could go to Japan once more, (I'd) want to stay two weeks. | 行けるたら…二週間 / 行けたら…二週間を / 行かたら…二週間に
+
+@ casual-speech
+# Contractions | ている → てる, てしまう → ちゃう, ておく → とく, ては → ちゃ. | 0,1
+今、何[してる]？ | What are (you) doing now? | しちゃう / しとく / しちゃ
+財布を[忘れちゃった]。 | (I) forgot (my) wallet. | 忘れとった / 忘れじゃった / 忘ちゃった
+ビールを[買っとく]ね。 | (I'll) buy beer ahead of time. | 買ってる / 買っちゃ / 買いとく
+ここで[食べちゃだめ]。 | (You) can't eat here. | 食べとくだめ / 食べるちゃだめ / 食べじゃだめ
+テレビ[見てる]。 | (I'm) watching TV. | 見とく / 見ちゃう / 見るてる
+# ん for ら, り, る, の | Sounds like ら and の shrink to ん: 分からない → 分かんない. | 3
+全然[分かんない]。 | (I) don't get it at all. | 分かんらない / 分んない / 分かるんない
+今日は何も[食べたくないんだ]。 | It's that (I) don't want to eat anything today. | 食べたいんない / 食べたくんない / 食べたくないなんだ
+何[してんの]？ | What are (you) doing? | してるんの / しんての / しのてん
+お金[ないんだ]。 | (I) don't have any money, see. | ないなんだ / なんい / ないだんだ
+# じゃん, っけ, かな | じゃん "right? see?", っけ "what was it again?", かな "I wonder". | 2
+それ、いい[じゃん]！ | Hey, that's nice! | だじゃん / っけ / なじゃん
+明日、雨[かな]。 | (I) wonder if it'll rain tomorrow. | だかな / なかな / じゃんか
+あの映画の名前、何だ[っけ]？ | What was the name of that movie again? | じゃん / かな / のに
+会議は[何時だっけ]？ | What time was the meeting again? | 何時っけだ / 何時じゃん / 何時なっけ
+田中さんは[来るかな]。 | (I) wonder if Tanaka will come. | 来るだかな / 来るなかな / 来るっけな
+# Sentence enders | な talks to yourself, ぞ and ぜ are rough and forceful, よ informs. |
+今日は疲れた[な]。 | (Boy, I'm) tired today. | だな / なの / だぜ
+行く[ぞ]！ | Let's go! (rough) | だぞ / なぞ / のぞ
+俺がやる[ぜ]。 | I'll do it. (rough) | だぜ / なぜ / のぜ
+もう十時だ[よ]。 | Hey, it's already ten. | なよ / ぞの / ねぞ
+# +
+宿題、[しなきゃ]いけないのに、[忘れちゃった]。 | (I) had to do (my) homework, but (I) forgot. | しちゃ…忘れちゃった / しなきゃ…忘れとった / するなきゃ…忘れじゃった
+友達が来るから、部屋を[きれいに]し[といて]。 | A friend's coming, so clean the room ahead of time. | きれいく…といて / きれいに…とって / きれいな…ちゃって
+田中さん、もう[帰っちゃった]って。 | (I hear) Tanaka already went home. | 帰りちゃった / 帰っじゃった / 帰っとった
+今[行かないと]、遅れ[ちゃう]よ。 | If (we) don't go now, (we'll) be late. | 行かないだと…ちゃう / 行くと…てる / 行かないと…とく
+あの人、何[て]名前[だっけ]？ | What was that person's name again? | を…だっけ / て…っけだ / が…じゃん
+一緒に行って[くれない]かな。 | (I) wonder if (they'd) go with me. | あげない / もらわない / くれ
+雨、[降ってんの]に、傘[持ってない]。 | It's raining and (I) don't have an umbrella. | 降っての…持ってない / 降ってんの…持っとない / 降りてんの…持ってない

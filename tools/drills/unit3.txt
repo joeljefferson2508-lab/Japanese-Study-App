@@ -1,0 +1,348 @@
+@ receptive
+# Building it | る-verbs: られる. う-verbs: あ row + れる. する → される, 来る → 来られる (こられる). | 0,3
+この歌は世界中で[歌われている~歌う]。 | This song is sung all over the world. | 歌あれている / 歌られている / 歌えれている
+会議は三時から[行われます~行う]。 | The meeting will be held from three. | 行あれます / 行いれます / 行られます
+先生に[褒められた~褒める]。 | (I) was praised by the teacher. | 褒まれた / 褒めれた / 褒めされた
+この寺は百年前に[建てられた~建てる]。 | This temple was built a hundred years ago. | 建たれた / 建てれた / 建てされた
+名前が[呼ばれた~呼ぶ]。 | (My) name was called. | 呼びれた / 呼ばられた / 呼べられた
+# に: by whom | The one who does it takes に. The one it happens to is the subject. | 1
+母[に~]叱られた。 | (I) was scolded by (my) mother. | を / が / で
+犬[に~]足を噛まれた。 | (I) had (my) leg bitten by a dog. | が / を / で
+私は部長[に~]名前を聞かれた。 | I was asked (my) name by the department head. | を / が / で
+弟[に~]ケーキを食べられた。 | (My) younger brother ate (my) cake (on me). | を / が / で
+# The nuisance receptive | Something happens and it lands on you: 雨に降られた, "I got rained on". | 2
+昨日、雨に[降られた~降る]。 | (I) got rained on yesterday. | 降れた / 降りられた / 降らせた
+財布を[盗まれた~盗む]。 | (I) had (my) wallet stolen. | 盗みれた / 盗まられた / 盗めた
+電車で足を[踏まれた~踏む]。 | (I) had (my) foot stepped on in the train. | 踏みれた / 踏まられた / 踏めた
+子供に[泣かれて~泣く]、寝られなかった。 | The child cried on (me) and (I) couldn't sleep. | 泣けて / 泣かられて / 泣きれて
+# +
+母に「早く[寝なさい]」と[言われた]。 | (My) mother told (me) "Go to bed now". | 寝るなさい…言われた / 寝なさい…言あれた / 寝てなさい…言えた
+傘を[盗まれて]しまったから、[買わなければならない]。 | (My) umbrella got stolen, so (I) have to buy one. | 盗んで…買わなければならない / 盗みれて…買うなければならない / 盗めて…買ってもいい
+誰[に]も[見られない]ようにした。 | (I) made sure not to be seen by anyone. | を…見えない / が…見られない / で…見れらない
+百年前に[建てられた]寺を[見てみたい]。 | (I) want to go and see the temple that was built a hundred years ago. | 建てた…見てみたい / 建たれた…見るみたい / 建てれた…見てみりたい
+先生に[褒められたら]、うれしくなる。 | (You) feel happy when (you're) praised by the teacher. | 褒めれたら / 褒められるたら / 褒めたら
+この本は世界中の人に[読まれている]と思う。 | (I) think this book is read by people all over the world. | 読まれてある / 読めている / 読みれている
+日本語が上手だ[と]よく[言われます]。 | (I'm) often told (my) Japanese is good. | を…言われます / に…言えます / と…言あれます
+
+@ causative
+# Building it | る-verbs: させる. う-verbs: あ row + せる. する → させる, 来る → 来させる (こさせる). | 0
+母は弟に野菜を[食べさせた~食べる]。 | (My) mother made (my) younger brother eat vegetables. | 食べらせた / 食べせた / 食べられた
+先生は学生に本を[読ませた~読む]。 | The teacher had the students read a book. | 読みせた / 読まさせた / 読まれた
+子供を公園で[遊ばせた~遊ぶ]。 | (I) let the child play in the park. | 遊びせた / 遊ばさせた / 遊ばれた
+友達を[待たせてしまった~待つ]。 | (I) kept (my) friend waiting. | 待ちせてしまった / 待たれてしまった / 待たさせてしまった
+部長は田中さんを大阪に[行かせた~行く]。 | The department head sent Tanaka to Osaka. | 行きせた / 行かれた / 行かさせた
+# させてください: let me | て-form of the causative + ください asks for permission: "please let me". | 1
+少し[考えさせてください]。 | Please let me think a little. | 考えてください / 考えらせてください / 考えられてください
+私に[払わせてください]。 | Please let me pay. | 払ってください / 払いせてください / 払われてください
+今日は早く[帰らせてください]。 | Please let me go home early today. | 帰ってください / 帰りせてください / 帰られてください
+私にも[話させてください]。 | Please let me talk too. | 話してください / 話しさせてください / 話されてください
+# Made to: させられる, される | Causative + receptive: someone makes you. う-verbs are usually short: 待たされる. | 2
+一時間も[待たされた]。 | (I) was made to wait a whole hour. | 待たせた / 待たれた / 待ちされた
+子供の時、毎日野菜を[食べさせられた]。 | As a child (I) was made to eat vegetables every day. | 食べさせた / 食べられた / 食べさせれた
+母にピアノを[練習させられた]。 | (I) was made to practice piano by (my) mother. | 練習させた / 練習された / 練習しられた
+部長にお酒を[飲まされた]。 | (I) was made to drink by the department head. | 飲ませた / 飲まれた / 飲みされた
+# Who does what | に marks the person made to act when there is an を object: 弟に野菜を食べさせる. | 3
+先生は学生[に~]漢字を書かせた。 | The teacher made the students write kanji. | を / が / で
+私は弟[に~]部屋を掃除させた。 | I made (my) younger brother clean the room. | を / が / で
+母が子供に水を[飲ませた]。 | The mother had the child drink water. | 飲んだ / 飲まれた / 飲まされた
+冗談を言って、友達[を~]笑わせた。 | (I) told a joke and made (my) friend laugh. | が / で / へ
+# +
+母は私に好きなだけゲームを[させて][くれた]。 | (My) mother let me play games as much as (I) liked. | されて…くれた / させて…あげた / して…もらった
+子供の時、毎朝六時に[起きさせられた]と[言っていた]。 | (They) said (they) were made to get up at six every morning as a child. | 起きさせた…言ってあった / 起きられた…言っていた / 起きさせれた…言われていた
+疲れているなら、少し[休ませて][あげて]ください。 | If (they're) tired, please let (them) rest a little. | 休まれて…あげて / 休みせて…くれて / 休んで…もらって
+すみません、今日は[休ませていただけませんか]。 | Excuse me, could (you) let me take today off? | 休んでいただけませんか / 休まれていただけませんか / 休みせていただけませんか
+先生に漢字を百回[書かされて]、手が[疲れた]。 | (I) was made to write kanji a hundred times by the teacher and my hand got tired. | 書かせて…疲れた / 書きされて…疲れった / 書いて…疲れさせた
+弟を[泣かせてしまって]、母に[叱られた]。 | (I) made (my) younger brother cry and got scolded by (my) mother. | 泣かれてしまって…叱らせた / 泣かせてしまって…叱った / 泣きせてしまって…叱られた
+
+@ keigo
+# Honorific verbs: raise the other person | いらっしゃる (be, go, come), おっしゃる (say), 召し上がる (eat, drink), なさる (do). | 0
+先生は今、部屋に[いらっしゃいます]。 | The teacher is in the room now. (respectful) | おります / 参ります / ございます
+部長は何と[おっしゃいました]か。 | What did the department head say? (respectful) | 申しました / 召し上がりました / いたしました
+どうぞ、たくさん[召し上がってください]。 | Please eat plenty. (respectful) | いただいてください / 申してください / 伺ってください
+社長、明日は大阪に[いらっしゃいますか]。 | Are (you) going to Osaka tomorrow, sir? (to the president) | 参りますか / おりますか / 伺いますか
+# Humble verbs: lower yourself | 申す (say), 参る (go, come), 伺う (visit, ask), 拝見する (look at), いたす (do). | 1
+田中と[申します]。 | My name is Tanaka. (humble) | おっしゃいます / いらっしゃいます / なさいます
+明日、会社に[伺います]。 | (I) will visit (your) company tomorrow. (humble) | いらっしゃいます / 召し上がります / おっしゃいます
+資料を[拝見しました]。 | (I) looked at the documents. (humble) | 召し上がりました / おっしゃいました / 見なさいました
+後で電話[いたします]。 | (I) will call later. (humble) | なさいます / いらっしゃいます / おっしゃいます
+# お + stem patterns | お〜になる raises them. お〜する is what I do for them. お〜ください is a polite request. | 2,3
+部長はもう[お帰りになりました]。 | The department head has already gone home. (respectful) | お帰りしました / 帰りになりました / お帰るになりました
+お荷物を[お持ちします]。 | (I) will carry (your) bags. (humble) | お持ちになります / お持ちください / お持つします
+少々[お待ちください]。 | Please wait a moment. (to a customer) | お待ちします / お待ちになります / お待つください
+先生がこの本を[お書きになりました]。 | The teacher wrote this book. (respectful) | お書きしました / お書くになりました / 書きしました
+# ございます | ございます is ある raised to shop politeness, and でございます is です. | 4
+トイレはあちら[でございます]。 | The restroom is over there. (shop staff) | にございます / がございます / をございます
+お部屋は五階[でございます]。 | (Your) room is on the fifth floor. (hotel staff) | がございます / をございます / とございます
+申し訳[ございません]。 | (I'm) very sorry. | いらっしゃいません / おりませんか / なさいません
+# +
+先生が[おっしゃった]ことを[忘れてしまいました]。 | (I) forgot what the teacher said. (respectful) | 申した…忘れてしまいました / おっしゃった…忘れてありました / 召し上がった…忘れるしまいました
+社長が[いらっしゃったら]、[お伝えします]。 | When the president comes, (I) will let (them) know. | 参ったら…お伝えになります / いらっしゃるたら…お伝えします / 伺ったら…お伝えします
+お酒は[召し上がりますか]、と[聞かれた]。 | (I) was asked "Will you have some sake?" | いただきますか…聞かせた / 召し上がりますか…聞かせた / 申しますか…聞かれた
+お名前を[書いていただけませんか]。 | Could (you) please write (your) name? | 書いてさしあげませんか / 書きていただけませんか / お書きしませんか
+資料を[拝見しても]よろしいです[か]。 | May (I) look at the documents? (humble) | 拝見するも…か / 召し上がっても…か / おっしゃっても…を
+少々[お待ちいただければ]、すぐ[お持ちします]。 | If (you) could wait a moment, (I'll) bring it right away. | お待ちすれば…お持ちになります / お待つ…お持ちします / お待ちいただければ…お持ちください
+
+@ koto-mono-tokoro
+# ことがある, ことだ | Plain present + ことがある: "sometimes". Past + ことがある: "have done". ことだ gives advice. | 2
+朝ご飯を[食べないことがある]。 | Sometimes (I) don't eat breakfast. | 食べなかったのだ / 食べないところだ / 食べないものだ
+日本に[行ったことがあります]か。 | Have (you) ever been to Japan? | 行ったところです / 行ったものです / 行くところです
+漢字を覚えたいなら、毎日[書くことだ]。 | If (you) want to learn kanji, (you) should write them every day. | 書くところだ / 書いたものだ / 書いたところだ
+バスで[行くこともある]。 | Sometimes (I) also go by bus. | 行くところもだ / 行ったものだ / 行くものもいる
+# ものだ | Past form + ものだ looks back fondly: "used to". Plain ものだ says that's how things are. | 1
+子供の頃、よくここで[遊んだものだ]。 | (I) used to play here a lot as a child. | 遊ぶところだ / 遊んだところだ / 遊ぶことだ
+昔はよく川で[泳いだものだ]。 | Long ago (we) would often swim in the river. | 泳ぐことだ / 泳いだところだ / 泳ぐところだ
+子供はよく[泣くものだ]。 | Children cry a lot; that's how they are. | 泣くところだ / 泣いたところだ / 泣いたことだ
+冷たい[もの]が飲みたい。 | (I) want to drink something cold. | こと / ところ / わけ
+# ところだ: at which point | する + ところ "about to", している + ところ "in the middle of", した + ところ "just did". | 0
+今、[出かけるところ]です。 | (I'm) just about to go out. | 出かけたところ / 出かけているところ / 出かけたもの
+今、宿題を[しているところ]だ。 | (I'm) in the middle of doing (my) homework. | するところ / したところ / しているもの
+今、駅に[着いたところ]です。 | (I've) just arrived at the station. | 着くところ / 着いているもの / 着くこと
+ちょうど電話を[するところだった]。 | (I) was just about to call. | したところだった / しているものだった / したことだった
+# ところ as a place, ところで | ところ is also simply a place. ところで changes the subject: "by the way". | 3
+静かな[ところ]に住みたい。 | (I) want to live in a quiet place. | こと / もの / わけ
+[ところで]、明日は暇ですか。 | By the way, are (you) free tomorrow? | ことで / もので / ところに
+海が見える[ところ]に行きたい。 | (I) want to go to a place where (you) can see the ocean. | こと / もの / のに
+# +
+今、友達に[来てもらった]ところ[です]。 | (I've) just had a friend come over. | 来てくれた…です / 来るもらった…です / 来てもらって…ある
+子供の頃、母に[叱られた]もの[だ]。 | (I) used to get scolded by (my) mother as a child. | 叱らせた…だ / 叱った…です / 叱られる…だった
+日本に[住んだことがない]から、[住んでみたい]。 | (I've) never lived in Japan, so (I) want to try living there. | 住むことがなかった…住んでみたい / 住んだことがない…住むみたい / 住んだところがない…住みてみたい
+寝[ようとした]ところに、電話が[かかってきた]。 | Just as (I) was about to sleep, a call came. | ろうとした…かかってきた / ようとした…かけていった / てみた…かかってあった
+先生が[言っていた]ことは、本当だ[と思う]。 | (I) think what the teacher was saying is true. | 言っていました…と思う / 言っていた…を思う / 言ってあった…だと思う
+今、ご飯を[作っているところ]だから、少し[待って]。 | (I'm) in the middle of cooking, so wait a little. | 作ったところ…待ちて / 作っているもの…待って / 作るところ…待つ
+
+@ certainty
+# かもしれない: might | Plain form + かもしれない. Nouns and な-adjectives take it with no だ. | 0
+明日は雪が[降るかもしれない]。 | It might snow tomorrow. | 降るだかもしれない / 降ってかもしれない / 降るかもしれる
+あの人は[先生かもしれない]。 | That person might be a teacher. | 先生だかもしれない / 先生なかもしれない / 先生のかもしれない
+財布を[忘れたかもしれません]。 | (I) might have forgotten (my) wallet. | 忘れるだかもしれません / 忘れてかもしれません / 忘れたかもしれます
+もう誰も[いないかもしれない]。 | There might be no one there anymore. | いないだかもしれない / いなくかもしれない / いないかもしれる
+# だろう, でしょう: probably | Plain form + だろう or でしょう. With a rising voice it asks "right?". | 2
+明日は[晴れるでしょう]。 | It will probably be sunny tomorrow. | 晴れるだでしょう / 晴れてでしょう / 晴れるなでしょう
+彼はもう[来ないだろう]。 | He probably won't come anymore. | 来ないだだろう / 来なくだろう / 来ないなだろう
+[疲れたでしょう]？ | (You) must be tired, right? | 疲れるたでしょう / 疲れたかもしれる / 疲れただでしょう
+あの店は[安いだろう]。 | That shop is probably cheap. | 安いだだろう / 安くだろう / 安だろう
+# に違いない: must be | に違いない states near certainty. Nouns go straight before it. | 1
+犯人は[あの男に違いない]。 | The culprit must be that man. | あの男だに違いない / あの男と違いない / あの男が違いない
+母は[喜ぶに違いない]。 | (My) mother will surely be happy. | 喜ぶと違いない / 喜びに違いない / 喜ぶが違いない
+田中さんはこの話を[知っているに違いない]。 | Tanaka must know this story. | 知っているだに違いない / 知っていてに違いない / 知っているを違いない
+この答えは[正しいに違いない]。 | This answer must be right. | 正しいだに違いない / 正しくに違いない / 正しいと違いない
+# +
+雨が[降るかもしれない]から、傘を[持っていきなさい]。 | It might rain, so take an umbrella. | 降るだかもしれない…持っていきなさい / 降るかもしれる…持っていくなさい / 降ってかもしれない…持ってきなさい
+田中さんは今、[寝ている]だろう[と思う]。 | (I) think Tanaka is probably sleeping now. | 寝てある…と思う / 寝ている…を思う / 寝ておく…だと思う
+財布は誰か[に][盗まれた]に違いない。 | (My) wallet must have been stolen by someone. | が…盗まれた / に…盗んだ / を…盗ませた
+急げば、[間に合う]かもし[れない]。 | If (we) hurry, (we) might make it. | 間に合わ…れる / 間に合い…れない / 間に合って…れない
+母に聞いたら、[教えてくれる]でしょう。 | If (you) ask (my) mother, (she'll) probably tell (you). | 教えてあげる / 教えてもらう / 教えくれる
+あの人は日本に[住んだことがある]かもしれない。 | That person may have lived in Japan before. | 住むことがあった / 住んだことがあるだ / 住んでことがある
+
+@ should-expected
+# べき: ought to | Dictionary form + べきだ, a moral "should". Negative: べきではない. | 2
+約束は[守るべきだ]。 | (You) should keep promises. | 守ったべきだ / 守りべきだ / 守るはずだ
+そんなことを[言うべきではない]。 | (You) shouldn't say things like that. | 言いべきではない / 言ったべきではない / 言うはずではない
+もっと早く[言うべきだった]。 | (I) should have said it sooner. | 言ったべきだ / 言うはずだった / 言うわけだった
+悪いことをしたら、[謝るべきだ]。 | If (you) do something wrong, (you) should apologize. | 謝りべきだ / 謝るわけがない / 謝ったべきだ
+# はず: supposed to be | はず is what you expect from the facts. Nouns take の, な-adjectives take な. | 0,3
+田中さんはもう家に[いるはずだ]。 | Tanaka should be home by now. | いるべきだ / いるだはずだ / いるわけではない
+明日は日曜日だから、学校は[休みのはずだ]。 | Tomorrow is Sunday, so school should be off. | 休みはずだ / 休みだはずだ / 休みなはずだ
+そんな[はずがない]。 | That can't be right. | べきがない / はずはある / わけではある
+鍵はここに[置いたはず]なのに、ない。 | (I'm) sure (I) put the key here, but it's gone. | 置くべき / 置いたべき / 置いたわけではない
+# わけ: the reasoning | わけだ "no wonder". わけではない "it's not that…". わけがない "no way". わけにはいかない "can't very well". | 1
+三年も日本に住んでいたから、上手な[わけだ]。 | (They) lived in Japan for three years, so no wonder (they're) good. | わけがない / わけではない / べきだ
+肉が嫌いな[わけではない]。 | It's not that (I) dislike meat. | わけだ / わけにはいかない / べきだ
+こんな難しい漢字、読める[わけがない]。 | There's no way (I) can read such a hard kanji. | わけだ / わけではある / べきではない
+明日は試験だから、今日は遊ぶ[わけにはいかない]。 | There's an exam tomorrow, so (I) can't very well play today. | わけがある / わけだ / はずだ
+# +
+もう[着いている]はずだから、[電話してみよう]。 | (They) should have arrived by now, so let's try calling. | 着いてある…電話してみよう / 着いている…電話するみよう / 着くている…電話しようみる
+行きたく[ない]わけではないが、時間が[ない]。 | It's not that (I) don't want to go, but (I) have no time. | ある…ない / なくて…いない / ないだ…ある
+先生に[聞かれたら]、本当のことを[言うべきだ]。 | If (you're) asked by the teacher, (you) should tell the truth. | 聞いたら…言ったべきだ / 聞かせたら…言うべきだ / 聞かれるたら…言うはずがない
+約束[したから]、[行かないわけにはいかない]。 | (I) promised, so (I) can't very well not go. | しただから…行かないわけだ / したから…行くわけにはいかない / するたから…行かないはずだ
+彼がそんなことを[言う]はずがない[と思う]。 | (I) think there's no way he'd say such a thing. | 言って…を思う / 言い…と思う / 言うだ…だと思う
+子供にお酒を[飲ませるべきではない]。 | (You) shouldn't let children drink alcohol. | 飲まれるべきではない / 飲ませたべきではない / 飲ませるはずではない
+
+@ amounts
+# だけ and しか | だけ is a neutral "only". しか needs a negative and feels like "that's too little". | 0
+財布に千円[しか]ない。 | (I) only have 1,000 yen in (my) wallet. | だけ / ばかり / ほど
+一つ[だけ]ください。 | Just one, please. | しか / ほど / すぎ
+日本語[しか]話せません。 | (I) can only speak Japanese. | だけ / ばかり / まで
+見ている[だけ]です。 | (I'm) just looking. | しか / ほど / すぎ
+昨日は三時間[しか]寝られなかった。 | (I) could only sleep three hours yesterday. | だけ / ばかり / まで
+# ばかり | Noun or て-form + ばかり: "nothing but", as a complaint. Past form + ばかり: "just did". | 2
+弟はゲーム[ばかり]している。 | (My) younger brother does nothing but play games. | しか / ほど / すぎ
+日本に[来たばかり]です。 | (I've) only just come to Japan. | 来るばかり / 来てばかり / 来たほど
+肉[ばかり]食べないで、野菜も食べなさい。 | Don't eat only meat; eat vegetables too. | しか / ほど / まで
+今、[起きたばかり]だ。 | (I've) only just got up. | 起きるばかり / 起きてばかり / 起きたしか
+# すぎる: too much | Verb stem + すぎる. Adjectives drop い or な: 高すぎる, 静かすぎる. | 1
+昨日、ビールを[飲みすぎた~飲む]。 | (I) drank too much beer yesterday. | 飲むすぎた / 飲んすぎた / 飲ますぎた
+この靴は[高すぎる~高い]。 | These shoes are too expensive. | 高いすぎる / 高くすぎる / 高さすぎる
+この部屋は[静かすぎる]。 | This room is too quiet. | 静かなすぎる / 静かにすぎる / 静かいすぎる
+お金を[使いすぎないで]ください。 | Please don't spend too much money. | 使うすぎないで / 使いすぎなくて / 使ってすぎないで
+# ほど and さ | ほど sets the extent: "so much that". さ turns an adjective into a measure: 高さ. | 3
+死ぬ[ほど]疲れた。 | (I'm) dead tired. | しか / だけ / ばかり
+この山の[高さ]はどのくらいですか。 | How high is this mountain? | 高いさ / 高く / 高いこと
+泣きたい[ほど]痛い。 | It hurts so much (I) want to cry. | しか / だけ / ばかり
+箱の[大きさ]を教えてください。 | Please tell (me) the size of the box. | 大きいさ / 大きく / 大きな
+# +
+今日は水[しか][飲んでいない]。 | (I've) had nothing but water today. | だけ…飲んである / しか…飲んでいる / ばかり…飲んでおく
+食べ[すぎて]、もう何も[食べられない]。 | (I) ate too much and can't eat anything more. | すぎって…食べられない / るすぎて…食べれらない / すぎて…食べさせない
+買った[ばかり]の傘を[忘れてしまった]。 | (I) left behind the umbrella (I'd) only just bought. | しか…忘れてしまった / ばかり…忘れてあった / だけ…忘れるしまった
+難し[すぎて]、先生[にしか]分からない。 | It's so hard that only the teacher understands it. | いすぎて…にだけ / すぎて…にばかり / くすぎて…にしか
+母に「遊んで[ばかり]いないで勉強し[なさい]」と言われた。 | (My) mother told (me) "Stop just playing and study". | しか…なさい / だけ…てなさい / ほど…るなさい
+この映画は、もう一度[見たい]ほど[面白かった]。 | This movie was so good (I) want to see it again. | 見るたい…面白かった / 見たい…面白いだった / 見えたい…面白かった
+
+@ seems-hearsay
+# Stem + そう: looks like | From what you see: おいしそう, 降りそう. いい → よさそう, ない → なさそう. | 0,2
+このケーキは[おいしそう]だ。 | This cake looks tasty. | おいしいそう / おいしくそう / おいしいらしいそう
+雨が[降りそう]だね。 | It looks like it's going to rain. | 降るそう / 降ってそう / 降ったそう
+この本は[よさそう]だ。 | This book looks good. | いそう / いいそう / よそう
+田中さんは[元気そう]だった。 | Tanaka looked well. | 元気なそう / 元気だそう / 元気いそう
+# Plain form + そうだ: I heard | A full plain sentence before そうだ reports what you heard. Nouns need だ. | 1
+明日は雪が[降るそうです]。 | (I) heard it will snow tomorrow. | 降りそうです / 降ってそうです / 降そうです
+あの店は[安いそうだ]。 | (I) heard that shop is cheap. | 安そうだ / 安いだそうだ / 安くそうだ
+田中さんの弟は[医者だそうだ]。 | (I) heard Tanaka's younger brother is a doctor. | 医者そうだ / 医者なそうだ / 医者のそうだ
+昨日の試合は[面白かったそうだ]。 | (I) heard yesterday's match was exciting. | 面白そうだ / 面白いそうだった / 面白かっそうだ
+# よう and みたい | "It seems", judged from evidence. Nouns: のよう, but みたい with nothing. |
+誰も[いないようです]。 | It seems no one is here. | いないのようです / いないだようです / いなくようです
+夢[のような]一日だった。 | It was a day like a dream. | ような / なような / みたい
+田中さんは風邪をひいた[みたいだ]。 | It seems Tanaka caught a cold. | のみたいだ / なみたいだ / だみたいだ
+本物[みたいに]見える。 | It looks just like the real thing. | のみたいに / なみたいに / ように
+# らしい and っぽい | らしい: "apparently", or "typical of". っぽい: "-ish", often a little negative. | 3
+彼は会社を[辞めたらしい]。 | Apparently he quit (his) company. | 辞めたのらしい / 辞めたならしい / 辞めただらしい
+今日は春[らしい]天気だ。 | Today's weather is just what spring should be. | そうな / のらしい / なみたい
+その服は少し子供[っぽい]。 | Those clothes are a little childish. | のっぽい / なっぽい / だっぽい
+隣に新しい人が[引っ越してきたらしい]。 | Apparently someone new moved in next door. | 引っ越してきたならしい / 引っ越してくるたらしい / 引っ越してきたのらしい
+# +
+雨が[降りそう]だから、傘を[持っていこう]。 | It looks like rain, so let's take umbrellas. | 降るそう…持っていこう / 降りそう…持っていくよう / 降ってそう…持っていけう
+田中さんによると、試験は[難しかった][そうだ]。 | According to Tanaka, the exam was hard. | 難し…そうだった / 難しい…みたいのだ / 難しいだった…そうだ
+おいし[そう]なケーキを[もらった]。 | (I) got a tasty-looking cake. | いそう…もらった / そう…くれた / くそう…あげた
+昨日はよく[寝られなかった]ようだ。[眠そう]だ。 | (They) don't seem to have slept well. (They) look sleepy. | 寝られらなかった…眠いそう / 寝られなかった…眠いそう / 寝なかったえる…眠そう
+彼は日本に[住んでいたことがある]らしい[よ]。 | Apparently he has lived in Japan before. | 住んでいることがあった…だよ / 住んでいてことがある…よ / 住んでいたことがあるだ…よ
+その話は[本当]のようだ[けど]、信じられない。 | That story seems to be true, but (I) can't believe it. | 本当だ…けど / 本当な…だけど / 本当に…から
+
+@ comparison
+# より and の方が | AはBより: A more than B. Bより A の方が puts the winner with の方が. | 0
+東京は大阪[より~]大きい。 | Tokyo is bigger than Osaka. | の方 / まで / ほど
+犬[より]猫の方が好きです。 | (I) like cats more than dogs. | の方 / だけ / が
+電車[の方が]速いです。 | The train is faster. | 方が / より / のより
+思った[より]簡単だった。 | It was easier than (I) thought. | の方が / だけ / まで
+# どちら and 一番 | Between two, ask どちらが. Out of three or more, use 一番. |
+電車とバスと、[どちら]が速いですか。 | Which is faster, the train or the bus? | 一番 / どんな / どの
+果物の中で、りんごが[一番]好きだ。 | Among fruits, (I) like apples the most. | どちら / 方が / より
+この三つの中で、これが[一番]安い。 | This is the cheapest of these three. | より / どちら / の方が
+肉と魚と、[どちら]が好き？ | Which do (you) like, meat or fish? | 一番 / どの / どんな
+# 方がいい: had better | Past form + 方がいい to do it, ない + 方がいい not to. | 1
+今日は早く[寝た方がいい]よ。 | (You'd) better go to bed early today. | 寝て方がいい / 寝たよりいい / 寝たの方がいい
+無理[しない方がいい]です。 | (You'd) better not overdo it. | しなくて方がいい / しないよりいい / しないの方がいい
+薬を[飲んだ方がいい]。 | (You'd) better take (some) medicine. | 飲んで方がいい / 飲んだよりいい / 飲みた方がいい
+その水は[飲まない方がいい]。 | (You'd) better not drink that water. | 飲まなくて方がいい / 飲んだ方がいい / 飲まないより
+# 方 "way of" and によって | ます stem + 方 is the way to do it: 読み方. によって means "depending on". | 2,3
+この漢字の[読み方]が分かりません。 | (I) don't know how to read this kanji. | 読む方 / 読んだ方 / 読んで方
+答えは人[によって]違う。 | The answer differs from person to person. | によると / より / の方が
+この料理の[作り方]を教えてください。 | Please teach (me) how to make this dish. | 作る方 / 作った方 / 作って方
+値段は店[によって]違います。 | Prices differ depending on the shop. | によると / よりも / の方が
+# +
+去年より日本語が[話せるように]なった[と思う]。 | (I) think (I've) become able to speak Japanese better than last year. | 話すことに…と思う / 話せるに…を思う / 話せて…だと思う
+雨が[降りそう]だから、早く[帰った]方がいい。 | It looks like rain, so (we'd) better go home early. | 降るそう…帰った / 降りそう…帰って / 降ってそう…帰り
+一人で行く[より]、友達と行く方が[楽しい]。 | Going with friends is more fun than going alone. | の方が…楽しい / より…楽しいだ / ほど…楽しく
+薬を飲ん[だ]方がいい[と言われた]。 | (I) was told (I'd) better take medicine. | で…と言われた / だ…と言わせた / だの…を言われた
+この漢字は思った[より]難しくて、[読めなかった]。 | This kanji was harder than (I) thought, and (I) couldn't read it. | の方が…読めなかった / より…読まめなかった / だけ…読めらなかった
+東京に住む[なら]、どこが一番[住みたい]？ | If (you) were to live in Tokyo, where would (you) most like to live? | だなら…住みたい / たら…住むたい / なら…住んでたい
+
+@ easy-hard
+# やすい: easy to | ます stem + やすい. The result changes like an い-adjective. | 0,2
+このペンは[書きやすい~書く]。 | This pen is easy to write with. | 書くやすい / 書いてやすい / 書けやすい
+先生の説明は[分かりやすい~分かる]。 | The teacher's explanation is easy to understand. | 分かるやすい / 分かやすい / 分かってやすい
+ガラスは[割れやすい]。 | Glass breaks easily. | 割れるやすい / 割れてやすい / 割れりやすい
+この町は[住みやすい~住む]。 | This town is easy to live in. | 住むやすい / 住んでやすい / 住めやすい
+# にくい and づらい: hard to | にくい is hard by nature. づらい is hard for me, physically or emotionally. | 1
+彼の字は[読みにくい~読む]。 | His handwriting is hard to read. | 読むにくい / 読んでにくい / 読めにくい
+この靴は[歩きにくかった]。 | These shoes were hard to walk in. | 歩くにくかった / 歩きにくいだった / 歩いてにくかった
+先輩には[言いづらい]。 | It's hard to say to (my) senior. | 言うづらい / 言ってづらい / 言えづらい
+この漢字は[覚えにくい~覚える]。 | This kanji is hard to remember. | 覚えるにくい / 覚えりにくい / 覚えてにくい
+# Changing the form | やすく, やすくて, やすかった; にくく, にくくて, にくかった. |
+もっと[分かりやすく]説明してください。 | Please explain it more simply. | 分かりやすいに / 分かりやすいく / 分かりやすに
+前のスマホは[使いにくかった]。 | (My) last phone was hard to use. | 使いにくいだった / 使うにくかった / 使いにくだった
+この本は字が大きくて、[読みやすくなった]。 | This book's print is big, so it's become easier to read. | 読みやすいになった / 読むやすくなった / 読みやすになった
+肉を[食べやすく]切った。 | (I) cut the meat so it's easy to eat. | 食べやすいに / 食べるやすく / 食べやすに
+# +
+このアプリは前[より][使いやすく]なった。 | This app has become easier to use than before. | の方…使いやすく / より…使いやすいに / ほど…使うやすく
+この靴は安かった[けど]、とても[歩きやすい]です。 | These shoes were cheap, but they're very easy to walk in. | だけど…歩きやすい / から…歩くやすい / けど…歩いてやすい
+冬は風邪を[ひきやすい]から、気をつけた[方がいい]。 | It's easy to catch a cold in winter, so (you'd) better be careful. | ひくやすい…方がいい / ひきやすい…よりいい / ひいてやすい…方がいい
+字が小さ[すぎて]、[読みにくい]。 | The print is too small and hard to read. | いすぎて…読みにくい / すぎて…読むにくい / くすぎて…読んでにくい
+先生の説明は[分かりにくい]と[言われている]。 | The teacher's explanations are said to be hard to understand. | 分かるにくい…言われている / 分かりにくい…言わせている / 分かってにくい…言われてある
+この町は[住みやすそう]ですね。 | This town looks easy to live in, doesn't it? | 住みやすいそう / 住むやすそう / 住みやすくそう
+
+@ negatives-2
+# ないで: without doing | ない-form + で: "without doing", or "instead of". |
+朝ご飯を[食べないで~食べる]学校に行った。 | (I) went to school without eating breakfast. | 食べなくで / 食べるないで / 食べらないで
+傘を[持たないで~持つ]出かけた。 | (I) went out without an umbrella. | 持つないで / 持ちないで / 持てないで
+砂糖を[入れないで~入れる]飲みます。 | (I) drink it without putting in sugar. | 入らないで / 入れるないで / 入れなくで
+昨日は[寝ないで~寝る]勉強した。 | Yesterday (I) studied without sleeping. | 寝るないで / 寝らないで / 寝なくで
+# ずに: the written version | Drop ない and add ずに. する is irregular: せずに. | 0,1
+何も[言わずに~言う]帰った。 | (He) went home without saying anything. | 言うずに / 言いずに / 言あずに
+勉強[せずに~する]試験を受けた。 | (I) took the exam without studying. | しずに / さずに / するずに
+辞書を[使わずに~使う]読めた。 | (I) could read it without using a dictionary. | 使うずに / 使いずに / 使あずに
+朝から何も[食べずに~食べる]働いた。 | (I) worked since morning without eating anything. | 食べるずに / 食べらずに / 食べせずに
+# ん and set ず phrases | ん is a clipped, rough ない: 分からん, 知らん. ず lives on in set words like 相変わらず. | 2
+そんなこと、[知らん~]。 | (I) don't know anything about that. (rough) | 知りん / 知るん / 知れん
+全然[分からん~]。 | (I) don't get it at all. (rough) | 分かん / 分かりん / 分かるん
+[相変わらず]元気ですね。 | (You're) as lively as ever. | 相変わらない / 相変わりず / 相変わるず
+電話も[せず]、何をしていたの？ | Not even calling, what were (you) doing? | しず / さず / すらず
+# +
+宿題を[せずに]寝て[しまった]。 | (I) ended up going to sleep without doing (my) homework. | しずに…しまった / せずに…あった / するずに…おいた
+辞書を[見ないで][読めるように]なりたい。 | (I) want to become able to read without looking at a dictionary. | 見なくで…読めるように / 見らないで…読めるに / 見ずで…読むことに
+傘を[持たずに]出かけたら、雨に[降られた]。 | (I) went out without an umbrella and got rained on. | 持ちずに…降られた / 持たずに…降らせた / 持つずに…降れた
+何も[言わないで]帰る[べきではない]。 | (You) shouldn't go home without saying anything. | 言わなくで…べきではない / 言うないで…はずではない / 言いないで…べきではない
+無理[せずに]、早く[寝た方がいい]ですよ。 | Don't overdo it; (you'd) better go to bed early. | しずに…寝た方がいい / せずに…寝て方がいい / さずに…寝るたらいい
+誰にも[言わずに]会社を[辞めたらしい]。 | Apparently (he) quit the company without telling anyone. | 言いずに…辞めたらしい / 言わずに…辞めただらしい / 言うずに…辞めなさい
+
+@ timing
+# ながら: while | ます stem + ながら: one person doing two things at once. The main action comes last. | 0
+音楽を[聞きながら~聞く]勉強する。 | (I) study while listening to music. | 聞くながら / 聞いてながら / 聞けながら
+テレビを[見ながら~見る]ご飯を食べます。 | (I) eat while watching TV. | 見るながら / 見りながら / 見てながら
+[歩きながら~歩く]話しましょう。 | Let's talk while walking. | 歩くながら / 歩いてながら / 歩かながら
+コーヒーを[飲みながら~飲む]新聞を読む。 | (I) read the newspaper while drinking coffee. | 飲むながら / 飲んでながら / 飲まながら
+# とたん and うちに | Past form + とたん: the very moment. うちに: before the situation changes. | 1,2
+家を[出たとたん]、雨が降り出した。 | The moment (I) left the house, it started raining. | 出るとたん / 出てとたん / 出たうち
+[熱いうちに]食べてください。 | Please eat it while it's hot. | 熱くうちに / 熱いとたんに / 熱いながら
+[忘れないうちに]書いておこう。 | (I'll) write it down before (I) forget. | 忘れるうちに / 忘れなくうちに / 忘れたうちに
+横に[なったとたん]、寝てしまった。 | The moment (I) lay down, (I) fell asleep. | なるとたん / なってとたん / なったうちに
+# 間 and 間に | 間 fills the whole stretch. 間に is a point inside it. |
+夏休みの[間]、ずっと家にいた。 | (I) stayed home the whole summer vacation. | 間に / うちに / とたん
+寝ている[間に]、雨がやんだ。 | The rain stopped while (I) was sleeping. | とたんに / ながら / 間を
+留守の[間に]、荷物が届いた。 | The package arrived while (I) was out. | ながら / とたんに / 間で
+日本にいる[間]、ずっと日本語を話していた。 | The whole time (I) was in Japan, (I) spoke Japanese. | とたん / 間に / ながら
+# 始める, 続ける, 終わる, 出す | Joined to the ます stem: start, keep on, finish, burst into. | 3
+去年、日本語を[勉強し始めた]。 | (I) started studying Japanese last year. | 勉強する始めた / 勉強して始めた / 勉強始めした
+本を[読み終わった]。 | (I) finished reading the book. | 読む終わった / 読んで終わった / 読み終わらせられた
+子供が急に[泣き出した]。 | The child suddenly burst into tears. | 泣く出した / 泣いて出した / 泣き出た
+三時間も[歩き続けた]。 | (I) kept walking for three whole hours. | 歩く続けた / 歩いて続けた / 歩き続いた
+# +
+音楽を[聞きながら]寝て[しまった]。 | (I) fell asleep listening to music. | 聞くながら…しまった / 聞きながら…あった / 聞いてながら…おいた
+雨が[降らないうちに]、[帰ろう]。 | Let's go home before it rains. | 降るうちに…帰ろう / 降らないうちに…帰よう / 降らなくうちに…帰るよう
+この本は[読み始めた]とたん、[やめられなくなった]。 | The moment (I) started reading this book, (I) couldn't stop. | 読む始めた…やめられなくなった / 読み始める…やめれらなくなった / 読んで始めた…やめられないになった
+日本に[いる]間に、富士山に[登ってみたい]。 | (I) want to try climbing Mt. Fuji while (I'm) in Japan. | いた…登りてみたい / いて…登ってみたい / いる…登るみたい
+母が料理を[している]間に、部屋を[掃除しておいた]。 | (I) cleaned the room while (my) mother was cooking. | してある…掃除しておいた / している…掃除してあった / しながら…掃除しておいた
+若い[うちに]、たくさん本を[読んだ方がいい]。 | (You'd) better read lots of books while (you're) young. | とたんに…読んだ方がいい / うちに…読んで方がいい / ながら…読むよりいい
+
+@ mama
+# まま: left unchanged | Past form + まま, nounの + まま: a state left just as it was. | 0,1
+窓を[開けたまま]寝た。 | (I) slept with the window open. | 開けるまま / 開けてまま / 開けたのまま
+この町は[昔のまま]だ。 | This town is just as it was long ago. | 昔まま / 昔なまま / 昔だまま
+靴を[履いたまま]入らないで。 | Don't come in with (your) shoes on. | 履くまま / 履いてまま / 履きまま
+テレビを[つけたまま]出かけた。 | (I) went out with the TV on. | つけるまま / ついたまま / つけてまま
+借りた本を[返さないまま]だ。 | (I) still haven't returned the book (I) borrowed. | 返さなくまま / 返したまま / 返しまま
+# このまま, そのまま | "As this is", "as that is": leave it alone. |
+[そのまま]にしておいてください。 | Please leave it as it is. | それまま / そのままま / そうまま
+[このまま]でいいです。 | It's fine like this. | これまま / こうまま / こののまま
+[このまま]ずっとここにいたい。 | (I) want to stay here just like this forever. | これまま / ここまま / こうまま
+# っぱなし: carelessly left | ます stem + っぱなし criticizes something left that way, or going on without a break. | 2
+電気を[つけっぱなし]で寝た。 | (I) slept with the light left on. | つけるっぱなし / つけたっぱなし / つけてっぱなし
+水を[出しっぱなし]にしないで。 | Don't leave the water running. | 出すっぱなし / 出したっぱなし / 出っぱなし
+一日中[立ちっぱなし]で疲れた。 | (I) was on (my) feet all day and got tired. | 立つっぱなし / 立ったっぱなし / 立てっぱなし
+窓が[開けっぱなし]だ。 | The window has been left open. | 開けるっぱなし / 開けたっぱなし / 開けないっぱなし
+# +
+電気を[つけた]まま寝[てしまった]。 | (I) fell asleep with the light on. | つける…てしまった / ついた…てあった / つけて…ておいた
+靴を[履いた]まま入って[はいけません]。 | (You) mustn't come in with (your) shoes on. | 履く…はいけません / 履いて…もいけません / 履いた…もいけます
+何も[言わない]まま、[帰ってしまった]。 | (He) went home without saying anything. | 言わなくて…帰ってしまった / 言わない…帰ってあった / 言って…帰るしまった
+ドアを開け[っぱなし]にした[のは]誰？ | Who left the door open? | るまま…とは / たっぱなし…のは / っぱなし…のを
+この川は昔[のまま]で、今も[泳げる]。 | This river is just as it was long ago, and (you) can still swim in it. | まま…泳げる / のまま…泳がげる / なまま…泳ぎれる
+窓を開けた[まま]出かけたら、雨が[入ってきた]。 | (I) went out with the window open and the rain came in. | ながら…入ってきた / まま…入れてきた / とたん…入っていくた

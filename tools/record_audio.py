@@ -37,6 +37,10 @@ def sentences():
             jp = json.loads('"' + m.group(1).replace("\\'", "'").replace('"', '\\"') + '"') if rx is sq else json.loads('"' + m.group(1) + '"')
             if re.search(r'[぀-ヿ一-鿿]', jp) and re.search(r'[。？！?!、]|[぀-ゟ]{2}', jp):
                 found.append(plain(jp))
+    # practice sentences: window.DRILLS = {...}; the tested part is in [brackets]
+    drills = (DATA / 'drills.js').read_text(encoding='utf-8')
+    for d in json.loads(drills[drills.index('window.DRILLS'):].split('=', 1)[1].strip().rstrip(';')).values():
+        found += [plain(re.sub(r'[\[\]]', '', e[0])) for e in d['e']]
     return list(dict.fromkeys(found))
 
 async def main():

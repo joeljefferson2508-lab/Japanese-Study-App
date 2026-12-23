@@ -1,0 +1,317 @@
+@ state-of-being
+# だ: "is" | だ goes straight after a noun and declares what something is. | 3
+先生[だ]。 | (She) is a teacher. | だった / じゃない / じゃなかった
+うん、休み[だ]。 | Yeah, it's a day off. | じゃない / だった / じゃなかった
+今は雨[だ]。 | It's raining now. | だった / じゃなかった / じゃない
+日本人[だ]。 | (He) is Japanese. | じゃない / じゃなかった / だった
+# じゃない: "is not" | じゃない replaces だ. Never put だ after it. | 2
+子供[じゃない~]。 | (I) am not a child. | だ / じゃなかった / だった
+ううん、雨[じゃない~]。 | No, it's not rain. | だった / だ / じゃなかった
+友達[じゃない~]。 | (He) is not a friend. | だじゃない / だった / じゃないだ
+休み[じゃない~]。 | (It) is not a day off. | じゃなかった / じゃないだ / だ
+# だった, じゃなかった: the past | だ becomes だった, and じゃない becomes じゃなかった. | 0,1
+先生[だった~]。 | (She) was a teacher. | だ / じゃなかった / じゃないだった
+本[じゃなかった~]。 | (It) was not a book. | じゃない / だった / じゃないだった
+雨[じゃなかった~]。 | (It) was not rain. | だった / じゃない / だじゃなかった
+子供[だった~]。 | (I) was a child. | じゃなかった / だ / じゃない
+休み[じゃなかった~]。 | (It) was not a day off. | だった / じゃない / じゃないだった
+# +
+学生[じゃない]。先生[だ]。 | (He) isn't a student. (He) is a teacher. | だ…じゃない / じゃなかった…だった / じゃない…だった
+学生[だった]。今は先生[だ]。 | (She) was a student. Now (she) is a teacher. | だ…だった / だった…じゃない / じゃなかった…だ
+友達[じゃなかった]。今は友達[だ]。 | (We) weren't friends. Now (we) are friends. | じゃない…だった / だった…だ / だった…じゃない
+雨？ううん、雨[じゃない]。雨[だった]。 | Rain? No, it isn't raining. It was raining. | だ…だった / じゃなかった…だ / だった…じゃない
+先生？ううん、先生[じゃなかった~]。学生だった。 | A teacher? No, (she) wasn't a teacher. (She) was a student. | だった / だ / じゃない
+
+@ particles-wa-mo-ga
+# は: "as for" | は flags the topic, what you are talking about. The rest of the sentence comments on it. | 4
+明日[は]休みだ。 | Tomorrow is a day off. | だ / じゃない / だった
+田中さん[は]先生じゃない。 | Tanaka is not a teacher. | だ / じゃない / だった
+昨日[は]雨じゃなかった。 | Yesterday it wasn't raining. | だ / だった / じゃない
+私[は]学生だった。 | I was a student. | だ / だった / じゃなかった
+# も: "also" | も means "also". It takes the place of は or が, so it never sits beside them. | 0,3
+田中さんは日本人だ。山田さん[も~]日本人だ。 | Tanaka is Japanese. Yamada is Japanese too. | もは / だ / が
+今日は雨だ。明日[も~]雨だ。 | Today is rainy. Tomorrow is rainy too. | もは / だ / が
+私は学生じゃない。田中さん[も~]学生じゃない。 | I'm not a student. Tanaka isn't one either. | もは / だ / が
+昨日は休みだった。今日[も~]休みだ。 | Yesterday was a day off. Today is a day off too. | だった / もは / が
+# が: "that is the one" | が picks out exactly who or what. A question word like 誰 takes が, and so does its answer. | 1,2
+誰[が~]友達？ | Who is the friend? | は / も / だ
+誰が先生？山田さん[が~]先生だ。 | Who is the teacher? Yamada is the teacher. | も / だ / がは
+誰[が~]日本人？ | Who is Japanese? | は / だ / も
+誰が学生だった？私[が~]学生だった。 | Who was the student? I was the student. | も / だった / だ
+# +
+田中さんは学生[じゃない~]。先生だ。 | Tanaka is not a student. (He) is a teacher. | だ / じゃなかった / だった
+昨日は休み[だった~]。今日も休みだ。 | Yesterday was a day off. Today is a day off too. | だ / じゃない / じゃなかった
+今日[も]雨[じゃない]。 | It isn't raining today either. | が…だ / も…だ / だ…じゃない
+誰[が]先生[だった]？ | Who was the teacher? | は…だった / が…じゃない / も…だ
+私は先生だった。田中さん[も]先生[だった]。 | I was a teacher. Tanaka was a teacher too. | が…じゃない / も…じゃなかった / だ…だった
+山田さん[は]子供[じゃない]。 | Yamada is not a child. | も…だった / は…だった / だ…じゃない
+
+@ adjectives
+# な-adjectives | A な-adjective works like a noun: 静かだ, 静かじゃない. Before a noun it needs な. | 2,4
+[静かな]部屋だ。 | (It) is a quiet room. | 静か / 静かい / 静かだ
+[親切な]先生だった。 | (She) was a kind teacher. | 親切だ / 親切い / 親切
+田中さんは元気[じゃない~]。 | Tanaka is not well. | くない / なくない / だくない
+友達は親切[だった~]。 | (My) friend was kind. | かった / なかった / くなかった
+部屋は静か[じゃなかった~]。 | The room was not quiet. | くなかった / じゃないだった / なかった
+# い-adjectives | An い-adjective is an engine by itself, so it never takes だ. It goes straight before a noun. | 3
+[高い]本だ。 | (It) is an expensive book. | 高いな / 高な / 高いだ
+今日は[暑い]。 | Today is hot. | 暑いだ / 暑だ / 暑な
+田中さんは[面白い]人だ。 | Tanaka is a funny person. | 面白いな / 面白な / 面白いだ
+[高い]ビルじゃない。 | (It) is not a tall building. | 高いな / 高いだ / 高な
+# Changing い-adjectives | Swap the last い: くない (not), かった (was), くなかった (was not). いい changes as よい. | 0,1
+肉は[高くない~高い]。 | Meat is not expensive. | 高いじゃない / 高いくない / 高じゃない
+昨日は[暑かった~暑い]。 | Yesterday was hot. | 暑いだった / 暑だった / 暑いかった
+友達は[面白くなかった~面白い]。 | (My) friend was not funny. | 面白いじゃなかった / 面白くないだった / 面白じゃなかった
+天気は[よくない~いい]。 | The weather is not good. | いくない / いいくない / いいじゃない
+昨日、天気は[よかった~いい]。 | Yesterday the weather was good. | いかった / いいだった / いいかった
+# 好き and が | 好き is a な-adjective. The thing you like is its subject, so it takes が. |
+魚[が~]好きだ。 | (I) like fish. | を / だ / な
+私は雨[が~]好きじゃない。 | I don't like rain. | だ / を / な
+誰が[好き]？ | Who do (you) like? | 好きい / 好きな / 好くない
+[好きな]本だ。 | (It's) a book (I) like. | 好き / 好きだ / 好きい
+# +
+昨日は[暑かった]。今日は[暑くない]。 | Yesterday was hot. Today isn't hot. | 暑いだった…暑いじゃない / 暑い…暑かった / 暑くなかった…暑い
+肉[も]魚[も]好きだ。 | (I) like both meat and fish. | が…は / は…が / だ…も
+静かな人[じゃない~]。 | (He) is not a quiet person. | だった / くない / だ
+誰[が]一番[高い]？ | Who is the tallest? | は…高い / が…高いだ / は…高いだ
+田中さん[も]元気[じゃなかった]。 | Tanaka wasn't well either. | が…くなかった / も…くなかった / だ…じゃなかった
+面白い本[だった~]。高くなかった。 | It was an interesting book. It wasn't expensive. | じゃない / かった / だ
+昨日は天気[が]よくなかった。今日は[いい]。 | The weather was bad yesterday. Today it's good. | だ…いいだ / が…いいだ / な…いい
+
+@ verbs
+# Dictionary form | A verb ends the sentence and covers both "do" and "will do". It never takes だ. | 0,3
+田中さんは[食べる]。 | Tanaka eats. | 食べるだ / 食べ / 食べるな
+明日、友達が[来る]。 | Tomorrow (my) friend is coming. | 来るだ / 来るな / 来い
+子供は[寝る]。 | The child sleeps. | 寝るだ / 寝 / 寝るい
+私も[行く]。 | I'm going too. | 行くだ / 行くじゃない / 行くな
+今日は雨が[降る]。 | It will rain today. | 降るだ / 降るい / 降るな
+# ある and いる | いる is for people and animals. ある is for things, plans and time. | 1,2
+先生が[いる~]。 | There is a teacher. | ある / あるだ / だ
+本が[ある~]。 | There is a book. | いる / いるだ / だ
+静かな猫が[いる~]。 | There is a quiet cat. | ある / だ / あるだ
+明日、時間が[ある~]。 | (I) have time tomorrow. | いる / だ / いるだ
+友達が[いる~]。 | (I) have a friend. | ある / だ / するだ
+# Subjects with が | The doer of the verb takes が, or は when it is the topic. |
+誰[が~]来る？ | Who is coming? | は / だ / を
+雨[が~]降る。 | It rains. | だ / を / に
+私はお金[が~]ある。 | I have money. | を / だ / に
+誰[が~]寝る？ | Who is going to sleep? | は / だ / を
+# +
+元気な子供[が]いる。 | There is a lively child. | だ / を / な
+面白い人が[いる]。面白い本も[ある]。 | There are funny people. There are interesting books too. | ある…いる / いる…いる / ある…ある
+私は行く。田中さん[も~]行く。 | I'm going. Tanaka is going too. | だ / を / もは
+[元気な]子供が遊ぶ。 | A lively child plays. | 元気 / 元気だ / 元気い
+明日は休み[だ]。友達が[来る]。 | Tomorrow is a day off. A friend is coming. | じゃない…来るだ / だ…来るだ / だった…来るな
+いい本が[ある]。[高くない]。 | There's a good book. (It) isn't expensive. | いる…高くない / ある…高いじゃない / いる…高いじゃない
+
+@ negative-verbs
+# る-verbs | Drop る and add ない: 食べる → 食べない. |
+魚は[食べない~食べる]。 | I don't eat fish. | 食べらない / 食べるない / 食べあない
+猫は[寝ない~寝る]。 | The cat doesn't sleep. | 寝らない / 寝るない / 寝くない
+今日、子供は[寝ない~寝る]。 | The child won't sleep today. | 寝じゃない / 寝らない / 寝るない
+肉も[食べない~食べる]。 | (I) don't eat meat either. | 食べるじゃない / 食べらない / 食べくない
+# う-verbs | Move the last sound to the あ row and add ない. A verb ending in う uses わ: 買う → 買わない. | 0,4
+田中さんは[行かない~行く]。 | Tanaka isn't going. | 行きない / 行くない / 行けない
+友達は[待たない~待つ]。 | (My) friend doesn't wait. | 待つない / 待ちない / 待てない
+高い本は[買わない~買う]。 | (I) don't buy expensive books. | 買あない / 買うない / 買いない
+子供は[帰らない~帰る]。 | The child doesn't go home. | 帰ない / 帰るない / 帰りない
+雨が[降らない~降る]。 | It doesn't rain. | 降ない / 降りない / 降るない
+先生は[分からない~分かる]。 | The teacher doesn't understand. | 分かない / 分かるない / 分かりない
+# する, 来る, ある | する → しない, 来る → 来ない (こない), ある → ない. いる is regular: いない. | 1,2,3
+今日は勉強[しない~する]。 | (I'm) not studying today. | すらない / するない / さない
+お金が[ない~ある]。 | (I) don't have money. | あらない / いない / あるない
+先生が[いない~いる]。 | The teacher isn't here. | ない / いらない / あらない
+子供が[いない~いる]。 | There are no children. | ない / いらない / いるない
+本も[ない~ある]。 | There is no book either. | あらない / いない / じゃない
+# +
+田中さんは[来る]。山田さんは[来ない]。 | Tanaka is coming. Yamada isn't coming. | 来ない…来る / 来る…来るない / 来るだ…来ない
+静かな部屋が[ない~ある]。 | There is no quiet room. | いない / じゃない / あらない
+今日は[暑くない]。猫が[遊ぶ]。 | Today isn't hot. The cat plays. | 暑いじゃない…遊ぶ / 暑くない…遊ぶだ / 暑いない…遊ぶ
+私[も]肉は[食べない]。 | I don't eat meat either. | が…食べる / だ…食べない / も…食べらない
+明日は休み[じゃない]。[遊ばない]。 | Tomorrow is not a day off. (I) won't play. | ない…遊ばない / じゃない…遊びない / だった…遊ぶ
+友達が[いない]。お金も[ない]。 | (I) have no friends. (I) have no money either. | ない…いない / いない…いない / じゃない…ない
+いい天気[だ]。雨は[降らない]。 | It's nice weather. It won't rain. | だ…降ない / じゃない…降る / な…降らない
+
+@ past-tense
+# る-verbs, する and 来る | る-verbs swap る for た. する → した, 来る → 来た (きた). | 4
+肉も[食べた~食べる]。 | (I) ate meat too. | 食べった / 食べるた / 食べだ
+昨日、友達が[来た~来る]。 | A friend came yesterday. | 来った / 来るた / 来だ
+子供は[寝た~寝る]。 | The child slept. | 寝った / 寝んだ / 寝だった
+私は勉強[した~する]。 | I studied. | すた / すった / しった
+静かな猫が[いた~いる]。 | There was a quiet cat. | いった / あった / いだ
+# う-verbs | う, つ, る → った. む, ぶ, ぬ → んだ. く → いた, ぐ → いだ, す → した. 行く is special: 行った. | 0,1,2
+田中さんは[帰った~帰る]。 | Tanaka went home. | 帰た / 帰いた / 帰んだ
+昨日、友達も[遊んだ~遊ぶ]。 | (My) friend played yesterday too. | 遊った / 遊いだ / 遊びた
+先生が[話した~話す]。 | The teacher spoke. | 話いた / 話った / 話んだ
+私も[行った~行く]。 | I went too. | 行いた / 行きた / 行んだ
+田中さんは[待った~待つ]。 | Tanaka waited. | 待た / 待ちた / 待いた
+先生は[休んだ~休む]。 | The teacher took the day off. | 休った / 休みた / 休いだ
+# Past negative | Make the ない form, then change ない to なかった. | 3
+私は[行かなかった~行く]。 | I didn't go. | 行かないだった / 行きなかった / 行かなった
+昨日、雨は[降らなかった~降る]。 | It didn't rain yesterday. | 降なかった / 降らないだった / 降らなった
+友達は[来なかった~来る]。 | (My) friend didn't come. | 来らなかった / 来ないだった / 来なった
+時間が[なかった~ある]。 | There was no time. | あらなかった / いなかった / ないだった
+子供は[寝なかった~寝る]。 | The child didn't sleep. | 寝らなかった / 寝ないだった / 寝なった
+# +
+昨日は[暑かった]。私は[休んだ]。 | Yesterday was hot. I took the day off. | 暑いだった…休んだ / 暑かった…休った / 暑い…休む
+友達は[来た]。先生は[来なかった]。 | (My) friend came. The teacher didn't. | 来なかった…来た / 来た…来ない / 来る…来なかった
+昨日は休み[だった~]。勉強しなかった。 | Yesterday was a day off. (I) didn't study. | した / じゃない / だ
+静かな人[だった]。[話さなかった]。 | (He) was a quiet person. (He) didn't talk. | した…話しなかった / だった…話しなかった / だ…話す
+田中さんは行った。私[も~]行った。 | Tanaka went. I went too. | だ / を / もは
+お金が[なかった]。肉は[食べなかった]。 | (I) had no money. (I) didn't eat meat. | いなかった…食べなかった / なかった…食べらなかった / じゃなかった…食べた
+昨日は面白い人が[いた~いる]。 | There was a funny person yesterday. | あった / だった / いった
+天気は[よくなかった]。雨が[降った]。 | The weather wasn't good. It rained. | いいじゃなかった…降った / よくなかった…降た / いくなかった…降った
+
+@ verb-particles
+# を: what the action is done to | を marks what the verb acts on. With 歩く it marks the place you move through. | 2
+肉[を~]食べた。 | (I) ate meat. | に / で / へ
+毎日、日本語[を~]勉強する。 | (I) study Japanese every day. | に / へ / で
+私は車[を~]買わなかった。 | I didn't buy a car. | に / で / へ
+明日、公園[を~]歩く。 | Tomorrow (I'll) walk through the park. | が / も / だ
+# に: destination, place, time, target | に marks the point something reaches: where you go, where something is, a clock time, or who you meet. | 1,4
+三時[に~]帰った。 | (I) went home at three. | を / で / へ
+友達[に~]会った。 | (I) met a friend. | を / で / へ
+先生は図書館[に~]いる。 | The teacher is in the library. | を / で / へ
+田中さんは日本[に~]行った。 | Tanaka went to Japan. | を / で / が
+猫が公園[に~]いた。 | There was a cat in the park. | を / で / へ
+# で: where and how | で marks where an action happens, or what you use to do it. | 0,3
+家[で~]勉強した。 | (I) studied at home. | に / を / へ
+公園[で~]遊んだ。 | (We) played in the park. | に / へ / が
+車[で~]行く。 | (I'll) go by car. | を / に / へ
+学校[で~]友達に会った。 | (I) met a friend at school. | を / へ / が
+バス[で~]来た。 | (I) came by bus. | に / を / へ
+# へ: direction | へ (read え) points toward a place. It only goes with verbs of movement. |
+学校[へ]行く。 | (I) go to school. | を / で / が
+田中さんは家[へ]帰った。 | Tanaka went home. | を / で / が
+先生は日本[へ]行かなかった。 | The teacher didn't go to Japan. | で / を / が
+誰が図書館[へ]来た？ | Who came to the library? | を / で / が
+# +
+図書館[に]行った。図書館[で]勉強した。 | (I) went to the library. (I) studied at the library. | で…に / を…で / に…を
+三時[に]バス[で]帰った。 | (I) went home by bus at three. | で…に / を…で / に…を
+友達[に]会った。魚[を]食べた。 | (I) met a friend. (I) ate fish. | を…に / で…を / に…で
+昨日、高い本を[買った~買う]。 | Yesterday (I) bought an expensive book. | 買いた / 買た / 買んだ
+静かな公園[を]歩いた。[暑くなかった]。 | (I) walked through a quiet park. It wasn't hot. | に…暑いじゃなかった / で…暑いだった / を…暑いじゃなかった
+学校[に]先生が[いなかった]。 | There was no teacher at the school. | で…なかった / を…いなかった / に…なかった
+私は日本[に]行かなかった。田中さん[も]行かなかった。 | I didn't go to Japan. Tanaka didn't go either. | を…も / で…が / に…を
+毎日、部屋[で]日本語[を]勉強する。 | (I) study Japanese in (my) room every day. | に…を / で…に / を…で
+
+@ transitive
+# Doing it: を | A transitive verb has someone doing something to a thing. That thing takes を. | 1
+先生が窓[を~]開けた。 | The teacher opened the window. | に / で / へ
+私は電気を[つけた]。 | I turned on the light. | ついた / 消えた / ついだ
+財布を[落とした]。 | (I) dropped (my) wallet. | 落ちた / 落とた / 落った
+ドアを[閉めた]。 | (I) closed the door. | 閉まった / 閉めった / 閉また
+箱に魚を[入れた]。 | (I) put the fish in the box. | 入った / 入れった / 入た
+# It happens by itself: が | An intransitive verb tells what the thing itself does. That thing takes が. | 0,2,3
+窓[が~]開いた。 | The window opened. | を / で / へ
+電気が[消えた]。 | The light went out. | 消した / 消えった / 消った
+ドアが[閉まった]。 | The door closed. | 閉めた / 閉また / 閉めった
+財布が[落ちた]。 | The wallet fell. | 落とした / 落ちった / 落ちだ
+電気が[つかなかった]。 | The light didn't come on. | つけなかった / つきなかった / つかないだった
+# に and を with 入る and 出る | 入る goes into a place (に). 出る leaves a place (を). |
+部屋[に~]入った。 | (I) went into the room. | を / で / が
+三時に家[を~]出た。 | (I) left the house at three. | で / へ / が
+猫が箱[に~]入った。 | The cat got into the box. | を / で / が
+学校[を~]出た。 | (I) left the school. | へ / で / が
+# +
+私が窓[を]開けた。窓[が]開いた。 | I opened the window. The window opened. | が…を / を…を / に…が
+電気[を]つけた。電気[が]ついた。 | (I) turned on the light. The light came on. | が…を / が…が / を…を
+夜、ドアを[閉めなかった~閉める]。 | (I) didn't close the door at night. | 閉まらなかった / 閉めらなかった / 閉めないだった
+部屋[に]入った。電気を[消した]。 | (I) went into the room. (I) turned off the light. | を…消えた / に…消えた / で…消した
+昨日、車[で]財布を[落とした]。 | Yesterday (I) dropped (my) wallet in the car. | を…落とした / で…落ちた / へ…落ちた
+窓が[開かなかった]。[暑かった]。 | The window didn't open. It was hot. | 開けなかった…暑かった / 開かなかった…暑いだった / 開きなかった…暑かった
+財布が箱[に]ない。誰[が]部屋に入った？ | The wallet isn't in the box. Who went into the room? | で…は / を…が / に…は
+
+@ relative-clauses
+# A verb before a noun | A plain-form verb can sit right before a noun and describe it. Nothing goes in between. | 0
+[昨日買った本]は高かった。 | The book (I) bought yesterday was expensive. | 昨日買っただ本 / 昨日買ったな本 / 本昨日買った
+[図書館で働く人]は親切だ。 | The person who works at the library is kind. | 図書館で働くだ人 / 図書館で働くな人 / 人図書館で働く
+[窓を開けた人]は誰？ | Who is the person who opened the window? | 人窓を開けた / 窓を開けたな人 / 窓を開けただ人
+[日本に行く友達]がいる。 | (I) have a friend who is going to Japan. | 日本に行くな友達 / 友達日本に行く / 日本に行くだ友達
+# Negative descriptions | ない and なかった forms go straight before the noun too. | 2
+魚を[食べない]子供がいる。 | There are children who don't eat fish. | 食べないだ / 食べないな / 食べなくて
+昨日[来なかった]人は田中さんだ。 | The person who didn't come yesterday is Tanaka. | 来なかっただ / 来ないだった / 来なかったな
+車を[買わない]人もいる。 | There are also people who don't buy cars. | 買わないだ / 買わないな / 買あない
+[勉強しない]学生もいた。 | There were also students who didn't study. | 勉強しないな / 勉強しないだ / 勉強しなくて
+# Nouns before nouns: だった | A noun with だ can't describe another noun, but だった and じゃない can. | 1
+[先生だった]人に会った。 | (I) met a person who was a teacher. | 先生だ / 先生だったな / 先生なかった
+[学生じゃない]人も来た。 | People who aren't students came too. | 学生じゃないな / 学生ない / 学生じゃないだ
+[休みだった]日は昨日だ。 | The day that was a day off is yesterday. | 休みだ / 休みかった / 休みだったな
+[友達じゃなかった]人が来た。 | A person who wasn't a friend came. | 友達じゃなかったな / 友達なかった / 友達だ
+# Word order | The verb closes the sentence. Everything before it can move, as long as each word keeps its particle. | 3
+田中さんは図書館で本を[読んだ]。 | Tanaka read a book in the library. | 読むだ / 読んだだ / 読みた
+図書館で[田中さんが]本を読んだ。 | Tanaka read a book in the library. | 田中さんを / 田中さんに / 田中さんだ
+昨日、[本を]友達が買った。 | (My) friend bought a book yesterday. | 本が / 本に / 本だ
+車で[学校に]田中さんが行った。 | Tanaka went to school by car. | 学校を / 学校が / 学校だ
+# +
+昨日[会った]人は先生[じゃなかった]。 | The person (I) met yesterday wasn't a teacher. | 会うだ…なかった / 会っただ…じゃなかった / 会った…くなかった
+友達が買った車は[赤くなかった~赤い]。 | The car (my) friend bought wasn't red. | 赤いじゃなかった / 赤くないだった / 赤じゃなかった
+電気[を]消した人は誰？ | Who is the person who turned off the light? | に / で / へ
+銀行[で]働く人は部屋[に]いない。 | The person who works at the bank isn't in the room. | に…で / を…に / で…を
+日本に行かない人[も~]いる。 | There are also people who won't go to Japan. | を / だ / で
+図書館で[読んだ]本は[面白かった]。 | The book (I) read at the library was interesting. | 読みた…面白かった / 読んだ…面白いだった / 読んだな…面白かった
+窓が[開いた]部屋は[静かじゃなかった]。 | The room whose window opened wasn't quiet. | 開けた…静かくなかった / 開いた…静かくなかった / 開いただ…静かじゃなかった
+
+@ noun-particles
+# と and や: lists | と lists everything. や gives a few examples and hints at more. | 1
+田中さん[と~]山田さんがいる。 | Tanaka and Yamada are here. | は / を / だ
+友達[と~]映画を見た。 | (I) watched a movie with a friend. | を / や / の
+魚[や]肉を買った。 | (I) bought fish, meat and so on. | を / だ / は
+靴[や]シャツや本がある。 | There are shoes, shirts, books and more. | を / だ / は
+先生[と~]話した。 | (I) talked with the teacher. | を / や / の
+# の: joining nouns | A の B means "A's B" or "B of A". The main noun comes last. | 0
+友達[の~]車は赤い。 | (My) friend's car is red. | は / を / と
+[日本語の本]を買った。 | (I) bought a Japanese-language book. | 本の日本語 / 日本語本の / 日本語は本
+田中さん[の~]家に行った。 | (I) went to Tanaka's house. | は / を / が
+[学校の先生]に会った。 | (I) met a schoolteacher. | 先生の学校 / 学校は先生 / 学校先生の
+# の as "one" or "the act of" | の can stand in for a noun: 赤いの is "the red one". After a verb it turns the action into a thing. | 2,3
+白い[の~]を買った。 | (I) bought the white one. | は / と / な
+本を読む[の~]が好きだ。 | (I) like reading books. | は / と / を
+公園を歩く[の~]は楽しい。 | Walking in the park is fun. | と / を / や
+昨日見た[の~]は日本の映画だった。 | What (I) saw yesterday was a Japanese movie. | と / を / な
+# んだ: explaining | んだ adds "the thing is…". After a noun or な-adjective it is なんだ. |
+今日は行かない[んだ]。 | The thing is, (I'm) not going today. | なんだ / のな / だの
+学生[なんだ]。 | (You see, I'm) a student. | んだ / だんだ / のんだ
+お金がない[んだ]。 | The thing is, (I) have no money. | なんだ / だんだ / なのんだ
+この部屋は静か[なんだ]。 | It's that this room is quiet. | んだ / だんだ / いんだ
+# +
+田中さん[の]友達[と]話した。 | (I) talked with Tanaka's friend. | と…の / は…を / の…を
+友達[と]図書館[で]勉強した。 | (I) studied at the library with a friend. | の…に / と…に / を…で
+私[の]好きな映画は[古くない]。 | My favorite movie isn't old. | は…古いじゃない / の…古いじゃない / を…古くない
+昨日買った[の]は高[くなかった]。 | The one (I) bought yesterday wasn't expensive. | は…くなかった / の…いじゃなかった / と…いだった
+窓を開けた[のは~]子供だった。 | The one who opened the window was the child. | はの / のを / とは
+先生[の]車で学校[に]行った。 | (I) went to school in the teacher's car. | は…で / と…を / の…で
+雨が[降った]んだ。行[かなかった]んだ。 | It rained, you see. So (I) didn't go. | 降っただ…かなかった / 降た…きなかった / 降った…きなかった
+日本[の]映画を見る[の]が好きだ。 | (I) like watching Japanese movies. | は…と / の…は / を…の
+
+@ adverbs-endings
+# Adjectives to adverbs | い-adjectives change い to く. な-adjectives add に. | 0,3
+毎日、[早く~早い]寝る。 | (I) go to bed early every day. | 早いに / 早に / 早いく
+子供が[静かに]遊ぶ。 | The children play quietly. | 静かく / 静かで / 静かな
+田中さんは日本語を[上手に]話す。 | Tanaka speaks Japanese well. | 上手で / 上手な / 上手だ
+今日は[早く~早い]帰った。 | (I) went home early today. | 早いに / 早かった / 早に
+# くする, になる: changes | The same forms go before なる (become) and する (make). | 1
+部屋が[静かに]なった。 | The room became quiet. | 静かく / 静か / 静かな
+肉が[高く~高い]なった。 | Meat got expensive. | 高い / 高いに / 高に
+部屋を[きれいに]した。 | (I) cleaned the room. | きれいく / きれく / きれいな
+子供が[大きく~大きい]なった。 | The child got bigger. | 大きい / 大きいに / 大きに
+# よ and ね | よ tells the listener something new. ね looks for agreement: "right?" | 2
+今日は暑い[ね]。 | It's hot today, isn't it? | を / だよ / の
+田中さんは行かない[よ]。 | Tanaka isn't going, you know. | だよ / を / だね
+昨日の映画は面白かった[ね]。 | Yesterday's movie was fun, wasn't it? | だね / だよ / を
+財布が落ちた[よ]。 | Hey, (your) wallet fell! | だよ / を / だね
+いい部屋だ[ね]。 | It's a nice room, isn't it? | を / なね / が
+# 全然 with a negative | 全然 with a negative verb means "not at all". | 4
+日本語が全然[分からなかった~分かる]。 | (I) didn't understand Japanese at all. | 分かった / 分かる / 分かなかった
+肉は全然[食べない~食べる]。 | (I) don't eat meat at all. | 食べた / 食べる / 食べらない
+昨日は全然[寝なかった~寝る]。 | (I) didn't sleep at all yesterday. | 寝た / 寝る / 寝らなかった
+この本は全然[面白くない~面白い]。 | This book isn't interesting at all. | 面白い / 面白いじゃない / 面白かった
+# +
+図書館[で]静か[に]本を読んだ。 | (I) read quietly in the library. | に…で / で…く / を…に
+友達[と]一緒[に]映画を見たよ。 | (I) watched a movie together with a friend. | の…で / を…に / と…を
+昨日[来た]人は日本語が[上手だった]ね。 | The person who came yesterday was good at Japanese, wasn't (he)? | 来ただ…上手だった / 来た…上手かった / 来るだ…上手い
+猫が[大きく]なった[ね]。 | The cat got big, didn't it? | 大きいに…ね / 大きく…だね / 大きに…だよ
+朝[早く]学校[に]行った。 | (I) went to school early in the morning. | 早いに…に / 早く…を / 早いに…を
+電気[を]消した。子供が[静かに]なった。 | (I) turned off the light. The child became quiet. | が…静かに / を…静かく / が…静かな
+今日は[早く]寝る[のが]いいよ。 | Going to bed early is best today. | 早いに…のが / 早く…とが / 早に…のを
+田中さんの部屋は全然[静かじゃなかった]よ。 | Tanaka's room wasn't quiet at all. | 静かくなかった / 静かだった / 静かなかった

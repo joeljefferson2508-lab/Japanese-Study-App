@@ -1,0 +1,209 @@
+@ state-of-being
+= 1
+<先生/子供/友達/学生/日本人>[だ]。 | (He) is <a teacher/a child/a friend/a student/Japanese>. | だった / じゃない / じゃなかった
+今は<学生/先生/友達>[だ]。 | (He) is <a student/a teacher/a friend> now. | だった / じゃなかった / じゃない
+うん、<日本人/学生/先生/友達/子供>[だ]。 | Yeah, (she) is <Japanese/a student/a teacher/a friend/a child>. | じゃない / だった / じゃなかった
+= 2
+<先生/学生/日本人/本/友達>[じゃない~]。 | That is not <a teacher/a student/a Japanese person/a book/a friend>. | だ / じゃなかった / だった
+ううん、<学生/先生/友達/子供/休み>[じゃない~]。 | No, (it) isn't <a student/a teacher/a friend/a child/a day off>. | だった / だ / じゃないだ
+今は<学生/先生/子供>[じゃない~]。 | (He) isn't <a student/a teacher/a child> now. | だった / だじゃない / じゃなかった
+= 3
+<学生/友達/雨/休み/日本人>[だった~]。 | (It) was <a student/a friend/rain/a day off/a Japanese person>. | だ / じゃなかった / じゃないだった
+<先生/学生/子供/友達/日本人>[じゃなかった~]。 | (He) was not <a teacher/a student/a child/a friend/Japanese>. | じゃない / だった / じゃないだった
+ううん、<先生/本/雨/学生>[じゃなかった~]。 | No, it wasn't <a teacher/a book/rain/a student>. | だった / じゃない / だじゃなかった
+= +
+<先生/友達/日本人>[じゃない]。<学生/子供>[だ]。 | (He) isn't <a teacher/a friend/Japanese>. (He) is <a student/a child>. | だ…じゃない / じゃなかった…だった / じゃない…だった
+<子供/友達/学生>[だった]。今は<1:子供/友達/学生>[じゃない]。 | (She) was <a child/a friend/a student>. Now (she) isn't. | だ…じゃない / じゃない…だった / じゃなかった…だ
+@ particles-wa-mo-ga
+= 1
+<今日/明日>[は]<雨/休み>だ。 | <Today/Tomorrow> is <a rainy day/a day off>. | だ / じゃない / だった
+<田中さん/山田さん/友達>[は]<学生/先生/日本人>じゃない。 | <Tanaka/Yamada/My friend> is not <a student/a teacher/Japanese>. | だ / じゃない / だった
+<私/山田さん/友達>[は]子供だった。 | <I/Yamada/My friend> was a child. | だ / だった / じゃなかった
+= 2
+私は<学生/先生/日本人>だ。<田中さん/山田さん/友達>[も~]<1:学生/先生/日本人>だ。 | I'm <a student/a teacher/Japanese>. <Tanaka/Yamada/My friend> is <1:a student/a teacher/Japanese> too. | もは / だ / が
+昨日は<雨/休み>だった。今日[も]<1:雨/休み>だ。明日[も]<1:雨/休み>だ。 | Yesterday was <a rainy day/a day off>. Today is <1:a rainy day/a day off> too. Tomorrow is too. | もは…もは / だ…だ / が…もは
+<田中さん/友達/山田さん>[も~]<子供/日本人/学生>じゃない。 | <Tanaka/My friend/Yamada> isn't <a child/Japanese/a student> either. | もは / だ / だった
+= 3
+誰[が~]<先生/学生/子供/日本人>だった？ | Who was <the teacher/the student/the child/the Japanese one>? | は / も / だ
+誰が<先生/学生/友達>？<田中さん/山田さん/私>[が~]<1:先生/学生/友達>だ。 | Who is the <teacher/student/friend>? <Tanaka is/Yamada is/I am>. | も / だ / がは
+
+= +
+<田中さん/山田さん>[は]学生[だった]。今は<先生/友達>だ。 | <Tanaka/Yamada> was a student. Now (he) is <a teacher/a friend>. | も…じゃない / が…だ / だ…だった
+昨日[も]<雨/休み>[じゃなかった]。 | It wasn't <raining/a day off> yesterday either. | が…じゃない / も…だった / だ…じゃなかった
+@ adjectives
+= 1
+[<静かな/親切な/元気な>]<人/子供/友達/学生>だ。 | (It) is a <quiet/kind/lively> <person/child/friend/student>. | <1:静か/親切/元気> / <1:静かい/親切い/元気い> / <1:静かだ/親切だ/元気だ>
+<先生/山田さん/友達>は<静か/元気/親切>[じゃない~]。 | <The teacher/Yamada/My friend> is not <quiet/lively/kind>. | くない / なくない / だくない
+昨日、<子供/田中さん/先生>は<静か/元気/親切>[だった~]。 | Yesterday <the child/Tanaka/the teacher> was <quiet/lively/kind>. | かった / なかった / くなかった
+= 2
+[<高い/いい/面白い>]<本/部屋/魚/肉>だ。 | (It) is <an expensive/a good/an interesting> <book/room/fish/piece of meat>. | <1:高いな/いいな/面白いな> / <1:高な/いな/面白な> / <1:高いだ/いいだ/面白いだ>
+= 3
+<肉/魚/本>は[<高くない~高い/高かった~高い/高くなかった~高い>]。 | The <meat/fish/book> <isn't expensive/was expensive/wasn't expensive>. | 高いじゃない / 高いだった / 高いくない
+昨日は[<暑くなかった~暑い/よくなかった~いい>]。 | Yesterday <wasn't hot/wasn't good>. | <1:暑いじゃなかった/いいじゃなかった> / <1:暑くないだった/いくなかった> / <1:暑じゃなかった/いいくなかった>
+<本/先生/田中さん/友達>は[<面白かった~面白い/面白くない~面白い>]。 | <The book/The teacher/Tanaka/My friend> <was/isn't> interesting. | 面白いだった / 面白いくない / 面白じゃない
+= 4
+<私/田中さん/子供/友達>は<肉/本/魚/雨>[が~]好きだ。 | <I/Tanaka/The child/My friend> {like} <meat/books/fish/rain>. | を / だ / な
+[好きな]<人/本/先生/部屋/魚>だ。 | (It's) a <person/book/teacher/room/fish> (I) like. | 好き / 好きだ / 好きい
+<山田さん/私/先生>は<魚/肉/本>[が~]好きじゃなかった。 | <Yamada/I/The teacher> didn't like <fish/meat/books>. | を / だ / な
+= +
+
+<親切な/静かな/面白い/元気な>人[が~]好きだ。 | (I) like <kind/quiet/funny/lively> people. | を / だ / な
+昨日も<友達/田中さん/先生>は<元気/静か/親切>[じゃなかった~]。 | <My friend/Tanaka/The teacher> wasn't <lively/quiet/kind> yesterday either. | くなかった / なかった / じゃないだった
+@ verbs
+= 1
+<先生/友達/田中さん/子供>が[<来る/帰る/遊ぶ/食べる>]。 | <The teacher/A friend/Tanaka/The child> <comes/goes home/plays/eats>. | <2:来るだ/帰るだ/遊ぶだ/食べるだ> / <2:来るな/帰るな/遊ぶな/食べるな> / <2:来るい/帰るい/遊ぶい/食べるい>
+明日、<私/友達/先生>も[<行く/休む/帰る>]。 | Tomorrow <I/my friend/the teacher> will <go/take the day off/go home> too. | <2:行くだ/休むだ/帰るだ> / <2:行くな/休むな/帰るな> / <2:行くい/休むい/帰るい>
+= 2
+<子供/友達/学生/猫/人>が[いる~]。 | There is <a child/a friend/a student/a cat/a person>. | ある / だ / いるだ
+<部屋/お金/休み/魚/時間>が[ある~]。 | There is <a room/money/a day off/fish/time>. | いる / だ / あるだ
+<元気な/面白い/親切な>先生も[いる~]。 | There are <lively/funny/kind> teachers too. | ある / あるだ / だ
+<高い/いい/面白い>本も[ある~]。 | There are <expensive/good/interesting> books too. | いる / いるだ / だ
+= 3
+誰[が~]<行く/食べる/帰る/遊ぶ/分かる/いる>？ | Who <is going/is going to eat/is going home/is going to play/understands/is here>? | は / だ / を
+<私/田中さん/友達>は<時間/休み/本/お金>[が~]ある。 | <I/Tanaka/My friend> {have} <time/a day off/a book/money>. | を / だ / に
+今日は<友達/先生/子供/田中さん>[が~]来る。 | Today <a friend/the teacher/the child/Tanaka> is coming. | だ / を / に
+= +
+<明日/今日>は休み[だ]。<子供/友達/田中さん>が[遊ぶ]。 | <Tomorrow/Today> is a day off. <The child/My friend/Tanaka> will play. | じゃない…遊ぶだ / だ…遊ぶだ / だった…遊ぶな
+<静かな/親切な/元気な>人[も]<来る/いる/帰る>。 | A <quiet/kind/lively> person <is coming/is here/is going home> too. | だ / を / な
+@ negative-verbs
+= 1
+<友達/田中さん/私/先生>は<肉/魚>も[食べない~食べる]。 | <My friend/Tanaka/I/The teacher> {don't} eat <meat/fish> either. | 食べらない / 食べるない / 食べくない
+<明日/今日>、<私/友達/田中さん>は[寝ない~寝る]。 | <Tomorrow/Today>, <I/my friend/Tanaka> won't sleep. | 寝らない / 寝るない / 寝じゃない
+= 2
+<私/先生/友達>は[<待たない~待つ/帰らない~帰る/遊ばない~遊ぶ/行かない~行く/分からない~分かる>]。 | <I/The teacher/My friend> {don't} <wait/go home/play/go/understand>. | <2:待つない/帰るない/遊ぶない/行くない/分かるない> / <2:待ちない/帰りない/遊びない/行きない/分かりない> / <2:待くない/帰ない/遊ない/行ない/分かない>
+<本/肉/魚>は[買わない~買う]。 | (I) won't buy <a book/meat/fish>. | 買あない / 買うない / 買いない
+明日は雨が[降らない~降る]。<暑い/いい天気だ>。 | It won't rain tomorrow. It's <hot/nice weather>. | 降ない / 降りない / 降るない
+= 3
+今日は<子供/先生/友達/猫>が[いない~いる]。 | The <children aren't/teacher isn't/friend isn't/cat isn't> here today. | ない / いらない / あらない
+<休み/時間/お金/本/魚>が[ない~ある]。 | There is no <day off/time/money/book/fish>. | あらない / いない / あるない
+<田中さん/先生/友達>は[<来ない~来る/勉強しない~勉強する>]。 | <Tanaka/The teacher/My friend> <isn't coming/doesn't study>. | <2:来らない/勉強すない> / <2:来るない/勉強するない> / <2:来くない/勉強さない>
+= +
+<今日/明日>は<暑い/休みだ>。[勉強しない~勉強する]。 | <Today/Tomorrow> <is hot/is a day off>. (I) won't study. | 勉強するない / 勉強すない / 勉強じゃない
+<高い/面白くない>本は[買わない~買う]。 | (I) don't buy <expensive/boring> books. | 買うない / 買いない / 買あない
+<元気な/親切な/面白い>人が[いない~いる]。 | There is no <lively/kind/funny> person here. | ない / いらない / じゃない
+@ past-tense
+= 1
+<私/友達/先生>は<肉も/魚も>[食べた~食べる]。 | <I/My friend/The teacher> ate <meat/fish> too. | 食べった / 食べるた / 食べだ
+<昨日/今日>、<先生/田中さん/子供/友達>が[<来た~来る/寝た~寝る/勉強した~勉強する>]。 | <Yesterday/Today>, <the teacher/Tanaka/the child/my friend> <came/slept/studied>. | <3:来った/寝った/勉強すた> / <3:来るた/寝るた/勉強するた> / <3:来だ/寝んだ/勉強しった>
+<面白い/親切な/元気な>人が[いた~いる]。 | There was a <funny/kind/lively> person. | いった / あった / いだ
+= 2
+昨日、<私/友達/先生>は[<帰った~帰る/休んだ~休む/遊んだ~遊ぶ/話した~話す/待った~待つ/行った~行く>]。 | Yesterday <I/my friend/the teacher> <went home/took the day off/played/talked/waited/went>. | <2:帰た/休った/遊った/話った/待た/行いた> / <2:帰んだ/休みた/遊びた/話いた/待ちた/行きた> / <2:帰いた/休いだ/遊いだ/話んだ/待いた/行んだ>
+<面白い/高い/いい>本を[買った~買う]。 | (I) bought <an interesting/an expensive/a good> book. | 買た / 買いた / 買んだ
+昨日は雨が[降った~降る]。<楽しくなかった/天気はよくなかった>。 | It rained yesterday. <It wasn't fun/The weather wasn't good>. | 降た / 降りた / 降んだ
+= 3
+<私/田中さん/先生/友達>は[<帰らなかった~帰る/話さなかった~話す/休まなかった~休む/待たなかった~待つ/買わなかった~買う>]。 | <I/Tanaka/The teacher/My friend> didn't <go home/talk/take the day off/wait/buy it>. | <2:帰らないだった/話さないだった/休まないだった/待たないだった/買わないだった> / <2:帰りなかった/話しなかった/休みなかった/待ちなかった/買あなかった> / <2:帰らなった/話さなった/休まなった/待たなった/買わなった>
+昨日は<時間/お金/休み>が[なかった~ある]。 | There was no <time/money/day off> yesterday. | あらなかった / いなかった / ないだった
+昨日、<先生/友達/子供/猫>は[いなかった~いる]。 | <The teacher/My friend/The child/The cat> wasn't here yesterday. | なかった / いらなかった / いないだった
+= +
+昨日は<楽しかった/暑かった>。<友達/子供>も[<遊んだ~遊ぶ/来た~来る>]。 | Yesterday was <fun/hot>. <My friend/The child> <played/came> too. | <3:遊びた/来った> / <3:遊った/来るた> / <3:遊いだ/来だ>
+誰[が]<来た/帰った/話した>？<先生/田中さん>[が]<1:来た/帰った/話した>。 | Who <came/went home/talked>? <The teacher/Tanaka> did. | は…も / も…は / だ…が
+<高い/いい>本[だった~]。買わなかった。 | It was <an expensive/a good> book. (I) didn't buy it. | かった / した / じゃない
+@ verb-particles
+= 1
+<私/友達/田中さん>は<肉/魚/りんご>[を~]食べる。 | <I/My friend/Tanaka> {eat} <meat/fish/apples>. | に / で / へ
+昨日、<本/車/魚/肉>[を~]買った。 | Yesterday (I) bought <a book/a car/fish/meat>. | に / で / へ
+先生は<毎日/昨日/今日>、公園[を~]歩いた。 | The teacher walked through the park <every day/yesterday/today>. | が / へは / だ
+= 2
+<学校/図書館/公園/家>[に~]<田中さん/友達/子供/先生>がいる。 | <Tanaka/My friend/A child/The teacher> is at the <school/library/park/house>. | を / で / へ
+<二時/三時/四時>[に~]<先生/友達/田中さん>が来る。 | <The teacher/A friend/Tanaka> is coming at <two/three/four> o'clock. | を / で / へ
+昨日、<先生/田中さん/山田さん>[に~]会った。 | (I) met <the teacher/Tanaka/Yamada> yesterday. | を / で / へ
+= 3
+<公園/学校/家/部屋>[で~]<友達/子供/猫>が遊ぶ。 | <A friend/The child/The cat> plays <in the park/at school/at home/in the room>. | に / を / へ
+<私/先生/田中さん>は<バス/車>[で~]<帰る/行く>。 | <I/The teacher/Tanaka> will <go home/go> by <bus/car>. | を / に / へ
+図書館[で~]<本を買わない/話さない/遊ばない>。 | (I) don't <buy books/talk/play> in the library. | を / へ / が
+= 4
+<明日/今日>、<公園/学校/図書館/日本>[へ]行く。 | <Tomorrow/Today> (I'm) going to <the park/school/the library/Japan>. | を / で / が
+<友達/先生/子供>が<家/学校/公園>[へ]来た。 | <A friend/The teacher/A child> came to the <house/school/park>. | を / で / が
+= +
+<三時/四時>[に]<公園/学校/図書館>[へ]行った。 | (I) went to the <park/school/library> at <three/four>. | で…を / を…に / へ…で
+<学校/公園/図書館>[で]<先生/友達/田中さん>[に]会った。 | (I) met <the teacher/a friend/Tanaka> at the <school/park/library>. | に…で / を…に / へ…を
+<友達/田中さん/先生>[に]<図書館/公園>[で]会った。 | (I) met <a friend/Tanaka/the teacher> at the <library/park>. | を…で / で…に / に…を
+@ transitive
+= 1
+<私/田中さん/子供>が<ドア/窓>を[開けた~開ける]。 | <I/Tanaka/The child> opened the <door/window>. | 開いた / 開けった / 開えた
+<夜/今/昨日>、電気を[<消した/つけた>]。 | <At night/Just now/Yesterday> (I) turned <off/on> the light. | <2:消えた/ついた> / <2:消った/つきた> / <2:消いた/つけった>
+<先生/友達/私>は箱に<本/財布/りんご>を[入れた~入れる]。 | <The teacher/My friend/I> put <a book/a wallet/an apple> in the box. | 入った / 入れった / 入りた
+= 2
+<ドア/窓>が[<開いた/閉まった>]。 | The <door/window> <opened/closed>. | <2:開けた/閉めた> / <2:開った/閉また> / <2:開えた/閉めった>
+<本/りんご/財布>が[落ちた~落ちる]。 | The <book/apple/wallet> fell. | 落とした / 落ちった / 落った
+<昨日/夜>、電気が[<消えた/ついた>]。 | <Yesterday/At night> the light <went out/came on>. | <2:消した/つけた> / <2:消った/つった> / <2:消えった/つけった>
+= 3
+<先生/猫/友達/田中さん>が<部屋/図書館/家>[に~]入った。 | <The teacher/The cat/My friend/Tanaka> went into the <room/library/house>. | を / で / が
+<私/友達/先生>は<三時/四時>に<図書館/公園/学校>[を~]出た。 | <I/My friend/The teacher> left the <library/park/school> at <three/four>. | で / に / が
+= +
+<朝/夜>、<ドア/窓>を[<開けなかった~開ける/閉めなかった~閉める>]。 | (I) didn't <open/close> the <door/window> <in the morning/at night>. | <3:開かなかった/閉まらなかった> / <3:開けらなかった/閉めらなかった> / <3:開けないだった/閉めないだった>
+<学校/公園/図書館>[で]<財布/本>を[落とした]。 | (I) dropped my <wallet/book> at the <school/park/library>. | に…落ちた / を…落とした / で…落ちた
+<ドア/窓>[が]開いた。猫[が]<入った/出た>。 | The <door/window> opened. The cat <came in/went out>. | を…が / に…を / を…に
+@ relative-clauses
+= 1
+[<昨日来た/日本に行く/本を買った/公園を歩く>人]は<先生/田中さん/友達>だ。 | The person who <came yesterday/is going to Japan/bought the book/walks through the park> is <the teacher/Tanaka/a friend>. | <1:昨日来ただ/日本に行くだ/本を買っただ/公園を歩くだ>人 / <1:昨日来たな/日本に行くな/本を買ったな/公園を歩くな>人 / 人<1:昨日来た/日本に行く/本を買った/公園を歩く>
+[<私が読んだ/友達が買った/先生が好きな>本]は<面白い/高かった>。 | The book <I read/my friend bought/the teacher likes> <is interesting/was expensive>. | <1:私が読んだな/友達が買っただ/先生が好き>本 / <1:私が読んだだ/友達が買ったな/先生が好きだ>本 / 本<1:私が読んだ/友達が買った/先生が好きな>
+= 2
+<肉/魚/りんご>を[食べない]<人/子供/友達>がいる。 | There's a <person/child/friend> who doesn't eat <meat/fish/apples>. | 食べないだ / 食べないな / 食べなくて
+昨日[<勉強しなかった/学校に行かなかった/寝なかった/話さなかった>]学生は誰？ | Who is the student who didn't <study/go to school/sleep/talk> yesterday? | <1:勉強しなかっただ/学校に行かなかっただ/寝なかっただ/話さなかっただ> / <1:勉強しなかったな/学校に行かなかったな/寝なかったな/話さなかったな> / <1:勉強しないだった/学校に行かないだった/寝ないだった/話さないだった>
+= 3
+[<友達だった/学生だった/親切だった>]<人/先生>が来た。 | A <person/teacher> who was <a friend/a student/kind> came. | <1:友達だ/学生だ/親切だ> / <1:友達だったな/学生だったな/親切だったな> / <1:友達かった/学生かった/親切かった>
+[<日本人/先生/友達>じゃない]人もいる。 | There are also people who aren't <Japanese/teachers/friends>. | <1:日本人/先生/友達>じゃないな / <1:日本人/先生/友達>ない / <1:日本人/先生/友達>じゃないだ
+= 4
+<公園で/昨日/学校で>[<友達に/先生に/田中さんに>]私が会った。 | I met <2:my friend/the teacher/Tanaka> <1:in the park/yesterday/at school>. | <2:友達を/先生を/田中さんを> / <2:友達が/先生が/田中さんが> / <2:友達だ/先生だ/田中さんだ>
+<肉を/りんごを/魚を><私が/子供が/田中さんが>家で[食べた]。 | <2:I/The child/Tanaka> ate <1:the meat/an apple/the fish> at home. | 食べたを / 食べただ / 食べるだ
+= +
+<昨日/今日>[<買った/読んだ>]本は<高くなかった/面白くない>。 | The book (I) <bought/read> <yesterday/today> <wasn't expensive/isn't interesting>. | <2:買うだ/読むだ> / <2:買っただ/読んだだ> / <2:買ったな/読んだな>
+<窓/ドア>[を]閉めた<人/学生/子供>は誰？ | Who is the <2:person/student/child> who closed the <1:window/door>? | が / に / で
+<図書館/銀行/学校>[で]働く<友達/人>[に]会った。 | (I) met a <2:friend/person> who works at the <1:library/bank/school>. | に…で / を…に / へ…を
+@ noun-particles
+= 1
+<田中さん/先生/友達>[と~]<公園/図書館/映画館>
+<先生/田中さん/友達>[と~]<公園/図書館/日本>に行った。 | (I) went to <the park/the library/Japan> with <the teacher/Tanaka/a friend>. | を / や / の
+<肉/りんご/本>[や]<魚/靴/シャツ>を買った。 | (I) bought <meat/apples/books>, <fish/shoes/shirts> and so on. | を / だ / は
+= 2
+<先生/友達/田中さん/山田さん>[の~]<家/車/本/財布>は大きくない。 | <The teacher's/My friend's/Tanaka's/Yamada's> <house/car/book/wallet> isn't big. | は / を / と
+[<日本の映画/先生の本/友達の車/学校の図書館>]が好きだ。 | (I) like <Japanese movies/the teacher's book/my friend's car/the school library>. | <1:映画の日本/本の先生/車の友達/図書館の学校> / <1:日本は映画/先生は本/友達は車/学校は図書館> / <1:日本映画の/先生本の/友達車の/学校図書館の>
+= 3
+<本を読む/公園を歩く/友達と話す/日本語を勉強する/映画を見る>[の~]が好きだ。 | (I) like <reading books/walking in the park/talking with friends/studying Japanese/watching movies>. | は / と / を
+<赤い/白い/古い/高い>[の~]を<買った/見た>。 | (I) <bought/saw> the <1:red/white/old/expensive> one. | は / と / な
+<昨日来た/窓を開けた/図書館で働く>[の~]は<田中さん/友達>だ。 | The one who <came yesterday/opened the window/works at the library> is <Tanaka/a friend>. | と / を / や
+= 4
+<今日は休み/先生/日本人/友達>[なんだ]。 | The thing is, <it's a day off today/(she's) a teacher/(I'm) Japanese/(we're) friends>. | んだ / だんだ / のんだ
+<昨日は寝なかった/明日は行かない/時間がない/友達が来る/財布を落とした>[んだ]。 | The thing is, <(I) didn't sleep yesterday/(I'm) not going tomorrow/there's no time/a friend is coming/(I) dropped my wallet>. | なんだ / だんだ / なのんだ
+= +
+<先生/友達/田中さん>[の]<車/家>[を]見た。 | (I) saw <the teacher's/my friend's/Tanaka's> <car/house>. | と…の / は…に / を…の
+<友達/先生/田中さん>[と]<公園/図書館/学校>[で]話した。 | (I) talked with <my friend/the teacher/Tanaka> at the <park/library/school>. | の…に / を…で / と…を
+昨日<買った/見た/読んだ>[のは~]<日本/先生>の本だ。 | What (I) <bought/saw/read> yesterday is <a Japanese/the teacher's> book. | はの / のを / とは
+@ adverbs-endings
+= 1
+<今日/毎日/明日>は[早く~早い]<帰る/寝る>。 | (I) go <home/to bed> early <today/every day/tomorrow>. | 早いに / 早に / 早いく
+<子供/学生/友達>が[<静かに~静か/元気に~元気/楽しく~楽しい>]<遊ぶ/話す>。 | The <children/students/friends> <play/talk> <quietly/energetically/happily>. | <2:静かく/元気く/楽しに> / <2:静かで/元気で/楽しいに> / <2:静かな/元気な/楽しいく>
+= 2
+<部屋/公園/図書館/学校>が[静かに~静か]なった。 | The <room/park/library/school> became quiet. | 静かく / 静か / 静かな
+<車/靴/本/肉>が[<高く~高い/安く~安い>]なった。 | The <cars/shoes/books/meat> became <expensive/cheap>. | <2:高いに/安いに> / <2:高に/安に> / <2:高いく/安いく>
+<友達/子供/先生>が[元気に~元気]なった。 | <My friend/The child/The teacher> got better. | 元気く / 元気な / 元気
+= 3
+<昨日/今日>は<楽しかった/寒くなかった/暑かった>[ね]。 | <Yesterday/Today> <was fun/wasn't cold/was hot>, wasn't it? | を / だよ / の
+明日は<先生が来る/私も行く/学校がない/雨が降る>[よ]。 | (Just so you know,) <the teacher is coming/I'm going too/there's no school/it's going to rain> tomorrow. | を / だね / に
+= 4
+<肉/魚/りんご/野菜>は全然[食べない~食べる]。 | (I) don't eat <meat/fish/apples/vegetables> at all. | 食べた / 食べる / 食べるない
+<昨日/今日>は全然[<勉強しなかった~勉強する/話さなかった~話す/遊ばなかった~遊ぶ>]。 | (I) didn't <study/talk/play> at all <yesterday/today>. | <2:勉強した/話した/遊んだ> / <2:勉強する/話す/遊ぶ> / <2:勉強すなかった/話すなかった/遊ぶなかった>
+= +
+<先生/友達/田中さん>と[早く~早い]<学校/公園/図書館>に行った。 | (I) went to <school/the park/the library> early with <the teacher/a friend/Tanaka>. | 早いに / 早に / 早い
+<昨日/今日>見た映画は<面白かった/面白くなかった>[ね]。 | The movie (we) saw <yesterday/today> <was good/wasn't good>, right? | を / だよ / の
+部屋を[静かに]した<人/学生>[は]<先生/友達>の子供だ。 | The <person/student> who made the room quiet is <the teacher's/my friend's> child. | 静かく…は / 静かな…が / 静かに…を
+@ polite-form
+= 1
+<田中さん/山田さん/友達>は<学生/日本人/先生>[です]。 | <Tanaka/Yamada/My friend> is <a student/Japanese/a teacher>. | ます / だです / います
+昨日は<休み/いい天気/雨>[でした]。 | Yesterday was <a day off/nice weather/rainy>. | ですた / だでした / ました
+<映画/音楽/公園>は[<楽しかったです/よかったです/面白くなかったです>]。 | The <movie/music/park> <was fun/was good/wasn't interesting>. | <2:楽しいでした/いいでした/面白いじゃなかったです> / <2:楽しかったでした/よかったでした/面白くないでした> / <2:楽しいだったです/いかったです/面白くなかったでした>
+= 2
+<毎日/明日/今日>、<本を/日本語の本を>[読みます~読む]。 | (I) read a <2:book/Japanese book> <1:every day/tomorrow/today>. | 読むます / 読ます / 読めます
+<私/友達/先生>は<駅/公園/家>で[<待ちます~待つ/話します~話す/勉強します~勉強する/遊びます~遊ぶ>]。 | <I/My friend/The teacher> will <3:wait/talk/study/play> <2:at the station/in the park/at home>. | <3:待つます/話すます/勉強するます/遊ぶます> / <3:待ます/話ます/勉強すます/遊ます> / <3:待たます/話さます/勉強さます/遊ばます>
+= 3
+昨日は<学校/公園/駅>に[行きませんでした~行く]。 | Yesterday (I) didn't go to the <school/park/station>. | 行きませんだった / 行かなかったます / 行きませんました
+<肉/魚/お金/りんご>は[ありません~ある]。 | There is no <meat/fish/money/apple>. | ありないです / あるません / いません
+<私/友達/田中さん>は[<分かりました~分かる/食べました~食べる/待ちました~待つ>]。 | <I/My friend/Tanaka> <understood/ate/waited>. | <2:分かるました/食べるました/待つました> / <2:分かりますた/食べますた/待ちますた> / <2:分かりましただ/食べらました/待たました>
+= 4
+<昨日/今日>[<買った/読んだ/見た>]本は<高かった/面白かった>です。 | The book (I) <bought/read/saw> <yesterday/today> was <expensive/interesting>. | <2:買いました/読みました/見ました> / <2:買ったです/読んだです/見たです> / <2:買いましたの/読みましたの/見ましたの>
+<駅/銀行/図書館/学校>で[働く]<人/友達>は<親切/元気>です。 | The <2:person/friend> who works at the <1:station/bank/library/school> is <kind/lively>. | 働きます / 働きますの / 働くです
+= +
+
+部屋が[静かに]なり[<ました/ませんでした>]。 | The room <became/didn't become> quiet. | 静かく…<1:ました/ませんでした> / 静かな…<1:ました/ませんでした> / 静かに…<1:ますた/ませんだった>
+<今日/昨日>は早く[<帰りました~帰る/寝ました~寝る>]。 | (I) <went home/went to bed> early <today/yesterday>. | <2:帰るました/寝るました> / <2:帰ました/寝りました> / <2:帰りましただ/寝ましただ>
