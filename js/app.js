@@ -500,7 +500,7 @@ routes.home = () => {
         <p class="small"><span>${dn} of ${pl.tasks.length} done${all ? '' : ` · about ${fmtMin(left)} left`}</span> · <a href="#today">See the whole plan</a></p></div>${nt && !all ? `<a class="btn pri" href="${nt.href}">Start</a>` : ''}</div>
     ${counts}</section>
     ${(() => { const ex = keyExpiry(); if (!ex) return ''; const d = Math.ceil((ex - Date.now()) / 86400000); return d <= 4 ? `<div class="notice" style="margin-top:22px"><span class="sp">${d > 0 ? `Your Claude key expires in ${d} day${d === 1 ? '' : 's'}.` : 'Your Claude key has probably expired.'} Make a new one at platform.claude.com/settings/keys and paste it in Settings.</span><a class="btn" href="#settings">Settings</a></div>` : ''; })()}
-    ${wkNote}
+    ${wkNote}${vacNote()}
     <div class="homeg">
       <section><h2>Grammar</h2><div class="row"><div class="sp"><span class="small mute">${esc(nlUnit) || 'All units'}</span><h3 style="margin:2px 0 0">${nl ? ruby(nl.title) : 'Every lesson finished'}</h3>${nl ? `<span class="small mute">${esc(nl.short)}</span>` : ''}</div>
         ${nl ? `<a class="btn" href="#lesson-${nl.id}">${done.size ? 'Continue' : 'Start lesson 1'}</a>` : ''}</div>
@@ -512,9 +512,9 @@ routes.home = () => {
     ${knownCard()}
     <h2>Practice</h2>
     <div class="acts">
-      <a class="act" href="#greview"><span class="ic" lang="ja" aria-hidden="true">文</span><span><b>Grammar reviews</b><span>${(seedCards(), dueCards().length)} due now</span></span></a>
+      <a class="act" href="#greview"><span class="ic" lang="ja" aria-hidden="true">文</span><span><b>Grammar reviews</b><span>${(seedCards(), paused()) ? 'Paused' : dueCards().length + ' due now'}</span></span></a>
       <a class="act" href="#write"><span class="ic" lang="ja" aria-hidden="true">書</span><span><b>Writing</b><span>English to Japanese</span></span></a>
-      ${WK.ready && hwDeck().length ? `<a class="act" href="#hw"><span class="ic" lang="ja" aria-hidden="true">筆</span><span><b>Handwriting</b><span>${(() => { const d = hwDueList().length, n = hwNew().length; return d ? d + ' reviews due' : n ? n + ' new to learn' : 'Your WaniKani kanji and words by hand'; })()}</span></span></a>` : `<a class="act" href="#draw"><span class="ic" lang="ja" aria-hidden="true">筆</span><span><b>Handwriting</b><span>Draw kana and kanji, stroke by stroke</span></span></a>`}
+      ${WK.ready && hwDeck().length ? `<a class="act" href="#hw"><span class="ic" lang="ja" aria-hidden="true">筆</span><span><b>Handwriting</b><span>${(() => { const d = hwDueList().length, n = hwNew().length; return paused() ? 'Reviews paused' : d ? d + ' reviews due' : n ? n + ' new to learn' : 'Your WaniKani kanji and words by hand'; })()}</span></span></a>` : `<a class="act" href="#draw"><span class="ic" lang="ja" aria-hidden="true">筆</span><span><b>Handwriting</b><span>Draw kana and kanji, stroke by stroke</span></span></a>`}
       <a class="act" href="#practice"><span class="ic" lang="ja" aria-hidden="true">練</span><span><b>Mixed practice</b><span>${done.size ? '15 questions from ' + done.size + ' lessons' : 'Unlocks after lesson 1'}</span></span></a>
       <a class="act" href="#reading"><span class="ic" lang="ja" aria-hidden="true">読</span><span><b>Reading</b><span>${unlocked().length} passages${WK.ready ? ' + WaniKani sentences' : ''}</span></span></a>
       <a class="act" href="#listen"><span class="ic" lang="ja" aria-hidden="true">聴</span><span><b>Listening</b><span>Hear it, pick the meaning</span></span></a>
@@ -1422,7 +1422,7 @@ function focusItems() {
   const skills = Object.keys(SKILL).map(k => ({ k, a: acc((sk[k] || {}).log), n: ((sk[k] || {}).log || []).length })).filter(x => x.n >= 5).sort((p, q) => p.a - q.a);
   if (skills.length >= 2 && skills[0].a < 0.8) out.push({ t: `${SKILL[skills[0].k][0]} is your weakest skill`, d: `${Math.round(skills[0].a * 100)}% right lately, against ${Math.round(skills[skills.length - 1].a * 100)}% for ${SKILL[skills[skills.length - 1].k][0].toLowerCase()}.`, href: SKILL[skills[0].k][1], b: 'Practice ' + SKILL[skills[0].k][0].toLowerCase() });
   const ah = activeHabits(); if (ah.length) out.push({ t: `Habit to fix: ${HABITS[ah[0].tag][0]}`, d: `Came up ${ah[0].n} times in your answers.${ah.length > 1 ? ` ${ah.length - 1} more habit${ah.length > 2 ? 's' : ''} below.` : ''}`, href: '#habit-' + ah[0].tag, b: 'Drill it' });
-  const wl0 = gLeeches().filter(x => x.id.startsWith('v:')); if (wl0.length) out.push({ t: `${wl0.length} word${wl0.length === 1 ? '' : 's'} from your lessons keep slipping`, d: 'Missed again and again in reviews: ' + wl0.slice(0, 4).map(x => x.id.slice(2) + ' (' + (vInfo(x.id.slice(2)) || {}).m + ')').join(', ') + '.', href: '#greview', b: 'Review now' });
+  const wl0 = gLeeches().filter(x => x.id.startsWith('v:')); if (wl0.length && !paused()) out.push({ t: `${wl0.length} word${wl0.length === 1 ? '' : 's'} from your lessons keep slipping`, d: 'Missed again and again in reviews: ' + wl0.slice(0, 4).map(x => x.id.slice(2) + ' (' + (vInfo(x.id.slice(2)) || {}).m + ')').join(', ') + '.', href: '#greview', b: 'Review now' });
   const gl = gLeeches().filter(x => !x.id.startsWith('v:')); if (gl.length) { const ids = [...new Set(gl.filter(x => x.id.startsWith('q:')).map(x => x.id.split(':')[1]))]; out.push({ t: `${gl.length} grammar review card${gl.length === 1 ? '' : 's'} keep slipping`, d: ids.length ? 'Missed again and again in reviews: ' + ids.slice(0, 3).map(id => plain(L[lessonIdx(id)].title)).join(', ') + '. Rereading the lesson usually fixes it.' : 'Saved sentences you keep missing in reviews. Look at them again in My saved sentences.', href: ids.length ? '#lesson-' + ids[0] : '#mined', b: ids.length ? 'Reread the lesson' : 'See them' }); }
   const wl = weakLessons();
   if (wl.length) out.push({ t: `Grammar to review: ${plain(wl[0].l.title)}`, d: `${Math.round(wl[0].a * 100)}% right in recent questions.${wl.length > 1 ? ` ${wl.length - 1} more lesson${wl.length > 2 ? 's' : ''} below 75%.` : ''}`, href: '#practice-weak', b: 'Practice weak grammar' });
@@ -1503,6 +1503,24 @@ routes['done-today'] = () => {
 // Every hand-written question of a finished lesson, and every sentence you save, becomes a card.
 // Stages work like WaniKani: 4 h, 8 h, 1 day, 2 days, 1 week, 2 weeks, 1 month, 4 months, then done.
 const GINT = [0, 4, 8, 24, 48, 168, 336, 720, 2880];
+// Vacation mode (Settings › Lessons and reviews) pauses grammar and handwriting reviews. Their schedule runs on its own
+// clock, srsNow(), which stops while paused and stays behind by the time spent paused, so every card keeps its place and
+// nothing piles up. Card due times are in that clock: compare them with srsNow(), never Date.now(), and show srsReal(due).
+// LS 'vac' = { on: when the current pause began (0 = not paused), off: ms spent paused so far, in whole hours }.
+// WaniKani reviews are not affected; WaniKani has its own vacation mode.
+const vac = () => LS.get('vac', { on: 0, off: 0 });
+const paused = () => !!vac().on;
+const srsNow = () => { const v = vac(); return (v.on || Date.now()) - v.off; };
+const srsReal = due => due + vac().off;
+function setVac(on) {
+  const v = vac(); if (!!v.on === on) return;
+  if (on) { LS.set('vac', { on: Date.now(), off: v.off }); toast('Vacation mode is on. Enjoy the break!'); return; }
+  const away = Math.max(0, Math.round((Date.now() - v.on) / 3600000)), days = Math.round(away / 24);
+  LS.set('vac', { on: 0, off: v.off + away * 3600000 });
+  toast(days ? `Welcome back. Your reviews moved ${days} day${days === 1 ? '' : 's'} later.` : 'Your reviews are running again.');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-vac]'); if (b) { setVac(b.dataset.vac === 'on'); go(); } });
+const vacNote = () => !paused() ? '' : `<div class="notice" style="margin-top:22px"><span class="sp"><b>Vacation mode is on.</b> <span>Grammar and handwriting reviews have been paused since ${new Date(vac().on).toLocaleDateString(JA ? 'ja' : [], { month: 'short', day: 'numeric' })}.</span></span><button class="btn" data-vac="off" type="button">Resume reviews</button></div>`;
 let gsrs = LS.get('gsrs', {});
 const saveG = () => LS.set('gsrs', gsrs);
 let mined = LS.get('mined', []);
@@ -1510,11 +1528,11 @@ const saveMined = () => LS.set('mined', mined);
 function seedCards() {
   gsrs = LS.get('gsrs', {}); let ch = false;
   for (const l of L) if (done.has(l.id)) l.quiz.forEach((q, k) => { const id = 'q:' + l.id + ':' + k; if (!gsrs[id]) { gsrs[id] = { s: 1, due: gDue(1) }; ch = true; } });
-  for (const m of mined) if (!gsrs[m.id]) { gsrs[m.id] = { s: 0, due: Date.now() }; ch = true; }
+  for (const m of mined) if (!gsrs[m.id]) { gsrs[m.id] = { s: 0, due: srsNow() }; ch = true; }
   // words the app taught you (lesson and story New words, quick drills) that WaniKani doesn't already review.
   // A big first batch is spread out, 15 a day, so it doesn't arrive all at once.
   const fresh = [...taught].filter(w => !gsrs['v:' + w] && cardOk('v:' + w));
-  fresh.forEach((w, i) => { const t = i < 15 ? gDue(1) : Date.now() + Math.floor(i / 15) * 86400000; gsrs['v:' + w] = { s: 1, due: t - t % 3600000 }; ch = true; });
+  fresh.forEach((w, i) => { const t = i < 15 ? gDue(1) : srsNow() + Math.floor(i / 15) * 86400000; gsrs['v:' + w] = { s: 1, due: t - t % 3600000 }; ch = true; });
   if (ch) saveG();
 }
 // Word cards: meaning from the app's kana word list, the dictionary, or WaniKani
@@ -1526,7 +1544,7 @@ function vInfo(w) {
 }
 // WaniKani reviews this word itself (you've started it there), so the app doesn't
 const wkReviews = w => WK.ready && studyVocab.has(w);
-const dueCards = (now = Date.now()) => Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due <= now && cardOk(id)).map(([id]) => id);
+const dueCards = (now = srsNow()) => paused() ? [] : Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due <= now && cardOk(id)).map(([id]) => id);
 const cardOk = id => id.startsWith('m:') ? mined.some(m => m.id === id) : id.startsWith('v:') ? (w => taught.has(w) && !wkReviews(w) && !!vInfo(w))(id.slice(2)) : (([, lid, k]) => { const l = L[lessonIdx(lid)]; return l && l.quiz[k]; })(id.split(':'));
 // A word card: pick the meaning (stages 1-2), hear it and pick the meaning (3-4), then from the meaning pick the word (5+)
 function wordQ(id) {
@@ -1620,7 +1638,7 @@ function cardQ(id) {
   return { ...l.quiz[+k], lid, cid: id };
 }
 // Due times are rounded down to the hour, like WaniKani, so reviews arrive in batches instead of one at a time.
-const gDue = s => { const t = Date.now() + GINT[Math.min(8, s)] * 3600000; return t - t % 3600000; };
+const gDue = s => { const t = srsNow() + GINT[Math.min(8, s)] * 3600000; return t - t % 3600000; };
 // Right: one stage up. Wrong: down one stage, or two from Solid and above, never below 1. Misses are counted, and
 // a card missed 4 or more times after it reached Solid is a leech: What to work on lists it and reviews use its original question.
 function gAnswer(id, right) {
@@ -1635,10 +1653,10 @@ const gLeeches = () => Object.entries(gsrs).filter(([id, c]) => isLeech(c) && ca
 // A miss on a finished lesson anywhere in the app (mixed practice, writing, checkpoints) brings one of that
 // lesson's grammar cards back within 4 hours, without changing its stage.
 function gNudge(lid) {
-  const soon = Date.now() + 4 * 3600000, cands = Object.entries(gsrs).filter(([id, c]) => id.startsWith('q:' + lid + ':') && c.s < 9 && c.due > soon).sort((p, q) => p[1].s - q[1].s);
+  const soon = srsNow() + 4 * 3600000, cands = Object.entries(gsrs).filter(([id, c]) => id.startsWith('q:' + lid + ':') && c.s < 9 && c.due > soon).sort((p, q) => p[1].s - q[1].s);
   if (cands.length) { cands[0][1].due = soon - soon % 3600000; saveG(); }
 }
-const gForecast = () => { const now = Date.now(); return Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due > now && c.due - now < 86400000 && cardOk(id)).length; };
+const gForecast = () => { const now = srsNow(); return paused() ? 0 : Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due > now && c.due - now < 86400000 && cardOk(id)).length; };
 routes.greview = () => {
   seedCards();
   const due = dueCards();
@@ -1646,7 +1664,8 @@ routes.greview = () => {
   const nWords = Object.keys(gsrs).filter(id => id.startsWith('v:') && cardOk(id)).length;
   main.innerHTML = `<h1>Grammar reviews</h1><p class="mute">Questions from lessons you've finished, sentences you've saved, and words your lessons and stories taught you come back on a spaced schedule, like WaniKani, so they stick. Right answers push a card further out; misses bring it back sooner.</p>
     <div class="stages card" style="margin-bottom:12px">${[['New'], ['Learning'], ['Solid'], ['Strong'], ['Done']].map(([n], k) => `<div><b>${counts[k]}</b><span>${n}</span></div>`).join('')}</div>
-    <div class="row small mute" style="margin-bottom:10px"><span class="sp">${due.length} due now · ${gForecast()} more in the next 24 h${nWords ? ` · ${nWords} words in your deck` : ''}</span><a href="#mined">My saved sentences (${mined.length})</a></div><div id="quiz"></div>`;
+    <div class="row small mute" style="margin-bottom:10px"><span class="sp">${paused() ? 'Reviews paused' : `${due.length} due now · ${gForecast()} more in the next 24 h`}${nWords ? ` · ${nWords} words in your deck` : ''}</span><a href="#mined">My saved sentences (${mined.length})</a></div><div id="quiz"></div>`;
+  if (paused()) { $('#quiz').innerHTML = vacNote(); return; }
   if (!due.length && !LS.get('quiz.greview', null)) { $('#quiz').innerHTML = `<div class="card empty">${Object.keys(gsrs).length ? 'All caught up. Come back later.' : 'Finish a grammar lesson, or save a sentence, to get your first cards.'}</div>`; return; }
   const answered = new Map();
   const rq = resumable('quiz.greview', () => shuffle(due.sort((a, b) => gsrs[a].due - gsrs[b].due).slice(0, 20)).map(cardQ)), qs = rq.qs;
@@ -1666,12 +1685,12 @@ document.addEventListener('click', e => {
   e.stopPropagation();
   const jp = b.dataset.mjp, id = mineId(jp);
   if (mined.some(m => m.id === id)) { mined = mined.filter(m => m.id !== id); delete gsrs[id]; saveG(); toast('Removed from your review deck.'); }
-  else { mined.unshift({ id, jp, en: b.dataset.men, t: Date.now() }); gsrs[id] = { s: 0, due: Date.now() }; saveG(); toast('Saved. It will come up in your grammar reviews.'); }
+  else { mined.unshift({ id, jp, en: b.dataset.men, t: Date.now() }); gsrs[id] = { s: 0, due: srsNow() }; saveG(); toast('Saved. It will come up in your grammar reviews.'); }
   saveMined(); document.querySelectorAll(`[data-mjp]`).forEach(x => { if (mineId(x.dataset.mjp) === id) x.classList.toggle('on', mined.some(m => m.id === id)); });
 }, true);
 routes.mined = () => {
   main.innerHTML = `<p class="small"><a href="#greview">Grammar reviews</a></p><h1>My saved sentences</h1><p class="mute">Tap ＋ next to any sentence in a lesson, story, reading or conversation to save it here. Saved sentences come back in your grammar reviews.</p>
-    ${mined.length ? `<ul class="ex ${S.hideEn ? 'hide-en' : ''}">${mined.map(m => `<li>${sayBtn(m.jp)}<div><div class="jp">${ruby(m.jp)}</div><div class="en">${esc(m.en)}</div><div class="small faint">${(gsrs[m.id] || {}).s >= 9 ? 'Done' : 'Next review ' + new Date((gsrs[m.id] || {}).due || Date.now()).toLocaleDateString([], { month: 'short', day: 'numeric' })}</div></div>${mineBtn(m.jp, m.en)}</li>`).join('')}</ul>` : '<div class="card empty">Nothing saved yet.</div>'}`;
+    ${mined.length ? `<ul class="ex ${S.hideEn ? 'hide-en' : ''}">${mined.map(m => `<li>${sayBtn(m.jp)}<div><div class="jp">${ruby(m.jp)}</div><div class="en">${esc(m.en)}</div><div class="small faint">${(gsrs[m.id] || {}).s >= 9 ? 'Done' : paused() ? 'Paused' : 'Next review ' + new Date(srsReal((gsrs[m.id] || {}).due || srsNow())).toLocaleDateString([], { month: 'short', day: 'numeric' })}</div></div>${mineBtn(m.jp, m.en)}</li>`).join('')}</ul>` : '<div class="card empty">Nothing saved yet.</div>'}`;
 };
 
 // ---------- writing practice ----------
@@ -1759,7 +1778,7 @@ routes.draw = () => {
 // Only kanji are drawn; kana in a word is filled in for you. LS 'hw' = { subjectId: { s, due, miss } }.
 let hw = LS.get('hw', {});
 const saveHw = () => LS.set('hw', hw);
-const hwAt = s => { const t = Date.now() + GINT[s] * 3600000; return t - t % 3600000; };
+const hwAt = s => { const t = srsNow() + GINT[s] * 3600000; return t - t % 3600000; };
 const HW_BATCH = [3, 5, 10, 15, 20];
 const hwBatch = () => +S.hwBatch || 5;
 function hwDeck() {
@@ -1771,7 +1790,7 @@ function hwDeck() {
     .sort((x, y) => x.data.level - y.data.level || order[x.object] - order[y.object] || x.data.lesson_position - y.data.lesson_position);
 }
 const hwNew = () => { hw = LS.get('hw', {}); return hwDeck().filter(s => !hw[s.id]); };
-const hwDueList = (now = Date.now()) => { hw = LS.get('hw', {}); return hwDeck().filter(s => { const c = hw[s.id]; return c && c.s < 9 && c.due <= now; }); };
+const hwDueList = (now = srsNow()) => { if (paused()) return []; hw = LS.get('hw', {}); return hwDeck().filter(s => { const c = hw[s.id]; return c && c.s < 9 && c.due <= now; }); };
 const hwPrimary = (s, k) => (s.data[k] || []).filter(x => x.primary).map(x => x[k === 'meanings' ? 'meaning' : 'reading']);
 // The prompt: meaning and reading, with the word's kanji as blanks (or shown faintly when tracing)
 function hwPrompt(s) {
@@ -1808,15 +1827,16 @@ const hwAnswer = s => `<span class="drawans" lang="ja">${esc(s.data.characters)}
 const hwStage = c => !c ? 'New' : c.s >= 9 ? 'Burned' : STG[c.s] || '';
 routes.hw = () => {
   if (!WK.ready) { main.innerHTML = `<p class="small"><a href="#draw">Handwriting</a></p><h1>Handwriting reviews</h1><div class="card empty">Connect WaniKani in Settings to write your WaniKani kanji and vocabulary by hand.</div>`; return; }
-  const deck = hwDeck(), due = hwDueList().length, fresh = hwNew(), now = Date.now();
+  const deck = hwDeck(), due = hwDueList().length, fresh = hwNew(), now = srsNow();
   const cards = deck.map(s => hw[s.id]).filter(Boolean), cnt = { a: 0, g: 0, m: 0, e: 0, b: 0 };
   cards.forEach(c => { if (c.s <= 4) cnt.a++; else if (c.s <= 6) cnt.g++; else if (c.s === 7) cnt.m++; else if (c.s === 8) cnt.e++; else cnt.b++; });
   const nextDue = cards.filter(c => c.s < 9 && c.due > now).reduce((m, c) => Math.min(m, c.due), Infinity);
   const nx = fresh.slice(0, hwBatch());
   main.innerHTML = `<p class="small"><a href="#draw">Character practice</a></p><h1>Handwriting reviews</h1>
     <p class="mute">Your WaniKani kanji and vocabulary, written by hand from memory on a WaniKani-style schedule. New ones come in batches, in the same order WaniKani teaches them: trace each one, then write the batch from memory. Only kanji are drawn; any kana in a word is filled in for you.</p>
+    ${vacNote()}
     <div class="acts">
-      <a class="act" href="#hw-review"${due ? '' : ' aria-disabled="true"'}><span class="ic">復</span><span><b>Reviews</b><span>${due ? due + ' due now' : nextDue < Infinity ? 'Next ' + new Date(nextDue).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'None yet'}</span></span></a>
+      <a class="act" href="#hw-review"${due ? '' : ' aria-disabled="true"'}><span class="ic">復</span><span><b>Reviews</b><span>${paused() ? 'Paused' : due ? due + ' due now' : nextDue < Infinity ? 'Next ' + new Date(srsReal(nextDue)).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'None yet'}</span></span></a>
       <a class="act" href="#hw-learn"${fresh.length ? '' : ' aria-disabled="true"'}><span class="ic">新</span><span><b>Learn a batch</b><span>${fresh.length ? `${nx.length} new · ${fresh.length} waiting` : 'All caught up with WaniKani'}</span></span></a>
       <a class="act" href="#hw-pick"${fresh.length ? '' : ' aria-disabled="true"'}><span class="ic">選</span><span><b>Pick what to learn</b><span>Choose items, like WaniKani's Lesson Picker</span></span></a>
     </div>
@@ -1837,7 +1857,7 @@ routes['hw-learn'] = () => {
   const show = () => {
     if (phase === 'teach' && i >= batch.length) { phase = 'quiz'; queue = batch.slice().sort(() => Math.random() - 0.5); box.innerHTML = `<p><b>Now from memory.</b></p><p class="mute">Write each one without the outline. Any you miss come back at the end of the batch.</p><button class="btn pri" id="hwgo">Start</button>`; $('#hwgo').onclick = show; $('#hwgo').focus(); return; }
     if (phase === 'quiz' && !queue.length) {
-      box.innerHTML = `<p><b>${batch.length} learned.</b> <span>Your first review of them is in 4 hours.</span></p><div class="row">${hwNew().length ? '<button class="btn pri" id="hwmore">Learn another batch</button>' : ''}<a class="btn" href="#hw">Done</a></div>${nextPlanHtml()}`;
+      box.innerHTML = `<p><b>${batch.length} learned.</b> <span>${paused() ? 'Their first review comes after you resume reviews.' : 'Your first review of them is in 4 hours.'}</span></p><div class="row">${hwNew().length ? '<button class="btn pri" id="hwmore">Learn another batch</button>' : ''}<a class="btn" href="#hw">Done</a></div>${nextPlanHtml()}`;
       const m = $('#hwmore'); if (m) m.onclick = () => go(); return;
     }
     const s = phase === 'teach' ? batch[i] : queue[0];
@@ -1859,6 +1879,7 @@ routes['hw-review'] = () => {
   const all = hwDueList().sort(() => Math.random() - 0.5), items = all.slice(0, 20);
   main.innerHTML = `<p class="small"><a href="#hw">Handwriting reviews</a></p><h1>Handwriting reviews</h1><div class="card" id="hwbox"></div>`;
   const box = $('#hwbox');
+  if (paused()) { box.innerHTML = vacNote(); return; }
   if (!items.length) { box.innerHTML = `<div class="empty">No handwriting reviews due right now.</div><div class="row" style="margin-top:10px"><a class="btn" href="#hw">Back</a></div>`; return; }
   let i = 0, right = 0;
   const show = () => {
@@ -2005,7 +2026,7 @@ function buildPlan() {
     if (WK.lessonQueue().length && wkPerDay()) t.push({ id: 'wkles', icon: '新', t: `Learn ${wkPerDay()} new WaniKani items`, why: 'New kanji and words feed every other part of the app.', href: '#lessons', need: wkPerDay() });
     if (hwDeck().length) {
       const hd = hwDueList().length; if (hd) t.push({ id: 'hwrev', icon: '筆', t: `Handwriting reviews (${Math.min(hd, 20)})`, why: 'Writing your WaniKani kanji and words from memory makes them stick.', href: '#hw-review', need: Math.min(hd, 20) });
-      if (k >= 1 && hwNew().length) t.push({ id: 'hwles', icon: '筆', t: `Handwriting: learn ${Math.min(hwBatch(), hwNew().length)} new`, why: 'The next batch of your WaniKani kanji and words, in WaniKani order.', href: '#hw-learn', need: Math.min(hwBatch(), hwNew().length) });
+      if (k >= 1 && hwNew().length && !paused()) t.push({ id: 'hwles', icon: '筆', t: `Handwriting: learn ${Math.min(hwBatch(), hwNew().length)} new`, why: 'The next batch of your WaniKani kanji and words, in WaniKani order.', href: '#hw-learn', need: Math.min(hwBatch(), hwNew().length) });
     }
   }
   const cp = dueCheckpoint(); if (cp) t.push({ id: 'ckpt', icon: '試', t: `Checkpoint test: lessons 1–${cp.k}`, why: 'Checks everything so far: grammar, vocabulary, reading, listening and speaking.', href: '#checkpoint-' + cp.k, need: 1, focus: true });
@@ -2034,7 +2055,7 @@ function buildPlan() {
 }
 // The plan is rebuilt when the day changes, and also when what it was built from changes (lessons finished on
 // another device, WaniKani data arriving after it was made): tasks already finished stay ticked.
-const planSig = () => lessonsPerDay() + '|' + wkPerDay() + '|' + done.size + '|' + (WK.ready ? 1 : 0) + '|' + (LS.get('ai.key', '') ? 1 : 0) + '|' + activeHabits().map(h => h.tag).join(',');
+const planSig = () => lessonsPerDay() + '|' + wkPerDay() + '|' + done.size + '|' + (WK.ready ? 1 : 0) + '|' + (LS.get('ai.key', '') ? 1 : 0) + '|' + activeHabits().map(h => h.tag).join(',') + (paused() ? '|vac' : '');
 function rebuildPlan(old) {
   const keep = new Set(old ? old.tasks.filter(taskDone).map(t => t.id) : []);
   const fresh = buildPlan(); fresh.sig = planSig();
@@ -2114,7 +2135,7 @@ const planCard = (compact) => { const { p, dn, all } = planStatus(); const next 
 routes.today = () => {
   const { p } = planStatus();
   main.innerHTML = `<h1>Today's plan</h1><p class="mute">Made fresh each morning from where you are: reviews first, then your weakest areas, then every skill. Tasks tick off on their own as you do them. Times are estimates that adjust to your own pace as you study.</p>
-    ${planCard(false)}
+    ${vacNote()}${planCard(false)}
     ${streakCard()}
     <p class="small mute">Did something outside the app, like WaniKani reviews on their site? Tap <b>Refresh plan</b> to sync and update it, or tap a task's circle to tick it off yourself.</p>
     <ol class="lessons plan-list">${p.tasks.map(x => { const ok = taskDone(x); return `<li class="${ok ? 'done' : ''}"><a href="${x.href}"><span class="num" data-tick="${x.id}" role="button" aria-label="${ok ? 'Mark not done' : 'Mark done'}">${ok ? '済' : x.icon}</span><span><b>${esc(x.t)}</b>${x.focus ? ' <span class="pill focus">Focus</span>' : ''}<br><span class="small mute">${esc(x.why)}</span></span><span class="small mute" style="text-align:right">${ok ? '' : '~' + fmtMin(taskMins(x))}${taskProg(x) ? '<br>' + taskProg(x) : ''}</span></a></li>`; }).join('')}</ol>
@@ -2729,6 +2750,7 @@ routes.settings = () => {
       <div class="field"><label for="wkans">WaniKani answers</label><select id="wkans"><option value="type">Type the answer</option><option value="flip">Flip cards (like Anki)</option></select><span class="small faint">With flip cards you think of the answer, show it, then press Wrong or Right. It counts on WaniKani just like a typed answer. Used in WaniKani reviews, lesson quizzes and extra study.</span></div>
       <div class="field"><label for="bt">Lesson batch size</label><select id="bt">${[3, 5, 7, 10, 15].map(n => `<option>${n}</option>`).join('')}</select></div>
       <div class="field"><label for="or">Review order</label><select id="or"><option value="random">Random</option><option value="level">Lower levels first</option></select></div>
+      <div class="field"><span style="font-weight:600;font-size:14px">Vacation mode</span>${paused() ? vacNote() : '<button class="btn" data-vac="on" type="button" style="align-self:flex-start">Pause my reviews</button>'}<span class="small faint">Pauses this app's grammar and handwriting reviews, so they don't pile up while you're away. When you resume, each one moves later by the time you were gone. Reviews that were already due will still be waiting. WaniKani reviews keep going; turn on WaniKani's own vacation mode for those.</span></div>
       <label class="check"><input type="checkbox" id="ap"> Read words out loud automatically</label>
       <p class="small faint" style="margin:0">Plays the reading in WaniKani lessons, and in reviews after you answer it. When this is off, use the Play reading button instead. Listening questions always play.</p></div>
     <div class="card set" id="keycard"><h3>Keyboard shortcuts</h3>

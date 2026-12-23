@@ -3,6 +3,16 @@
 // translations) and WaniKani item data are left as they are.
 (function () {
   var EXACT = {
+    "Vacation mode": "お休みモード",
+    "Vacation mode is on.": "お休みモードがオンです。",
+    "Vacation mode is on. Enjoy the break!": "お休みモードをオンにしました。ゆっくり休んでください！",
+    "Pause my reviews": "復習を一時停止する",
+    "Resume reviews": "復習を再開する",
+    "Paused": "一時停止中",
+    "Reviews paused": "復習は一時停止中",
+    "Your reviews are running again.": "復習を再開しました。",
+    "Their first review comes after you resume reviews.": "最初の復習は、復習を再開した後に来ます。",
+    "Pauses this app's grammar and handwriting reviews, so they don't pile up while you're away. When you resume, each one moves later by the time you were gone. Reviews that were already due will still be waiting. WaniKani reviews keep going; turn on WaniKani's own vacation mode for those.": "お休みの間に文法と手書きの復習がたまらないように、一時停止します。再開すると、休んだ時間の分だけ復習の予定が後ろにずれます。すでに来ていた復習はそのまま残ります。WaniKaniの復習は止まりません。WaniKaniのバケーションモードを使ってください。",
     "WaniKani answers": "WaniKaniの答え方",
     "Type the answer": "答えを入力する",
     "Flip cards (like Anki)": "カードをめくる(Ankiのように)",
@@ -386,6 +396,8 @@
     'Reread the lesson': 'レッスンを読み直す', 'See them': '見る'
   });
   var RX = [
+    [/^Grammar and handwriting reviews have been paused since (.+)\.$/, '文法と手書きの復習は$1から一時停止中です。'],
+    [/^Welcome back\. Your reviews moved (\d+) days? later\.$/, 'おかえりなさい。復習の予定を$1日後ろにずらしました。'],
     [/^(\d+) selected$/, '$1件選択中'],
     [/^(\d+) due now$/, '$1件 復習できます'], [/^(\d+) new · (\d+) waiting$/, '新しい$1件・残り$2件'], [/^Next (?!batch: |in |review |lesson: |story )(.+)$/, '次は $1'],
     [/^(\d+) learned\.$/, '$1件覚えました。'], [/^Review (\d+) of (\d+)$/, '復習 $1 / $2'], [/^Keep going \((\d+) left\)$/, '続ける(残り$1件)'],
