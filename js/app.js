@@ -378,7 +378,7 @@ function go() {
   const [name, ...rest] = h.split('-');
   let view = routes[h] ? h : routes[name] ? name : 'home';
   const arg = routes[h] ? '' : rest.join('-');
-  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', habit: 'home', chat: 'speak', greview: 'grammar', mined: 'grammar', write: 'grammar', draw: 'grammar', hw: 'grammar', 'hw-learn': 'grammar', 'hw-pick': 'grammar', 'hw-review': 'grammar', hwone: 'search' }[view] || view)));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', drill: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', habit: 'home', chat: 'speak', greview: 'grammar', mined: 'grammar', write: 'grammar', draw: 'grammar', hw: 'grammar', 'hw-learn': 'grammar', 'hw-pick': 'grammar', 'hw-review': 'grammar', hwone: 'search' }[view] || view)));
   main.className = 'furi-' + S.furi + ' view-' + view;
   routes[view](arg);
   PREFS.bar();
@@ -518,6 +518,7 @@ routes.home = () => {
       <a class="act" href="#write"><span class="ic" lang="ja" aria-hidden="true">書</span><span><b>Writing</b><span>English to Japanese</span></span></a>
       ${WK.ready && hwDeck().length ? `<a class="act" href="#hw"><span class="ic" lang="ja" aria-hidden="true">筆</span><span><b>Handwriting</b><span>${(() => { const d = hwDueList().length, n = hwNew().length; return d ? d + ' reviews due' : n ? n + ' new to learn' : 'Your WaniKani kanji and words by hand'; })()}</span></span></a>` : `<a class="act" href="#draw"><span class="ic" lang="ja" aria-hidden="true">筆</span><span><b>Handwriting</b><span>Draw kana and kanji, stroke by stroke</span></span></a>`}
       <a class="act" href="#practice"><span class="ic" lang="ja" aria-hidden="true">練</span><span><b>Mixed practice</b><span>${done.size ? '15 questions from ' + done.size + ' lessons' : 'Unlocks after lesson 1'}</span></span></a>
+      <a class="act" href="#drill"><span class="ic" lang="ja" aria-hidden="true">型</span><span><b>Drills</b><span>Conjugation, mix-ups, dictation, counters</span></span></a>
       <a class="act" href="#reading"><span class="ic" lang="ja" aria-hidden="true">読</span><span><b>Reading</b><span>${unlocked().length} passages${WK.ready ? ' + WaniKani sentences' : ''}</span></span></a>
       <a class="act" href="#listen"><span class="ic" lang="ja" aria-hidden="true">聴</span><span><b>Listening</b><span>Hear it, pick the meaning</span></span></a>
       <a class="act" href="#speak"><span class="ic" lang="ja" aria-hidden="true">話</span><span><b>Speaking</b><span>Say it out loud and get it checked</span></span></a>
@@ -1633,6 +1634,7 @@ function focusItems() {
   const gl = gLeeches().filter(x => !x.id.startsWith('v:')); if (gl.length) { const ids = [...new Set(gl.filter(x => x.id.startsWith('g:')).map(x => x.id.split(':')[1]))]; out.push({ t: `${gl.length} grammar review card${gl.length === 1 ? '' : 's'} keep slipping`, d: ids.length ? 'Missed again and again in reviews: ' + ids.slice(0, 3).map(id => plain(L[lessonIdx(id)].title)).join(', ') + '. Rereading the lesson usually fixes it.' : 'Saved sentences you keep missing in reviews. Look at them again in My saved sentences.', href: ids.length ? '#lesson-' + ids[0] : '#mined', b: ids.length ? 'Reread the lesson' : 'See them' }); }
   const wl = weakLessons();
   if (wl.length) out.push({ t: `Grammar to review: ${plain(wl[0].l.title)}`, d: `${Math.round(wl[0].a * 100)}% right in recent questions.${wl.length > 1 ? ` ${wl.length - 1} more lesson${wl.length > 2 ? 's' : ''} below 75%.` : ''}`, href: '#practice-weak', b: 'Practice weak grammar' });
+  const dw = Drills.weakest(); if (dw) out.push({ t: `Drill to repeat: ${dw.t}`, d: `Still slipping: ${dw.names}`, href: '#drill-' + dw.id, b: 'Drill it' });
   if (WK.ready) { const le = WK.leeches(30); if (le.length >= 3) out.push({ t: `${le.length} WaniKani leeches`, d: 'Items you keep getting wrong: ' + le.slice(0, 5).map(x => x.s.data.characters || x.s.data.slug).join('、'), href: '#extra-leeches', b: 'Drill leeches' }); }
   const rev = WK.ready ? WK.reviewQueue().length : 0; if (rev >= 50) out.push({ t: `${rev} reviews waiting`, d: 'Clearing reviews keeps new items from piling up.', href: '#review', b: 'Do reviews' });
   const st = STORIES.find(x => storyOpen(x) && !storiesRead.has(x.id)); if (st) out.push({ t: `Unread story: ${plain(st.title)}`, d: st.en + '. Reading longer text builds speed.', href: '#story-' + st.id, b: 'Read it' });
@@ -2226,6 +2228,7 @@ function buildPlan() {
   else if (k >= 1 && done.size > 1) t.push({ id: 'gprac', icon: '練', t: 'Mixed grammar practice', why: 'New grammar and old grammar in the same questions.', href: '#practice', need: 15 });
   const wl = weakLessons().filter(x => done.has(x.l.id)); if (wl.length) t.push({ id: 'weak', icon: '弱', t: `Weak grammar: ${plain(wl[0].l.title)}${wl.length > 1 ? ` and ${wl.length - 1} more` : ''}`, why: `You've been getting ${Math.round(wl[0].a * 100)}% right on it lately.`, href: '#practice-weak', need: 15, focus: true });
   const ah = activeHabits(); if (ah.length) t.push({ id: 'habit', icon: '癖', t: `Fix a habit: ${HABITS[ah[0].tag][0]}`, why: `It has come up ${ah[0].n} times in your answers.`, href: '#habit-' + ah[0].tag, need: 10, focus: true });
+  const dw = Drills.weakest(); if (dw) t.push({ id: 'drill', icon: '型', t: `Drill: ${dw.t}`, why: `Still slipping: ${dw.names}`, href: '#drill-' + dw.id, need: 10, focus: true });
   if (WK.ready && WK.leeches(10).length >= 3) t.push({ id: 'leech', icon: '蛭', t: 'Drill your WaniKani leeches', why: 'The items you keep missing, with no SRS change.', href: '#extra-leeches', need: 1, focus: true });
   if (done.size) {
     const st = STORIES.find(x => storyOpen(x) && !storiesRead.has(x.id));
@@ -2295,6 +2298,7 @@ function taskMins(task) {
     case 'speak': sec = left(task.need) * secsPer('speak', 35); break;
     case 'write': sec = left(task.need) * secsPer('write', 45); break;
     case 'draw': sec = left(task.need) * 40; break;
+    case 'drill': sec = left(task.need) * 15; break;
     case 'hwrev': sec = left(task.need) * 45; break;
     case 'hwles': sec = left(task.need) * 120; break;
     case 'chat': sec = left(task.need) * 50; break;
@@ -2304,7 +2308,7 @@ function taskMins(task) {
   return Math.max(1, Math.round(sec / 60));
 }
 const fmtMin = m => m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60 ? m % 60 + ' min' : '') : m + ' min';
-const taskProg = task => { if (taskDone(task)) return ''; const d = daylog(), v = { lesson: d.lesson, habit: d.habit, greview: d.greview, gprac: d.gprac, weak: d.weak, read: d.read, listen: d.listen, speak: d.speak, write: d.write, chat: d.chat, draw: d.draw }[task.id]; return task.need > 1 && v != null ? Math.min(v, task.need) + ' / ' + task.need : ''; };
+const taskProg = task => { if (taskDone(task)) return ''; const d = daylog(), v = { lesson: d.lesson, habit: d.habit, greview: d.greview, gprac: d.gprac, weak: d.weak, read: d.read, listen: d.listen, speak: d.speak, write: d.write, chat: d.chat, draw: d.draw, drill: d.drill }[task.id]; return task.need > 1 && v != null ? Math.min(v, task.need) + ' / ' + task.need : ''; };
 function goalStreak() { // days in a row the daily goal was met
  const g = LS.get('goaldays', []); let n = 0; const d = new Date(); if (!g.includes(today())) d.setDate(d.getDate() - 1); for (;;) { const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!g.includes(k)) break; n++; d.setDate(d.getDate() - 1); } return n; }
 function planStatus() {
@@ -2931,6 +2935,9 @@ routes.settings = () => {
     if (res === 'offline') toast('Saved. Couldn\'t reach Claude to test it right now.'); toast('Key saved on this device.'); go(); };
   const ad = $('#aidel'); if (ad) ad.onclick = () => { LS.del('ai.key'); LS.del('ai.keyAt'); LS.del('ai.ws'); go(); };
 };
+
+// ---------- drills (js/extra-drills.js, js/extra-drills-ui.js) ----------
+const Drills = ExtraDrills({ $, esc, LS, main, routes, go, L, S, TTS, WK, ruby, rubyRanges, kanaInput, sayBtn, mineBtn, icon, track, markStudied, bump, recordHabit, pairTag, unlocked, lessonSents, unknownIn, wkOn, sentParts, drillScope, lessonIdx, nextPlanHtml, keyHints, done: () => done, studyKanji: () => studyKanji, onLeave: f => { cleanup = f; } });
 
 // ---------- boot ----------
 (async () => {
