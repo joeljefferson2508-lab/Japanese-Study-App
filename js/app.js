@@ -3056,7 +3056,7 @@ routes.settings = () => {
 };
 
 // ---------- drills (js/extra-drills.js, js/extra-drills-ui.js) ----------
-const Drills = ExtraDrills({ $, esc, LS, main, routes, go, L, S, TTS, WK, ruby, rubyRanges, kanaInput, sayBtn, mineBtn, icon, track, markStudied, bump, recordHabit, pairTag, unlocked, lessonSents, unknownIn, wkOn, sentParts, drillScope, lessonIdx, nextPlanHtml, keyHints, done: () => done, studyKanji: () => studyKanji, onLeave: f => { cleanup = f; } });
+const Drills = ExtraDrills({ $, esc, LS, main, routes, go, L, S, TTS, WK, ruby, rubyRanges, kanaInput, sayBtn, mineBtn, icon, track, markStudied, bump, recordHabit, pairTag, unlocked, lessonSents, unknownIn, sentWords, wkOn, sentParts, drillScope, lessonIdx, nextPlanHtml, keyHints, done: () => done, studyKanji: () => studyKanji, onLeave: f => { cleanup = f; } });
 
 // ---------- boot ----------
 (async () => {

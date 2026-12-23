@@ -3,7 +3,7 @@
    Run: npm i kuromoji (anywhere), then  NODE_PATH=<that>/node_modules node tools/sentence_words.js */
 const fs = require('fs'), vm = require('vm'), path = require('path'), kuromoji = require('kuromoji');
 const R = path.join(__dirname, '..') + '/', ctx = { window: {} }; vm.createContext(ctx);
-for (const f of ['lessons', 'unit2a', 'unit2b', 'unit3a', 'unit3b', 'unit4a', 'unit4b', 'drills', 'stories']) vm.runInContext(fs.readFileSync(R + 'data/' + f + '.js', 'utf8'), ctx);
+for (const f of ['lessons', 'unit2a', 'unit2b', 'unit3a', 'unit3b', 'unit4a', 'unit4b', 'drills', 'extra-drills', 'stories']) vm.runInContext(fs.readFileSync(R + 'data/' + f + '.js', 'utf8'), ctx);
 const drillSents = ids => ids.flatMap(id => (ctx.window.DRILLS[id] || { e: [] }).e.map(e => e[0].replace(/[\[\]]/g, ''))); // practice sentences (data/drills.js)
 const SKIPK = ['points', 'core', 'why', 'blurb', 'tk', 'dolly', 'title', 'short', 'en', 'note', 'tip', 'table'];
 const strs = (o, out = []) => { if (typeof o === 'string') { if (/\{[^|}]+\|/.test(o)) out.push(o); } else if (Array.isArray(o)) o.forEach(x => strs(x, out)); else if (o && typeof o === 'object') for (const k in o) { if (!SKIPK.includes(k)) strs(o[k], out); } return out; };
@@ -12,7 +12,7 @@ const K = /[一-龯々]/;
 kuromoji.builder({ dicPath: path.dirname(require.resolve('kuromoji')) + '/../dict' }).build((e, tk) => {
   if (e) throw e;
   const out = {};
-  for (const src of new Set(strs([ctx.window.LESSONS, ctx.window.STORIES]).concat(drillSents(Object.keys(ctx.window.DRILLS))))) {
+  for (const src of new Set(strs([ctx.window.LESSONS, ctx.window.STORIES]).concat(drillSents(Object.keys(ctx.window.DRILLS)), Object.values(ctx.window.XDATA.twins).flat().flatMap(t => [t[0], t[3]]).map(s => s.replace(/[\[\]]/g, ''))) )) {
     // plain text plus, for each character, the reading the markup gives it
     let plain = '', rd = [];
     src.replace(/\{([^|}]+)\|([^}]+)\}|([^{]+)/g, (_, b, r, t) => { if (b) { plain += b; rd.push({ at: plain.length - b.length, len: b.length, r }); } else plain += t; return ''; });

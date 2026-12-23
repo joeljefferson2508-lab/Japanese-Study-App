@@ -143,7 +143,8 @@ window.ExtraDrills = function (app) {
   }
 
   // ---------- mix-ups ----------
-  const fitsNow = jp => Grammar.fits(jp, app.done()) && !unknownIn(jp).length;
+  // only finished grammar, and only words you know: from WaniKani and the app when it's connected, else from finished lessons
+  const fitsNow = jp => { const sc = drillScope(-1); return Grammar.fits(jp, app.done()) && (wkOn() ? !unknownIn(jp).length : (app.sentWords(jp) || []).every(([w]) => sc.known(w))); };
   // look-alike kanji you can be asked about: ones started on WaniKani when it's connected, else ones in your finished lessons
   function kanjiGroups() {
     const known = wkOn() ? studyKanji() : new Set(unlocked().flatMap(lessonSents).map(([jp]) => plain(jp)).join('')), out = [];
