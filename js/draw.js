@@ -1,11 +1,11 @@
 // Handwriting: draw a kana or kanji with your finger or mouse, one stroke at a time, and each stroke is checked
-// against the stroke-order data (KanjiVG, data/strokes/<codepoint>.json) for shape, place, direction and order.
+// against the stroke-order data (KanjiVG, data/strokes/<codepoint>.json; js/offline.js has the copy for when there's no connection) for shape, place, direction and order.
 (function () {
   const NS = 'http://www.w3.org/2000/svg', N = 24;
   const cache = new Map();
   const file = ch => 'data/strokes/' + ch.codePointAt(0).toString(16).padStart(5, '0') + '.json';
   function load(ch) {
-    if (!cache.has(ch)) cache.set(ch, fetch(file(ch)).then(r => { if (!r.ok) throw new Error('no data'); return r.json(); }).catch(e => { cache.delete(ch); throw e; }));
+    if (!cache.has(ch)) cache.set(ch, Offline.strokes(ch, file(ch)).catch(e => { cache.delete(ch); throw e; }));
     return cache.get(ch);
   }
   // a hidden SVG to measure paths in
@@ -97,6 +97,6 @@
       strokes: paths.length
     };
   }
-  const has = ch => fetch(file(ch), { method: 'HEAD' }).then(r => r.ok).catch(() => false);
+  const has = ch => load(ch).then(() => true, () => false);
   window.Draw = { load, board, has };
 })();

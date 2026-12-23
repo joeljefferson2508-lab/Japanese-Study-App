@@ -15,7 +15,10 @@ A personal, installable web app (PWA) for studying Japanese on phone and desktop
 Open the GitHub Pages URL, then:
 - iPhone/iPad (Safari): Share → Add to Home Screen
 - Android (Chrome): menu → Install app
-- Windows/Mac/Linux (Chrome or Edge): install icon in the address bar
+- Windows: run Michi-Setup from the [latest release](https://github.com/joeljefferson2508-lab/Japanese-Study-App/releases/latest). Recordings, the speech checker, fonts and stroke order are built in
+- Mac/Linux (Chrome or Edge): install icon in the address bar
+
+On phones and other installs, the same files are saved by themselves the first time the app is open with a connection.
 
 ## WaniKani token
 Settings → paste a personal access token from https://www.wanikani.com/settings/personal_access_tokens

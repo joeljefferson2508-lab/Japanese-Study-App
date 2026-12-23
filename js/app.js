@@ -302,9 +302,9 @@ const TTS = {
   },
   // Recorded audio (audio/*.mp3, made with tools/record_audio.py): the natural voice for every lesson sentence
   rec: null,
-  loadRec() { if (!TTS.rec) TTS.rec = fetch('audio/index.json').then(r => r.ok ? r.json() : { files: {} }).catch(() => ({ files: {} })); return TTS.rec; },
+  loadRec() { if (!TTS.rec) TTS.rec = Promise.all([fetch('audio/index.json').then(r => r.ok ? r.json() : {}).catch(() => ({})), Offline.builtIn()]).then(([web, own]) => ({ files: { ...own, ...web.files } })); return TTS.rec; },
   fnv(t) { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(t)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); },
-  async speakRec(text, btn, rate) { const idx = await TTS.loadRec(); const h = TTS.fnv(text); if (!idx.files || !idx.files[h]) return false; await TTS.playUrl('audio/' + h + '.mp3', btn, rate); return true; },
+  async speakRec(text, btn, rate) { const idx = await TTS.loadRec(); const h = TTS.fnv(text); if (!idx.files || !idx.files[h]) return false; await TTS.playUrl(await Offline.audioUrl(h), btn, rate); return true; },
   // Always resolves: true once something played, false when no voice could play it (then the caller can show the text),
   // null when the browser wants a tap first.
   speak(text, btn, rate) {
@@ -1583,7 +1583,7 @@ routes.speak = () => {
   main.innerHTML = `<h1>Speaking</h1><p class="mute">Say sentences out loud. Read aloud shows the sentence; shadowing plays it first and you repeat it. ${Speech.can() ? 'Your browser listens and checks how close you were.' : Speech.canRecord() ? 'Record yourself, then compare with the natural voice.' : 'Say it, then mark yourself.'} Sentences come from lessons you've finished.</p>
     <div class="seg" role="group" aria-label="Mode" style="margin-bottom:12px"><button data-m="read" aria-pressed="${mode === 'read'}">Read aloud</button><button data-m="shadow" aria-pressed="${mode === 'shadow'}">Shadowing</button></div>
     ${Speech.lastWhy ? `<p class="small warnline">${Speech.lastWhy} For now you record yourself and compare.</p>` : ''}
-    ${!Speech.local() && window.Whisper && Whisper.supported() ? `<div class="notice"><span class="sp">For more accurate checking, set up the built-in speech checker. It checks the exact sentence you're saying instead of guessing what you said, and points at the part that was off.</span><a class="btn" href="#settings">Set it up</a></div>` : ''}
+    ${!Speech.local() && window.Whisper && Whisper.supported() && !Offline.auto() ? `<div class="notice"><span class="sp">For more accurate checking, set up the built-in speech checker. It checks the exact sentence you're saying instead of guessing what you said, and points at the part that was off.</span><a class="btn" href="#settings">Set it up</a></div>` : ''}
     <div id="quiz"></div>
     <details class="card" style="margin-top:14px"><summary>Speaking not working? Check your microphone</summary><p class="small mute">Tests the microphone first, then the browser's Japanese speech checker, and says what's wrong.</p><button class="btn" id="mictest">${micIcon} Run the check</button><div id="micres" class="small" style="margin-top:10px"></div></details>`;
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { sessionStorage.setItem('speakMode', b.dataset.m); LS.del('quiz.speak'); go(); });
@@ -2420,7 +2420,7 @@ async function shadowRun(lines, btn, els, check = false) {
 const Pitch = {
   map: null, p: null,
   load() {
-    if (!Pitch.p) Pitch.p = fetch('data/pitch.txt').then(r => r.ok ? r.text() : '').then(t => {
+    if (!Pitch.p) Pitch.p = Offline.data('data/pitch.txt').then(r => r.text()).then(t => {
       const m = new Map();
       for (const line of t.split('\n')) { const [w, r, a] = line.split('\t'); if (!a) continue; let l = m.get(w); if (!l) m.set(w, l = []); l.push([Kana.kataToHira(r || w), a.trim()]); }
       Pitch.map = m; fillPitch(document); return m;
@@ -3067,7 +3067,6 @@ const Drills = ExtraDrills({ $, esc, LS, main, routes, go, L, S, TTS, WK, ruby, 
   if (S.pitch !== false) setTimeout(() => Pitch.load(), 1500);
   doSync(false);
   if (window.Offline) Offline.boot();
-  if (window.Whisper) Whisper.boot();
   setInterval(() => { if (location.hash === '' || location.hash === '#home') doSync(false); }, 10 * 60000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const hadSW = !!navigator.serviceWorker.controller;

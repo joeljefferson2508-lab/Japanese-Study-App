@@ -1,7 +1,8 @@
 // Optional AI grading for written answers, using the learner's own Anthropic API key.
 // The key is stored only in this browser (localStorage) and sent only to api.anthropic.com.
 // Loaded on demand with import(), so the app works fully without it.
-import Anthropic from 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk/+esm';
+// js/vendor/anthropic.js is @anthropic-ai/sdk 1.25.0 bundled with esbuild (--bundle --minify --format=esm)
+import Anthropic from './vendor/anthropic.js';
 
 // Always send the key as an API key (x-api-key), never as a bearer token, and turn API errors into plain advice.
 // Identity-backed keys that cover several workspaces also need the workspace ID (saved in Settings).
