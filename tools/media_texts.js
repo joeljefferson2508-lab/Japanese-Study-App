@@ -1,6 +1,6 @@
 /* Real books for Media checkpoints: turns the Aozora Bunko texts in tools/media/*.txt into data/media-texts.js, with
    the book's own furigana and a look-up entry for every word (same format as data/glossary.js):
-     MEDIA_TEXTS.w = [[dictionary form, reading, meaning], ...]
+     MEDIA_WORDS (data/media-words.js) = the words and expressions to know before each book
      MEDIA_TEXTS.t = { id: { paras: [{ k: 'h' heading | 's' sign or song | 'p', s: [[japanese with {kanji|reading}, "len.key ..."], ...] }], src: [colophon lines] } }
    Run: NODE_PATH=<kuromoji>/node_modules JMDICT=/tmp/jmdict.jsonl node tools/media_texts.js  (see tools/glossary.js for both)
    Texts: public domain, from Aozora Bunko (https://www.aozora.gr.jp/). JMdict: (c) EDRDG, CC BY-SA 4.0. */
@@ -11,7 +11,8 @@ const hira = s => (s || '').replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.cha
 
 // fixes.json: `whole` = pieces of text to keep together that the tokenizer splits badly, `word` = dictionary forms whose
 // first JMdict match is the wrong word here. Both are [reading, meaning].
-const { whole: FIX, word: WORD } = JSON.parse(fs.readFileSync(DIR + 'fixes.json', 'utf8'));
+const { whole: FIX, word: WORD, basic, phrases: PHRASES } = JSON.parse(fs.readFileSync(DIR + 'fixes.json', 'utf8'));
+const BASIC = new Set(basic.split(' ')); // `basic` = words the grammar lessons teach: nothing to learn before reading
 
 // ---------- Aozora format ----------
 function parse(file) {
@@ -52,20 +53,27 @@ function look(lemma, hint, pos) {
   const e = c.slice().sort((a, b) => score(b) - score(a))[0];
   if (!kanji && !e.p && !e.uk && e.k.length) return null; // a rare kanji word is never what a kana word means
   const r = kanji ? (hint && e.r.find(x => x === hint)) || (hint && e.r.find(x => x[0] === hint[0])) || e.r[0] : lemma, g = e.g[0].join('; ');
-  return [r, g.length > 90 ? g.slice(0, 88).replace(/;[^;]*$/, '') : g];
+  return [r, g.length > 90 ? g.slice(0, 88).replace(/;[^;]*$/, '') : g, forms(e, lemma)];
+}
+// other spellings of a word, so knowing 言う counts for 云う, and 暖かい for あたたかい
+const forms = (e, lemma) => [...new Set([...e.k, ...(e.uk ? e.r : [])])].filter(x => x !== lemma && !/[ァ-ヶ]/.test(x));
+// a hand-written meaning still gets its spellings from the dictionary entry with the same reading
+function formsOf(lemma, r) {
+  const es = (byK.get(lemma) || []).filter(e => e.r.includes(r || lemma)), e = es.length ? es : (byR.get(lemma) || []).filter(e => e.p && e.uk);
+  return e.length === 1 ? forms(e[0], lemma) : [];
 }
 const words = [], wIdx = new Map(), miss = new Map();
 function key(lemma, hint, where, pos) {
   const id = lemma + '|' + (hint || '') + '|' + (pos === '動詞'); if (wIdx.has(id)) return wIdx.get(id);
   let hit = FIX[lemma] || WORD[lemma + (pos === '動詞' ? ':v' : '')] || WORD[lemma] || (/^[ぁ-んァ-ヶ]$/.test(lemma) ? null : look(lemma, hint, pos));
   const U = { え: 'う', け: 'く', げ: 'ぐ', せ: 'す', て: 'つ', ね: 'ぬ', べ: 'ぶ', め: 'む', れ: 'る' };
-  if (!hit && /[えけげせてねべめれ]る$/.test(lemma)) { const h = look(lemma.slice(0, -2) + U[lemma.slice(-2, -1)], hint); if (h) hit = [h[0].slice(0, -1) + lemma.slice(-2), 'can ' + h[1].replace(/^to /, '').split(';')[0]]; }
+  if (!hit && /[えけげせてねべめれ]る$/.test(lemma)) { const h = look(lemma.slice(0, -2) + U[lemma.slice(-2, -1)], hint); if (h) hit = [h[0].slice(0, -1) + lemma.slice(-2), 'can ' + h[1].replace(/^to /, '').split(';')[0], [lemma.slice(0, -2) + U[lemma.slice(-2, -1)], ...h[2]]]; }
   if (!hit && /^[おご御]/.test(lemma)) hit = look(lemma.slice(1), null);
   if (!hit && /[とはに]$/.test(lemma)) hit = look(lemma.slice(0, -1), null);
   if (hit && !hit[1]) { wIdx.set(id, '-'); return '-'; } // listed as "nothing to look up"
   if (!hit) { miss.set(lemma, where); wIdx.set(id, '-'); return '-'; }
-  const row = [lemma, hit[0] === lemma ? '' : hit[0], hit[1]], same = words.findIndex(x => x.join('|') === row.join('|'));
-  if (same < 0) words.push(row);
+  const row = [lemma, hit[0] === lemma ? '' : hit[0], hit[1]], same = words.findIndex(x => x.slice(0, 3).join('|') === row.join('|'));
+  if (same < 0) words.push([...row, BASIC.has(lemma) ? '*' : (hit[2] || formsOf(lemma, row[1])).join(' ')]);
   const n = same < 0 ? words.length - 1 : same; wIdx.set(id, n); return n;
 }
 const WHOLE = new RegExp('(' + Object.keys(FIX).filter(w => w.length > 1).sort((a, b) => b.length - a.length).join('|') + ')');
@@ -96,14 +104,17 @@ kuromoji.builder({ dicPath: path.dirname(require.resolve('kuromoji')) + '/../dic
     if (units.reduce((n, u) => n + u.len, 0) !== t.length) throw new Error('lengths: ' + t);
     return units.map(u => u.len + '.' + u.k).join(' ');
   };
-  const out = {};
+  const out = {}, need = {};
   for (const f of fs.readdirSync(DIR).filter(x => x.endsWith('.txt')).sort()) {
     const { paras, src } = parse(f), id = f.slice(0, -4);
     out[id] = { paras: paras.map(p => ({ k: p.k, s: sentences(p.text).map(s => [s, p.k === 'h' ? '' : code(s)]) })), src };
     const join = out[id].paras.map(p => p.s.map(x => plain(x[0])).join('')).join(''); if (join !== plain(paras.map(p => p.text).join(''))) throw new Error(id + ': text lost while splitting');
     const units = out[id].paras.flatMap(p => p.s).flatMap(x => x[1].split(' ')).filter(u => /\.\d+$/.test(u));
+    need[id] = [...new Set(units.map(u => +u.split('.')[1]))];
+    for (const [w, , ex] of PHRASES[id] || []) if (!plain(join).includes(ex)) throw new Error(id + ': no "' + ex + '" for ' + w);
     console.log(id, join.length + ' characters,', units.length + ' words to look up,', new Set(units.map(u => u.split('.')[1])).size, 'different');
   }
-  fs.writeFileSync(R + 'data/media-texts.js', '/* Generated by tools/media_texts.js. Books: public domain, from Aozora Bunko. Word meanings: JMdict (c) EDRDG, CC BY-SA 4.0. */\nwindow.MEDIA_TEXTS = ' + JSON.stringify({ w: words, t: out }) + ';\n');
+  fs.writeFileSync(R + 'data/media-texts.js', '/* Generated by tools/media_texts.js. Books: public domain, from Aozora Bunko. Word meanings: JMdict (c) EDRDG, CC BY-SA 4.0. */\nwindow.MEDIA_TEXTS = ' + JSON.stringify({ t: out }) + ';\n');
+  fs.writeFileSync(R + 'data/media-words.js', '/* Generated by tools/media_texts.js: what to know before each book. w: [word, reading, meaning, other spellings (* = taught by grammar lessons)], t: its words in order, x: expressions no lesson teaches. JMdict (c) EDRDG, CC BY-SA 4.0. */\nwindow.MEDIA_WORDS = ' + JSON.stringify({ w: words, t: need, x: PHRASES }) + ';\n');
   console.log(words.length + ' words; not found: ' + [...miss].map(([w, s]) => w + ' (' + s.slice(0, 40) + ')').join('\n  '));
 });

@@ -3,14 +3,19 @@
 //   text   a real book in the app (data/media-texts.js, loaded when opened): read it, then a test
 //   audio  a real recording: listen without the text, then a test
 //   others something you read, watch or hear outside the app: a short report afterwards
-// Results are in LS 'media': {id: {best, passed: time, look: words looked up, rep: {title, say, line, at}}}.
+// Books and recordings are assigned only when nothing in them is new: the lessons are done, every word is known
+// (data/media-words.js) and the expressions no lesson teaches have been learned. What's missing is taught first (words()).
+// Results are in LS 'media': {id: {best, passed: time, look: words looked up, x: expressions learned, rep: {title, say, line, at}}}.
 // app.js calls MediaGoals(app) with the helpers it shares.
 window.MediaGoals = function (app) {
   const { $, esc, LS, main, routes, go, L, WK, TTS, ruby, plain, shuffle, lessonIdx, runQuiz, resumable, showLookup, closeLookup, glossJp, GL, bump, markStudied, toast } = app;
   const isDone = id => app.done().has(id);
-  const LV = 'https://archive.org/download/';
+  const MW = window.MEDIA_WORDS || { w: [], t: {}, x: {} };
+  const BATCH = 10; // new words a day for the next piece
 
-  // g: the lesson it needs, wk: the WaniKani level where most of its kanji are known (both estimates)
+  // g: the lesson it needs. For books and recordings that is the last lesson whose grammar they use; for the rest it's an estimate.
+  // wk: the WaniKani level it belongs to. For books and recordings, the level where few enough words are left to teach them here.
+  // audio: names of recordings built into the app, audio/<hash of the name>.mp3 (tools/media/recordings.json)
   const LIST = [
     { id: 'comprehensible', kind: 'YouTube', name: 'Comprehensible Japanese (beginner videos)', why: 'Simple stories told with pictures and gestures.', g: 'polite-form', wk: 0 },
     { id: 'tadoku1', kind: 'Reading', name: 'Graded readers, levels 0 and 1 (Tadoku books)', why: 'Short stories with furigana, in plain and polite Japanese.', g: 'adverbs-endings', wk: 3 },
@@ -19,17 +24,17 @@ window.MediaGoals = function (app) {
     { id: 'yotsuba', kind: 'Manga', name: 'よつばと！ (Yotsuba&!)', why: 'Everyday casual speech, furigana on every kanji. The classic first manga.', g: 'casual-speech', wk: 8 },
     { id: 'song1', kind: 'Song', name: 'A Japanese children\'s song (e.g. どんぐりころころ)', why: 'Short, slow and clear. Your first whole song by ear.', g: 'casual-speech', wk: 6 },
     { id: 'teppei', kind: 'Podcast', name: 'Nihongo con Teppei (the main show)', why: 'Natural speed, casual and polite speech.', g: 'keigo', wk: 10 },
-    { id: 'kyonen', kind: 'Short story', text: 'kyonen', name: '去年の木 (Last Year\'s Tree)', by: '新美南吉 (Nankichi Niimi)', why: 'Your first real story by a Japanese author. Two pages, few kanji.', g: 'seems-hearsay', wk: 5 },
-    { id: 'amedama', kind: 'Short story', text: 'amedama', name: '飴だま (The Candy)', by: '新美南吉 (Nankichi Niimi)', why: 'A mother, two children and a samurai share a ferry. Three pages.', g: 'seems-hearsay', wk: 8 },
+    { id: 'kyonen', kind: 'Short story', text: 'kyonen', name: '去年の木 (Last Year\'s Tree)', by: '新美南吉 (Nankichi Niimi)', why: 'Your first real story by a Japanese author. Two pages, few kanji.', g: 'seems-hearsay', wk: 8 },
+    { id: 'amedama', kind: 'Short story', text: 'amedama', name: '飴だま (The Candy)', by: '新美南吉 (Nankichi Niimi)', why: 'A mother, two children and a samurai share a ferry. Three pages.', g: 'timing', wk: 10 },
     { id: 'shirokuma', kind: 'Anime', name: 'しろくまカフェ (Polar Bear Café), Japanese subtitles', why: 'Slow, everyday conversation and wordplay.', g: 'seems-hearsay', wk: 12 },
     { id: 'nhkeasy', kind: 'News', name: 'NHK News Web Easy', why: 'Real news rewritten simply, with furigana and audio.', g: 'seems-hearsay', wk: 15 },
     { id: 'shonen', kind: 'Manga', name: 'Shōnen manga with furigana (e.g. ワンピース, 鬼滅の刃)', why: 'Furigana helps with kanji; the challenge is casual grammar and slang.', g: 'mama', wk: 15 },
-    { id: 'tebukuro', kind: 'Story', text: 'tebukuro', name: '手袋を買いに (Buying Mittens)', by: '新美南吉 (Nankichi Niimi)', why: 'A fox cub goes to town alone. A classic every Japanese child knows, about nine pages.', g: 'mama', wk: 18 },
+    { id: 'tebukuro', kind: 'Story', text: 'tebukuro', name: '手袋を買いに (Buying Mittens)', by: '新美南吉 (Nankichi Niimi)', why: 'A fox cub goes to town alone. A classic every Japanese child knows, about nine pages.', g: 'formal-dearu', wk: 25 },
     { id: 'ghibli', kind: 'Film', name: 'Studio Ghibli films (e.g. 魔女の宅急便), Japanese subtitles', why: 'Clear speech, everyday and polite language.', g: 'mama', wk: 20 },
-    { id: 'rousoku', kind: 'Audiobook', text: 'rousoku', audio: [LV + 'yonen_dowa1_um_librivox/yonendowa1_03_akairosoku_niimi_64kb.mp3'], mins: 4, name: '赤い蝋燭 (The Red Candle)', by: '新美南吉 (Nankichi Niimi)', why: 'Your first real story by ear only: four minutes, read by a person.', g: 'formal-dearu', wk: 12 },
-    { id: 'chumon', kind: 'Story', text: 'chumon', name: '注文の多い料理店 (The Restaurant of Many Orders)', by: '宮沢賢治 (Kenji Miyazawa)', why: 'Two hunters find a strange restaurant. School textbooks have carried it for decades. About 14 pages.', g: 'ya-inaya', wk: 25 },
+    { id: 'rousoku', kind: 'Audiobook', text: 'rousoku', audio: ['media:rousoku-1'], mins: 4, name: '赤い蝋燭 (The Red Candle)', by: '新美南吉 (Nankichi Niimi)', why: 'Your first real story by ear only: four minutes, read by a person.', g: 'formal-dearu', wk: 20 },
+    { id: 'chumon', kind: 'Story', text: 'chumon', name: '注文の多い料理店 (The Restaurant of Many Orders)', by: '宮沢賢治 (Kenji Miyazawa)', why: 'Two hunters find a strange restaurant. School textbooks have carried it for decades. About 14 pages.', g: 'ya-inaya', wk: 35 },
     { id: 'lightnovel', kind: 'Novel', name: 'Light novels (e.g. 魔女の旅々)', why: 'Few furigana, long descriptive sentences.', g: 'other-advanced', wk: 30 },
-    { id: 'gon', kind: 'Audiobook', text: 'gon', audio: [1, 2, 3, 4, 5, 6].map(n => LV + `gongitsune_um_librivox/gongitsune_0${n}_niimi_64kb.mp3`), mins: 16, name: 'ごん狐 (Gon, the Little Fox)', by: '新美南吉 (Nankichi Niimi)', why: 'Sixteen minutes by ear, no text. Nearly everyone in Japan reads this one in fourth grade.', g: 'other-advanced', wk: 32 },
+    { id: 'gon', kind: 'Audiobook', text: 'gon', audio: [1, 2, 3, 4, 5, 6].map(n => 'media:gon-' + n), mins: 16, name: 'ごん狐 (Gon, the Little Fox)', by: '新美南吉 (Nankichi Niimi)', why: 'Sixteen minutes by ear, no text. Nearly everyone in Japan reads this one in fourth grade.', g: 'other-advanced', wk: 35 },
     { id: 'drama', kind: 'TV', name: 'Dramas and variety shows without subtitles', why: 'Fast, natural speech with slang.', g: 'native-story', wk: 30 },
     { id: 'nhk', kind: 'News', name: 'NHK News (regular) and news podcasts', why: 'Formal vocabulary and written-style grammar.', g: 'native-news', wk: 40 },
     { id: 'kumo', kind: 'Literature', text: 'kumo', name: '蜘蛛の糸 (The Spider\'s Thread)', by: '芥川龍之介 (Ryūnosuke Akutagawa)', why: 'Literary, very polite narration and rare kanji. Seven dense pages.', g: 'native-story', wk: 42 },
@@ -139,29 +144,45 @@ window.MediaGoals = function (app) {
   const res = id => all()[id] || {};
   const put = (id, r) => { const d = all(); d[id] = { ...d[id], ...r }; LS.set('media', d); };
   const passed = m => !!res(m.id).passed;
+  // Words of a book: known, still in reviews (here or on WaniKani), or new. app.wordState(spellings) says which.
+  function wordsOf(m) {
+    const out = { n: 0, ok: 0, rev: 0, fresh: [], x: !(MW.x[m.text] || []).length || !!res(m.id).x };
+    for (const i of MW.t[m.text] || []) {
+      const [w, , , alt] = MW.w[i]; if (alt === '*') continue; // taught by the grammar lessons
+      const s = app.wordState([w, ...(alt ? alt.split(' ') : [])]); out.n++;
+      if (s === 'ok') out.ok++; else if (s) out.rev++; else out.fresh.push(i);
+    }
+    return out;
+  }
   function status(m) {
     const left = L.slice(0, m.gi + 1).filter(l => !isDone(l.id)).length;
-    const lvl = WK.user ? +WK.user.level : null, lvLeft = lvl == null ? (m.wk ? m.wk : 0) : Math.max(0, m.wk - lvl);
-    const gp = (m.gi + 1 - left) / (m.gi + 1), wp = m.wk ? Math.min(1, (lvl || 0) / m.wk) : 1;
-    return { ready: !left && !lvLeft, left, lvLeft, lvl, p: (gp + wp) / 2 };
+    const lvl = WK.user ? +WK.user.level : null, lvLeft = lvl == null ? (m.text ? 0 : m.wk) : Math.max(0, m.wk - lvl);
+    const w = m.text && !passed(m) ? wordsOf(m) : null, open = !left && !lvLeft; // open: time to learn what's missing
+    const gp = (m.gi + 1 - left) / (m.gi + 1), wp = w ? w.ok / Math.max(1, w.n) : m.wk ? Math.min(1, (lvl || 0) / m.wk) : 1;
+    return { ready: open && (!w || (w.ok === w.n && w.x)), open, left, lvLeft, lvl, w, p: Math.min(w ? 0.99 : 1, (gp + wp) / 2) };
   }
-  // for Home (the next thing coming up) and Today's plan (a piece in the app you're ready for)
+  // for Home: the next thing coming up
   const next = () => LIST.find(m => !m.goal && !passed(m) && !status(m).ready) || LIST.find(m => !passed(m));
-  const task = () => LIST.find(m => m.text && !passed(m) && status(m).ready) || null;
+  // for Today's plan: a piece you know everything in, or else the next words for the first piece you're at the level for
+  function task() {
+    const l = LIST.filter(m => m.text && !passed(m)).map(m => [m, status(m)]), r = l.find(([, s]) => s.ready); if (r) return { m: r[0] };
+    const o = l.find(([, s]) => s.open); if (!o) return null;
+    const { fresh, x } = o[1].w, n = Math.min(BATCH, fresh.length); return n || !x ? { m: o[0], words: n } : null;
+  }
   const mins = m => m.mins ? m.mins + 5 : m.text ? { kyonen: 8, amedama: 9, tebukuro: 25, chumon: 35, kumo: 25, kokoro: 45 }[m.id] : 30;
 
-  const leftText = (m, s) => [s.left ? `Finish ${s.left} more lesson${s.left === 1 ? '' : 's'} (through ${esc(plain(L[m.gi].title))})` : '', s.lvLeft ? (s.lvl == null ? `Reach WaniKani level ${m.wk}` : `${s.lvLeft} more WaniKani level${s.lvLeft === 1 ? '' : 's'} (level ${m.wk})`) : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ');
+  const leftText = (m, s) => [s.left ? `Finish ${s.left} more lesson${s.left === 1 ? '' : 's'} (through ${esc(plain(L[m.gi].title))})` : '', s.lvLeft ? (s.lvl == null ? `Reach WaniKani level ${m.wk}` : `${s.lvLeft} more WaniKani level${s.lvLeft === 1 ? '' : 's'} (level ${m.wk})`) : '', s.w && s.w.ok < s.w.n ? `${s.w.ok} of ${s.w.n} words known` : '', s.open && s.w && !s.w.x ? 'Learn its expressions' : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ');
   const day = t => new Date(t).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
   function row(m) {
     const s = status(m), r = res(m.id), ok = !!r.passed;
-    return `<li class="${ok ? 'done' : ''}"><a href="#media-${m.id}"><span class="num" lang="ja">${ok ? '済' : s.ready ? '可' : Math.round(s.p * 100) + '%'}</span><span><span class="pill">${m.kind}</span> <b data-raw>${esc(m.name)}</b><br><span class="small mute">${esc(m.why)}</span><br><span class="small">${ok ? `<span>Done ${day(r.passed)}</span>` : s.ready ? '<span>You should be ready for this</span>' : leftText(m, s)}</span></span><span class="small mute mwhere">${m.audio ? 'Listen here' : m.text ? 'Read here' : ''}</span></a></li>`;
+    return `<li class="${ok ? 'done' : ''}"><a href="#media-${m.id}"><span class="num" lang="ja">${ok ? '済' : s.ready ? '可' : Math.round(s.p * 100) + '%'}</span><span><span class="pill">${m.kind}</span> <b data-raw>${esc(m.name)}</b><br><span class="small mute">${esc(m.why)}</span><br><span class="small">${ok ? `<span>Done ${day(r.passed)}</span>` : s.ready ? (m.text ? '<span>Ready: you know every word and all the grammar</span>' : '<span>You should be ready for this</span>') : leftText(m, s)}</span></span><span class="small mute mwhere">${m.audio ? 'Listen here' : m.text ? 'Read here' : ''}</span></a></li>`;
   }
 
   function hub() {
     const goals = LIST.filter(m => m.goal), rest = LIST.filter(m => !m.goal), did = rest.filter(passed), open = rest.filter(m => !passed(m)), ready = open.filter(m => status(m).ready), later = open.filter(m => !status(m).ready);
     const sec = (h, l) => l.length ? `<h2>${h}</h2><ol class="lessons media">${l.map(row).join('')}</ol>` : '';
-    main.innerHTML = `<h1>Media checkpoints</h1><p class="mute">Real Japanese for every level, leading up to four end goals. Each one asks you to show you understood it. When something should feel comfortable is an estimate from your lessons and WaniKani level, and you can open any of them early.</p>
-      ${!WK.user ? '<p class="small">Connect WaniKani in Settings so kanji level counts too.</p>' : ''}
+    main.innerHTML = `<h1>Media checkpoints</h1><p class="mute">Real Japanese for every level, leading up to four end goals. Each one asks you to show you understood it. </p><p class="mute">The stories and recordings in the app are assigned in Today's plan once you know every word and all the grammar in them. When you're close, the last words are taught first. For things outside the app, the level is an estimate.</p>
+      ${!WK.user ? '<p class="small">Connect WaniKani in Settings so the words you know there count too.</p>' : ''}
       <h2>Your end goals</h2><p class="small mute">Finish all four and you can say you're literate in Japanese. <span>${goals.filter(passed).length} of ${goals.length} done.</span></p><ol class="lessons media goals">${goals.map(row).join('')}</ol>
       ${sec('Ready for you', ready)}${sec('On the way', later)}${sec('Finished', did)}`;
   }
@@ -174,7 +195,7 @@ window.MediaGoals = function (app) {
       const s = document.createElement('script'); s.src = 'data/media-texts.js';
       s.onload = () => {
         // their words join the look-up list the stories use, so the same tap-to-look-up works
-        const T = window.MEDIA_TEXTS, at = GL.w.length; GL.w.push(...T.w);
+        const T = window.MEDIA_TEXTS, at = GL.w.length; GL.w.push(...MW.w.map(w => w.slice(0, 3)));
         for (const t of Object.values(T.t)) for (const p of t.paras) for (const [jp, code] of p.s) if (code) GL.s[plain(jp)] = code.replace(/\.(\d+)/g, (_, n) => '.' + (+n + at));
         T.ready = true; ok(T.t);
       };
@@ -186,7 +207,38 @@ window.MediaGoals = function (app) {
   const srcHtml = t => `<p class="small faint" data-raw style="margin-top:22px">${t.src.slice(0, -2).map(esc).join('<br>')}<br><a href="https://www.aozora.gr.jp/" target="_blank" rel="noopener">青空文庫 (Aozora Bunko)</a></p>`;
   const crumbs = '<p class="small"><a href="#media">Media checkpoints</a></p>';
   const head = m => `${crumbs}<h1 data-raw>${esc(m.name)}</h1><p class="mute" style="margin-top:-6px">${m.by ? `<span data-raw>${esc(m.by)}</span>. ` : ''}<span>${esc(m.why)}</span></p>`;
-  const early = m => { const s = status(m); return s.ready || passed(m) ? '' : `<p class="small mute"><span>A bit early for this one, but you can try.</span> ${leftText(m, s)}</p>`; };
+  const early = m => { const s = status(m); return s.ready || passed(m) ? '' : m.text ? `<div class="notice"><span class="sp"><b>Not yet.</b> <span>This one is assigned once you know everything in it.</span><br><span class="small">${leftText(m, s)}</span></span><a class="btn pri" href="#media-words-${m.id}">Learn its words</a></div>` : `<p class="small mute"><span>A bit early for this one, but you can try.</span> ${leftText(m, s)}</p>`; };
+
+  // ---------- what to know before a piece: its new words, a batch at a time, then its expressions ----------
+  // A word counts as learned here once it's right both ways; it then comes back in Grammar reviews like every other word.
+  function words(m) {
+    const s = status(m); if (!s.w) { location.hash = '#media-' + m.id; return; }
+    const w = s.w, ids = w.fresh.slice(0, BATCH), xs = !ids.length && !w.x ? MW.x[m.text] : null, item = ([b, r, mean]) => ({ b, r, m: mean });
+    const list = ids.map(i => item(MW.w[i])), all = MW.t[m.text].map(i => item(MW.w[i])), jp = x => x.r ? `{${x.b}|${x.r}}` : x.b;
+    main.innerHTML = `<p class="small"><a href="#media-${m.id}" data-raw>${esc(m.name)}</a></p><h1>Words to know first</h1>
+      <p class="mute">${w.ok} of ${w.n} words known</p><div class="meter"><i style="width:${w.ok / Math.max(1, w.n) * 100}%"></i></div>
+      ${w.rev ? `<p class="small mute">${w.rev} still in your reviews. They count once you've remembered them for a day or so (Guru on WaniKani).</p>` : ''}
+      ${list.length ? `<h2>New words</h2><p class="small mute">The next ${list.length} of ${w.fresh.length}, in the order the piece uses them. Look them over, then take the quiz. They come back in your grammar reviews.</p><div class="card newwords"><div class="nw">${list.map(x => `<div class="nwi"><span class="row"><span class="jp sp" lang="ja">${esc(x.b)}</span>${app.sayBtn(x.b)}</span>${x.r ? `<span class="r" lang="ja">${esc(x.r)}</span>` : ''}<span class="m en">${esc(x.m)}</span></div>`).join('')}</div></div>`
+      : xs ? `<h2>Expressions</h2><p class="small mute">The lessons don't teach these, and this piece uses them.</p><div class="card newwords"><div class="nw">${xs.map(([p, mean, ex]) => `<div class="nwi"><span class="jp" lang="ja">${esc(p)}</span><span class="r" lang="ja">${esc(ex)}</span><span class="m en">${esc(mean)}</span></div>`).join('')}</div></div>`
+      : `<div class="notice" style="margin-top:14px"><span class="sp">${s.ready ? 'You know everything in this piece.' : 'Nothing new to learn here right now.'}</span>${s.ready ? `<a class="btn pri" href="#media-${m.id}">Open it</a>` : ''}</div>`}
+      ${list.length || xs ? '<div class="row" style="margin-top:14px"><button class="btn pri" id="mwgo">Quiz me on these</button></div><div id="quiz"></div>' : ''}`;
+    const go1 = $('#mwgo'); if (!go1) return;
+    const pick = (right, pool) => { const o = shuffle([right, ...shuffle([...new Set(pool)].filter(x => x !== right)).slice(0, 3)]); return { o, a: o.indexOf(right) }; };
+    go1.onclick = () => {
+      const why = (a, b) => `<p><span class="jp" lang="ja">${ruby(a)}</span> ${esc(b)}</p>`;
+      const qs = xs ? shuffle(xs).map(([p, mean, ex]) => ({ kind: 'vocab', q: `What does ${p} mean here?`, jp: ex, ...pick(mean, xs.map(x => x[1])), plainOpts: true, why: why(p, mean) }))
+        : [...shuffle(list).map(x => ({ kind: 'vocab', q: 'What does this word mean?', jp: jp(x), ...pick(x.m, list.concat(shuffle(all).slice(0, 9)).map(y => y.m)), plainOpts: true, why: why(jp(x), x.m), w1: x.b })),
+           ...shuffle(list).map(x => ({ kind: 'vocab', q: `Which word means “${x.m}”?`, ...pick(jp(x), list.concat(shuffle(all).slice(0, 9)).filter(y => y.m !== x.m).map(jp).concat(jp(x))), plainOpts: false, why: why(jp(x), x.m), w2: x.b }))];
+      const got1 = new Set(), got2 = new Set(); let left = xs ? new Set(xs.map(x => x[2])) : null;
+      main.querySelectorAll('.newwords, #mwgo').forEach(x => x.remove());
+      runQuiz($('#quiz'), qs, () => {
+        const learned = list.filter(x => got1.has(x.b) && got2.has(x.b)).map(x => x.b), fin = xs && !left.size;
+        if (learned.length) app.teach(learned); if (fin) put(m.id, { x: 1 }); markStudied(); if (learned.length || fin) bump('mediaw');
+        const now = status(m), more = now.w.fresh.length || !now.w.x;
+        return `<p><b>${xs ? (fin ? 'You know its expressions now.' : 'Not all of them yet. Try once more.') : `${learned.length} of ${list.length} words learned.`}</b></p><p class="small mute">${now.w.fresh.length ? `${now.w.fresh.length} new words left for this piece. Today's plan brings the next ones tomorrow.` : ''}</p><div class="row">${more ? '<button class="btn" data-act="more">Learn more now</button>' : ''}<a class="btn pri" href="#media">Media checkpoints</a></div>`;
+      }, () => go(), { again: q => q, onAnswer: (q, right) => { if (right) { if (q.w1) got1.add(q.w1); if (q.w2) got2.add(q.w2); if (left) left.delete(q.jp); } } });
+    };
+  }
 
   // the test, shared by books and recordings: questions follow the story, choices are shuffled
   function test(box, m, look) {
@@ -232,11 +284,12 @@ window.MediaGoals = function (app) {
     const ok = passed(m), heard = new Set(res(m.id).cur || []), n = m.audio.length;
     if (!ok && LS.get('quiz.mediatest.' + m.id, 0)) { main.innerHTML = `${head(m)}<p class="small mute"><button class="btn quiet" id="bkback" style="min-height:36px">Back to the recording</button></p><div id="quiz"></div>`; $('#bkback').onclick = () => { LS.del('quiz.mediatest.' + m.id); LS.del('quiz.media.' + m.id); go(); }; test($('#quiz'), m, 0); return; }
     main.innerHTML = `${head(m)}${early(m)}<p class="small mute">${ok ? '' : `<span>Listen to all of it, as often as you like. The text stays hidden until you pass the test of ${Q[m.id].length} questions.</span>`}</p>
-      <ol class="tracks">${m.audio.map((u, i) => `<li data-t="${i}" class="${heard.has(i) || ok ? 'done' : ''}">${n > 1 ? `<span class="num">${i + 1}</span>` : ''}<audio controls preload="none" src="${esc(u)}"></audio><span class="small mute" data-h>${heard.has(i) || ok ? 'Heard' : ''}</span></li>`).join('')}</ol>
+      <ol class="tracks">${m.audio.map((_, i) => `<li data-t="${i}" class="${heard.has(i) || ok ? 'done' : ''}">${n > 1 ? `<span class="num">${i + 1}</span>` : ''}<audio controls preload="none"></audio><span class="small mute" data-h>${heard.has(i) || ok ? 'Heard' : ''}</span></li>`).join('')}</ol>
       <div id="auderr"></div><div class="row" style="margin-top:14px">${ok ? `<span class="small sp"><span>Done ${day(res(m.id).passed)}</span> · <span>Best: ${res(m.id).best}%</span></span>` : `<button class="btn pri" id="bkdone"${heard.size >= n ? '' : ' disabled'}>Start the test</button>`}</div>
       ${ok ? `<h2>The text</h2><div class="book">${bookHtml(t)}</div>` : ''}<p class="small faint" data-raw style="margin-top:22px">Recording: LibriVox, read by ekzemplaro (public domain).</p>${ok ? srcHtml(t) : ''}`;
     const au = [...main.querySelectorAll('.tracks audio')], mark = i => { heard.add(i); const li = main.querySelector(`[data-t="${i}"]`); if (li) { li.classList.add('done'); li.querySelector('[data-h]').textContent = 'Heard'; } if (!ok) put(m.id, { cur: [...heard] }); const b = $('#bkdone'); if (b && heard.size >= n) b.disabled = false; };
     au.forEach((a, i) => {
+      app.audioUrl(TTS.fnv(m.audio[i])).then(u => { a.src = u; });
       a.onplay = () => { TTS.stop(); au.forEach(x => { if (x !== a) x.pause(); }); };
       a.onended = () => { mark(i); if (au[i + 1]) au[i + 1].play().catch(() => {}); };
       a.onerror = () => { const x = $('#auderr'); if (!x || x.innerHTML) return; x.innerHTML = `<div class="notice" style="margin-top:12px"><span class="sp">The recording couldn't load. Check your connection, or listen to the app's own voice read it.</span><button class="btn" id="ttsall">Use the app's voice</button></div>`; $('#ttsall').onclick = e => readAloud(e.currentTarget); };
@@ -277,11 +330,12 @@ window.MediaGoals = function (app) {
   }
 
   routes.media = id => {
+    const pre = /^words-/.test(id || '') && LIST.find(x => x.text && 'words-' + x.id === id); if (pre) return words(pre);
     const m = LIST.find(x => x.id === id); if (!m) return hub();
     if (!m.text) return report(m);
     if (window.MEDIA_TEXTS && window.MEDIA_TEXTS.ready) return (m.audio ? listener : reader)(m, window.MEDIA_TEXTS.t[m.text]);
     const here = location.hash; main.innerHTML = `${head(m)}<p class="mute">Loading…</p>`;
     texts().then(() => { if (location.hash === here) go(); }).catch(() => { if (location.hash === here) main.innerHTML = `${head(m)}<div class="notice"><span class="sp">This text couldn't load. Check your connection and try again.</span></div>`; });
   };
-  return { LIST, Q, status, passed, next, task, mins };
+  return { LIST, Q, status, passed, next, task, mins, words: MW.w };
 };

@@ -1728,6 +1728,16 @@ function seedCards() {
 }
 // Word cards: meaning from the app's kana word list, the dictionary, or WaniKani
 const KVM = new Map(); for (const list of Object.values(window.KANA_VOCAB || {})) for (const [w, m] of list) if (!KVM.has(w)) KVM.set(w, m);
+for (const [w, r, m] of (window.MEDIA_WORDS || { w: [] }).w) if (!glossByWord.has(w)) glossByWord.set(w, [w, r, m]); // words taught for Media checkpoints
+// How well a word is known, given its spellings: 'ok', 'rev' (taught here, still in its first reviews), 'wk' (on WaniKani, not Guru yet) or '' (new)
+let guru = null;
+function wordState(forms) {
+  if (!guru || Date.now() - guru.at > 3000) guru = { at: Date.now(), v: WK.ready ? WK.known(5).vocab : new Set() };
+  if (forms.some(w => guru.v.has(w) || metWord(w, -1))) return 'ok';
+  const t = forms.filter(w => taught.has(w));
+  if (t.length) return t.some(w => { const c = gsrs['v:' + w]; return !c || c.s >= 3 || !cardOk('v:' + w); }) ? 'ok' : 'rev';
+  return forms.some(w => studyVocab.has(w)) ? 'wk' : '';
+}
 function vInfo(w) {
   const g = glossByWord.get(w);
   const m = KVM.get(w) || (g && g[2]) || (WK.ready && /[一-龯]/.test(w) ? wordMeaning(w).m : '');
@@ -2238,7 +2248,9 @@ function buildPlan() {
     skill('speak', '話', 'Speaking practice', '#speak', 10, 'Say sentences out loud; shadowing builds rhythm.');
     skill('write', '書', 'Writing practice', '#write', 8, 'Build sentences yourself.');
     if (k >= 1 && !(WK.ready && hwDeck().length)) t.push({ id: 'draw', icon: '筆', t: 'Handwriting: 5 characters', why: 'Writing kanji and kana by hand, stroke by stroke, makes them stick.', href: '#draw', need: 5 });
-    const mt = Media.task(); if (mt && k >= 1) t.push({ id: 'media', icon: '漫', t: `Media checkpoint: ${mt.name}`, why: 'Real Japanese you should be ready for, with a test at the end.', href: '#media-' + mt.id, need: 1 });
+    const mt = k >= 1 && Media.task();
+    if (mt && mt.words != null) t.push({ id: 'mediaw', icon: '漫', t: mt.words ? `Learn ${mt.words} words for ${mt.m.name}` : `Learn the expressions in ${mt.m.name}`, why: 'You\'re at the level for this piece. Once you know every word in it, it joins your plan.', href: '#media-words-' + mt.m.id, need: 1 });
+    else if (mt) t.push({ id: 'media', icon: '漫', t: `Media checkpoint: ${mt.m.name}`, why: 'You know every word and all the grammar in it. There\'s a test at the end.', href: '#media-' + mt.m.id, need: 1 });
     if (LS.get('ai.key', '') && k >= 1) t.push({ id: 'chat', icon: '会', t: 'Conversation with Claude', why: 'A short chat using only grammar and words you know.', href: '#chat', need: k > 1 ? 8 : 5 });
   }
   t.sort((a, b) => (b.focus ? 1 : 0) - (a.focus ? 1 : 0));
@@ -2300,6 +2312,7 @@ function taskMins(task) {
     case 'hwles': sec = left(task.need) * 120; break;
     case 'chat': sec = left(task.need) * 50; break;
     case 'ckpt': sec = 38 * 22; break;
+    case 'mediaw': sec = 8 * 60; break;
     case 'media': { const m = Media.LIST.find(x => '#media-' + x.id === task.href); sec = (m ? Media.mins(m) : 20) * 60; break; }
     default: sec = 300;
   }
@@ -3026,7 +3039,7 @@ routes.settings = () => {
 const Drills = ExtraDrills({ $, esc, LS, main, routes, go, L, S, TTS, WK, ruby, rubyRanges, kanaInput, sayBtn, mineBtn, icon, track, markStudied, bump, recordHabit, pairTag, unlocked, lessonSents, unknownIn, sentWords, wkOn, sentParts, drillScope, lessonIdx, nextPlanHtml, keyHints, done: () => done, studyKanji: () => studyKanji, onLeave: f => { cleanup = f; } });
 
 // ---------- media checkpoints and end goals (js/media.js) ----------
-const Media = MediaGoals({ $, esc, LS, main, routes, go, L, WK, TTS, ruby, plain, shuffle, lessonIdx, runQuiz, resumable, showLookup, closeLookup, glossJp, GL, bump, markStudied, toast, done: () => done, onLeave: f => { cleanup = f; } });
+const Media = MediaGoals({ $, esc, LS, main, routes, go, L, WK, TTS, ruby, plain, shuffle, lessonIdx, runQuiz, resumable, showLookup, closeLookup, glossJp, GL, bump, markStudied, toast, sayBtn, wordState, teach: ws => { teach(ws); seedCards(); }, audioUrl: h => Offline.audioUrl(h, 1), done: () => done, onLeave: f => { cleanup = f; } });
 
 // ---------- boot ----------
 (async () => {

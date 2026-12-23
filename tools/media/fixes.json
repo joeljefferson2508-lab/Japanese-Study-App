@@ -507,6 +507,146 @@
 "開き戸": [
 "ひらきど",
 "hinged door"
+],
+"ふくろ": [
+"ふくろ",
+"bag"
+],
+"見たまえ": [
+"みたまえ",
+"look! (たまえ: a command from a confident man)"
+],
+"まえに": [
+"まえに",
+"in front of; before"
+],
+"もごんは": [
+"もごんは",
+""
+],
+"歩きよって": [
+"あるきよって",
+"walking closer (歩き寄る)"
+],
+"一たい": [
+"いったい",
+"(who, what) on earth"
+],
+"ちょッ": [
+"ちょッ",
+"tut! (annoyed)"
+],
+"きんきん": [
+"きんきん",
+"shrill; ringing (of a voice)"
+],
+"じゃまされた": [
+"じゃまされた",
+"was disturbed (じゃまする)"
+],
+"喰べました": [
+"たべました",
+"ate (from 食べる, older kanji)"
+],
+"押合いへしあい": [
+"おしあいへしあい",
+"pushing and shoving"
+],
+"ドンと": [
+"ドンと",
+"with a bang"
+],
+"やすうりだアい": [
+"やすうりだアい",
+"cheap! (a seller's call, from 安売り)"
+],
+"たまに聞える": [
+"たまにきこえる",
+"heard now and then"
+],
+"いけない": [
+"いけない",
+"must not; no good"
+],
+"すこうし": [
+"すこうし",
+"a little (すこし, drawn out)"
+],
+"なさりながら": [
+"なさりながら",
+"while making (honorific する)"
+],
+"ぶら下り": [
+"ぶらさがり",
+"hanging from (ぶら下がる)"
+],
+"かねてから": [
+"かねてから",
+"for some time; since before"
+],
+"大へん": [
+"たいへん",
+"very; terrible"
+],
+"ひどい目にあわされた": [
+"ひどいめにあわされた",
+"was put through a terrible time"
+],
+"どたっと": [
+"どたっと",
+"with a thud"
+],
+"あなたがた": [
+"あなたがた",
+"you (plural, polite)"
+],
+"ほどたって": [
+"ほどたって",
+"after about … passed (time)"
+],
+"しめた": [
+"しめた",
+"yes! I've got it!"
+],
+"もみこまない": [
+"もみこまない",
+"not rub in (もみこむ)"
+],
+"さし入れ": [
+"さしいれ",
+"to put in (差し入れる)"
+],
+"しのばせて": [
+"しのばせて",
+"quietly, hiding (one's footsteps)"
+],
+"おくれ": [
+"おくれ",
+"give me, please (old-fashioned)"
+],
+"ふるえながら": [
+"ふるえながら",
+"while trembling (震える)"
+],
+"いずれも": [
+"いずれも",
+"all of them; each one"
+],
+"無暗に": [
+"むやみに",
+"recklessly; for no reason"
+],
+"遂々": [
+"とうとう",
+"finally, at last"
+],
+"危い": [
+"あぶない",
+"dangerous"
+],
+"勇しい": [
+"いさましい",
+"brave"
 ]
 },
 "word": {
@@ -1637,6 +1777,445 @@
 "ともす:v": [
 "ともす",
 "to light"
+],
+"おこる": [
+"おこる",
+"to get angry"
+],
+"あがる": [
+"あがる",
+"to go up; (of rain) to stop"
+],
+"さす": [
+"さす",
+"to shine in (of light)"
+],
+"それなり": [
+"それなり",
+"with that, and nothing more"
+],
+"絹糸": [
+"きぬいと",
+"silk thread"
+]
+},
+"basic": "する その なる ある いう いる ない それ よう これ そう この ここ いい よい どう そこ どこ ところ こんな そんな あんな どんな どんなに こう こっち そっち あっち どっち です できる もの いく くる いらっしゃる おる くれる ござる あの あれ ほう こと みる なん だれ しまう ため わけ どの どれ どちら こちら ぼく おれ わたし あなた いけない こういう どういう いつ いくら ちいさな くださる する いたす",
+"phrases": {
+"amedama": [
+[
+"けれど",
+"but, however (starting a sentence)",
+"けれど子どもたちはききませんでした"
+],
+[
+"〜てやる",
+"to do something for someone younger or lower",
+"わけてやりました"
+],
+[
+"〜はじめる",
+"to start doing",
+"ねむりはじめました"
+],
+[
+"ところが",
+"but (something unexpected follows)",
+"ところが、飴だまはもう一つしかありませんでした"
+],
+[
+"すると",
+"and then, at that",
+"すると"
+]
+],
+"kyonen": [
+[
+"〜ねばなりません",
+"must (= 〜なければなりません)",
+"わかれてゆかねばなりませんでした"
+],
+[
+"〜てゆく",
+"the same as 〜ていく",
+"わかれてゆかねばなりませんでした"
+],
+[
+"〜ておりました",
+"the same as 〜ていました, more formal",
+"みつめておりました"
+],
+[
+"〜てやる",
+"to do something for someone or something",
+"きかせてやりました"
+],
+[
+"そこで",
+"so, at that point",
+"そこで小鳥は"
+],
+[
+"けれど",
+"but, however (starting a sentence)",
+"けれど寒い冬"
+]
+],
+"rousoku": [
+[
+"そこで",
+"so, at that point",
+"そこで猿は"
+],
+[
+"それなら",
+"in that case",
+"それなら、今晩"
+],
+[
+"さて",
+"now, well (moving the story on)",
+"さて夜になりました"
+],
+[
+"だが",
+"but",
+"だがうまく火をつける"
+],
+[
+"いえ、いえ",
+"no, no",
+"いえ、いえ"
+],
+[
+"〜ともいわずに",
+"without even making the sound 〜",
+"ぽんともいわずに"
+],
+[
+"〜でありました",
+"the same as でした, storyteller style",
+"ひどい近眼でありました"
+]
+],
+"tebukuro": [
+[
+"〜てやる",
+"to do something for someone younger",
+"握らせてやりました"
+],
+[
+"そこで",
+"so, at that point",
+"そこで、しかたがないので"
+],
+[
+"それどころか",
+"far from it; what's more",
+"それどころか"
+],
+[
+"〜きり",
+"only, just",
+"一つきりだった"
+],
+[
+"〜やしない",
+"not … at all (= 〜はしない)",
+"掴まえやしなかった"
+],
+[
+"〜かしら",
+"I wonder",
+"いいものかしら"
+],
+[
+"〜のうちに",
+"during, before it ends",
+"昨夜のうちに"
+],
+[
+"〜だって",
+"quoting: said that …",
+"恐ろしいものだって"
+],
+[
+"けれど",
+"but, however",
+"けれど表の看板"
+]
+],
+"chumon": [
+[
+"〜ておる",
+"the same as 〜ている, older or more formal",
+"あるいておりました"
+],
+[
+"〜なんぞ",
+"the same as 〜など / 〜なんか",
+"横っ腹なんぞに"
+],
+[
+"〜たまえ",
+"a command from a confident man",
+"見たまえ"
+],
+[
+"けれども",
+"but, however",
+"料理店だけれども"
+],
+[
+"〜やしない",
+"not … at all (= 〜はしない)",
+"分けて呉れやしない"
+],
+[
+"〜だす",
+"to suddenly start",
+"ふるえだして"
+],
+[
+"〜ふりをする",
+"to pretend to",
+"塗るふりをしながら"
+],
+[
+"そしたら",
+"and then; if so (= そうしたら)",
+"そしたら、どうです"
+],
+[
+"それとも",
+"or else",
+"それともサラドは"
+],
+[
+"〜ども",
+"plural for people or animals, looking down on them",
+"犬どもは"
+],
+[
+"〜とおり",
+"as, the way (it was)",
+"もとのとおり"
+],
+[
+"ところが",
+"but (something unexpected follows)",
+"ところがどうも"
+],
+[
+"〜くらいの",
+"so … that",
+"くらいの山奥でした"
+]
+],
+"gon": [
+[
+"〜てやる",
+"to do something for someone",
+"もって来てやりました"
+],
+[
+"〜なけりゃ",
+"the same as 〜なければ",
+"しなけりゃよかった"
+],
+[
+"〜かかる",
+"to be about to; to set about doing",
+"つかみにかかりました"
+],
+[
+"〜はじめる",
+"to start doing",
+"見えはじめました"
+],
+[
+"〜かける",
+"to be in the middle of",
+"午飯をたべかけて"
+],
+[
+"〜こむ",
+"deeply; into",
+"考えこんでいました"
+],
+[
+"二人きり",
+"just the two of them",
+"おっ母と二人きり"
+],
+[
+"〜ちゃった",
+"the same as 〜てしまった",
+"死んじゃった"
+],
+[
+"〜とも",
+"of course (strong yes)",
+"ほんとだとも"
+],
+[
+"〜ん",
+"not (ん for ぬ = ない)",
+"だれだか知らん"
+],
+[
+"〜のに",
+"even though, and yet",
+"いってやるのに"
+],
+[
+"〜ばかりでなく",
+"not only",
+"栗ばかりでなく"
+]
+],
+"kumo": [
+[
+"〜でございます",
+"the same as です, very polite narration",
+"ある日の事でございます"
+],
+[
+"〜て居ります",
+"the same as 〜ています, humble or formal",
+"かけて居ります"
+],
+[
+"御〜になる",
+"honorific verb: he (the Buddha) does",
+"御考えになりました"
+],
+[
+"〜てやる",
+"to do something for someone lower",
+"救い出してやろう"
+],
+[
+"〜かかる",
+"to be about to",
+"死にかかった蛙"
+],
+[
+"〜ものと云っては",
+"as for what there was",
+"聞えるものと云っては"
+],
+[
+"〜た所で",
+"even if",
+"見た所で"
+],
+[
+"〜ども",
+"plural for people, looking down on them",
+"罪人ども"
+],
+[
+"〜切る",
+"completely",
+"慣れ切っている"
+],
+[
+"何百となく",
+"in the hundreds, countless",
+"何百となく"
+],
+[
+"そうして",
+"and then (= そして)",
+"そうしてそれだけの"
+],
+[
+"ですから",
+"therefore",
+"ですからさすが"
+],
+[
+"その途端",
+"at that very moment",
+"その途端でございます"
+]
+],
+"kokoro": [
+[
+"〜である",
+"the same as だ, written style",
+"先生はいつでも一人であった"
+],
+[
+"〜ごとに",
+"every time",
+"呼び起すごとに"
+],
+[
+"けれども",
+"but, however",
+"けれども実際"
+],
+[
+"〜べき",
+"should, be supposed to",
+"帰るべきはずであった"
+],
+[
+"したがって",
+"therefore",
+"したがって一人ぼっち"
+],
+[
+"そうして",
+"and then (= そして)",
+"そうして遠浅の"
+],
+[
+"〜といった風な",
+"something like, of that sort",
+"共同着換所といった風な"
+],
+[
+"〜限り",
+"as long as; as far as",
+"事情のない限り"
+],
+[
+"〜に対する",
+"towards, regarding",
+"年長者に対する"
+],
+[
+"すなわち",
+"that is, namely",
+"すなわち先生であった"
+],
+[
+"〜たばかり",
+"have only just done",
+"目撃したばかり"
+],
+[
+"〜てかかる",
+"to go into something already (expecting)",
+"予期してかかった"
+],
+[
+"〜や否や",
+"as soon as",
+"入るや否や"
+],
+[
+"〜かも知れない",
+"might",
+"見逃したかも知れなかった"
+],
+[
+"どうした訳か",
+"for some reason",
+"どうした訳か"
+]
 ]
 }
 }

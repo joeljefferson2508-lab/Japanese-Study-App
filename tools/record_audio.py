@@ -78,6 +78,8 @@ async def main():
     idx = json.loads(idx_path.read_text()) if idx_path.exists() and not a.all else {'voice': a.voice, 'files': {}}
     if idx.get('voice') != a.voice:
         idx = {'voice': a.voice, 'files': {}}
+    # the audiobook recordings of Media checkpoints aren't made here: always keep them
+    idx['files'].update({h: 1 for h in json.loads((ROOT / 'tools/media/recordings.json').read_text())})
     # 1 = read as written, 2 = read from the SAY spelling
     todo = [s for s in sentences() if idx['files'].get(fnv1a(s)) != (2 if s in spoken else 1)]
     print(f'{len(todo)} sentences to record with {a.voice}')
