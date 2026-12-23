@@ -10,6 +10,8 @@
     "Show answer": "答えを見る",
     "Wrong": "不正解",
     "Right": "正解",
+    "Undo": "取り消す",
+    "Flip cards: Undo": "カード：取り消す",
     "Flip cards: Wrong": "カード：不正解",
     "Flip cards: Right": "カード：正解",
     "Pick your lessons": "レッスンを選ぶ",

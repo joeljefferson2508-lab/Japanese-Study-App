@@ -244,6 +244,7 @@ ruby rt{font-size:.5em;color:var(--soft)}
 .flipans{min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:4px 0 14px;outline:0}
 .flipans b{font-size:30px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}.flipans span{color:var(--soft)}
 .fliprow{display:flex;gap:10px}.fliprow .btn{flex:1;min-height:60px;font-size:17px}
+@media(max-width:600px){.fliprow+#after .btn{padding:0 13px}}.empty #undocard{margin-left:10px}
 .fliprow .no{border-color:var(--bad);background:var(--bad-soft)}.fliprow .yes{border-color:var(--ok);background:var(--ok-soft)}
 .ans.ok{border-color:var(--ok);background:var(--ok-soft)}
 .ans.bad{border-color:var(--bad);background:var(--bad-soft)}

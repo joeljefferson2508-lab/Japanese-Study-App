@@ -2391,7 +2391,8 @@ const KEY_ACTIONS = [
   ['wrap', 'Wrap up', 'W', ['#wrap']],
   ['quit', 'Quit', 'Q', ['.sess #quit']],
   ['wrong', 'Flip cards: Wrong', '1', ['#again']],
-  ['good', 'Flip cards: Right', '2', ['#good']]
+  ['good', 'Flip cards: Right', '2', ['#good']],
+  ['undo', 'Flip cards: Undo', 'Z', ['#undocard']]
 ];
 const keyOf = id => { const v = (S.keys || {})[id]; return v == null ? KEY_ACTIONS.find(a => a[0] === id)[2] : v; }; // '' = no key
 // A key press as text, e.g. "M", "Ctrl+M", "Space"; '' for a modifier on its own
@@ -2445,12 +2446,39 @@ function srsSession({ title, items, onItemDone, endText }) {
   };
   // half-answered items (meaning done, reading not yet, and misses) are remembered if you leave and come back
   const pkey = 'srs.partial.' + title, partial = LS.get(pkey, {});
-  const savePartial = () => { const o = {}; for (const x of qItems) if (x.seen && (x.needM || x.needR)) o[x.a.id] = { needM: x.needM, needR: x.needR, wm: x.wm, wr: x.wr }; LS.set(pkey, o); };
+  const savePartial = () => { const o = {}; for (const x of qItems) { const v = undoable && undoable.held && undoable.it === x ? undoable.before : x; if (x.seen && (v.needM || v.needR)) o[x.a.id] = { needM: v.needM, needR: v.needR, wm: v.wm, wr: v.wr }; } LS.set(pkey, o); };
   const qItems = items.map(({ a, s }) => ({ a, s, needM: true, needR: hasReading(s), wm: 0, wr: 0, ...(partial[a.id] ? { ...partial[a.id], seen: true } : {}) }));
   const total = qItems.length;
   let finished = 0, correctQ = 0, askedQ = 0, active = [], waiting = S.order === 'level' ? qItems.slice().sort((x, y) => x.s.data.level - y.s.data.level) : shuffle(qItems);
   waiting.sort((x, y) => (y.seen ? 1 : 0) - (x.seen ? 1 : 0)); // finish half-answered items first
   let cur = null, state = 'ask', last = null, wrapUp = false;
+  // Flip cards can undo the last Wrong or Right. WaniKani can't take a review back, so an item that grade finished
+  // is held here and only sent at the next grade, a few seconds into the end screen, or when you leave.
+  let undoable = null, regrading = false, endTimer = 0;
+  const release = () => {
+    clearTimeout(endTimer);
+    if (!undoable || !undoable.held) return null;
+    const { it } = undoable; undoable = null; savePartial();
+    const b = $('#undocard'); if (b) b.remove();
+    return Promise.resolve(onItemDone(it)).catch(e => toast(e.message));
+  };
+  const onHide = () => { if (document.visibilityState === 'hidden') release(); };
+  document.addEventListener('visibilitychange', onHide); addEventListener('pagehide', release);
+  cleanup = () => {
+    document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', release);
+    const sent = release(); // the page you leave to counts what's left, so draw it again once that review is in
+    if (sent) sent.then(() => { if (/^#?(home|today)?$/.test(location.hash)) go(); });
+  };
+  const undoBtn = () => undoable ? '<button class="btn" id="undocard" type="button">Undo</button>' : '';
+  const bindUndo = () => { const b = $('#undocard'); if (b) b.onclick = undo; };
+  const undo = () => {
+    clearTimeout(endTimer);
+    const { it, kind, before, held } = undoable; undoable = null; regrading = true;
+    ({ askedQ, correctQ, last } = before);
+    for (const k of ['needM', 'needR', 'wm', 'wr']) it[k] = before[k];
+    if (held) { finished--; active.push(it); }
+    savePartial(); render({ it, kind }); flipCard();
+  };
   const wrapNote = () => wrapUp ? `<p class="notice small" style="margin:10px 0 0"><b>Wrapping up: ${active.length} ${active.length === 1 ? 'item' : 'items'} left</b></p>` : '';
   const refreshWrap = () => { const n = $('#wrapnote'); if (n) n.innerHTML = wrapNote(); };
   const fill = () => { while (active.length < 10 && waiting.length && !wrapUp) active.push(waiting.shift()); };
@@ -2462,10 +2490,12 @@ function srsSession({ title, items, onItemDone, endText }) {
     const kinds = [it.needM && 'meaning', it.needR && 'reading'].filter(Boolean);
     return { it, kind: kinds[Math.floor(Math.random() * kinds.length)] };
   };
-  const render = () => {
-    cur = pick();
+  const render = card => {
+    cur = card || pick();
     if (!cur) {
-      main.innerHTML = `<div class="sess empty"><div class="stamp">済</div><h1>${esc(endText)}</h1>${wrapUp && finished < total ? `<p class="mute">Wrapped up. ${total - finished === 1 ? 'The other item is' : 'The other ' + (total - finished) + ' are'} still waiting for next time.</p>` : ''}<p>${finished} ${finished === 1 ? 'item' : 'items'}, ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}% of answers correct.</p><a class="btn${sessionStorage.getItem('planRun') ? '' : ' pri'}" href="#home">Back to dashboard</a>${nextPlanHtml()}</div>`;
+      main.innerHTML = `<div class="sess empty"><div class="stamp">済</div><h1>${esc(endText)}</h1>${wrapUp && finished < total ? `<p class="mute">Wrapped up. ${total - finished === 1 ? 'The other item is' : 'The other ' + (total - finished) + ' are'} still waiting for next time.</p>` : ''}<p>${finished} ${finished === 1 ? 'item' : 'items'}, ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}% of answers correct.</p><a class="btn${sessionStorage.getItem('planRun') ? '' : ' pri'}" href="#home">Back to dashboard</a>${undoBtn()}${nextPlanHtml()}</div>`;
+      bindUndo(); keyHints();
+      if (undoable && undoable.held) endTimer = setTimeout(() => { const end = main.firstChild; release().then(() => { if (main.firstChild === end) render(); }); }, 8000);
       return;
     }
     const { it, kind } = cur, s = it.s;
@@ -2489,7 +2519,7 @@ function srsSession({ title, items, onItemDone, endText }) {
       wrapUp = true; waiting = []; active = active.filter(x => x.seen || x === cur.it);
       $('#wrap').textContent = 'Wrapping up'; keyHints(); $('#wrap').setAttribute('aria-pressed', 'true'); refreshWrap();
     };
-    if (flip) { $('#flip').onclick = flipCard; keyHints(); return; }
+    if (flip) { $('#flip').onclick = flipCard; $('#after').innerHTML = undoBtn(); bindUndo(); keyHints(); return; }
     $('#f').onsubmit = e => { e.preventDefault(); state === 'ask' ? submit() : render(); };
     inp.focus();
   };
@@ -2513,17 +2543,22 @@ function srsSession({ title, items, onItemDone, endText }) {
     const lang = kind === 'reading' ? ' lang="ja" class="jp"' : '';
     $('#fans').innerHTML = `<b${lang}>${esc(main1.t)}</b>${rest.length ? `<span${lang}>${esc(rest.map(x => x.t).join(kind === 'reading' ? '、' : ', '))}</span>` : ''}`;
     $('#frow').innerHTML = `<button class="btn no" id="again" type="button">Wrong</button><button class="btn yes" id="good" type="button">Right</button>`;
-    $('#after').innerHTML = `${mainReading(it.s) ? `<button class="btn" id="playrd" type="button">${icon.say} Play reading</button>` : ''}<button class="btn" id="info" type="button">Item info</button>`;
+    $('#after').innerHTML = `${undoBtn()}${mainReading(it.s) ? `<button class="btn" id="playrd" type="button">${icon.say} Play reading</button>` : ''}<button class="btn" id="info" type="button">Item info</button>`;
+    bindUndo();
     if (kind === 'reading' && S.autoplay && it.s.object === 'vocabulary') playAudio(it.s);
     const refocus = () => $('#fans').focus({ preventScroll: true });
     infoButton(it.s, otherHalf(it.s, kind), refocus);
     if ($('#playrd')) $('#playrd').onclick = e => { playAudio(it.s, e.currentTarget); refocus(); };
     const grade = right => {
       if (state !== 'shown' || Date.now() - at < 250) return; // a double tap on Show answer must not also grade the card
-      state = 'graded'; askedQ++; markStudied(); pace('wk'); it.seen = true; last = { it, kind, ok: right };
+      release();
+      const before = { needM: it.needM, needR: it.needR, wm: it.wm, wr: it.wr, askedQ, correctQ, last };
+      state = 'graded'; askedQ++; markStudied(); if (!regrading) pace('wk'); regrading = false; it.seen = true; last = { it, kind, ok: right };
       if (right) { correctQ++; if (kind === 'meaning') it.needM = false; else it.needR = false; }
       else if (kind === 'meaning') it.wm++; else it.wr++;
-      complete(it); render();
+      undoable = { it, kind, before, held: !it.needM && !it.needR };
+      if (undoable.held) { active = active.filter(x => x !== it); finished++; }
+      savePartial(); render();
     };
     $('#again').onclick = () => grade(false); $('#good').onclick = () => grade(true);
     keyHints(); refocus();

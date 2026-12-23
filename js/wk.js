@@ -162,9 +162,9 @@
     },
 
     // ---- writes ----
-    async startAssignment(id) { const j = await call(`assignments/${id}/start`, { method: 'PUT', body: JSON.stringify({ assignment: {} }) }); W.updateAssignment(j); return j; },
+    async startAssignment(id) { const j = await call(`assignments/${id}/start`, { method: 'PUT', keepalive: true, body: JSON.stringify({ assignment: {} }) }); W.updateAssignment(j); return j; },
     async submitReview(assignmentId, wrongMeaning, wrongReading) {
-      const j = await call('reviews', { method: 'POST', body: JSON.stringify({ review: { assignment_id: assignmentId, incorrect_meaning_answers: wrongMeaning, incorrect_reading_answers: wrongReading } }) });
+      const j = await call('reviews', { method: 'POST', keepalive: true, body: JSON.stringify({ review: { assignment_id: assignmentId, incorrect_meaning_answers: wrongMeaning, incorrect_reading_answers: wrongReading } }) });
       const upd = j.resources_updated && j.resources_updated.assignment; if (upd) W.updateAssignment(upd);
       return j;
     }
