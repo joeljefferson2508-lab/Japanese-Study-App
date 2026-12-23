@@ -1,13 +1,29 @@
 // On-device speech checker: OpenAI's Whisper model running in this browser with Transformers.js.
-// The library comes from jsDelivr and the model from Hugging Face, once; sw.js and Transformers.js keep both
-// on the device, so it works offline afterwards. js/whisper.js talks to this worker.
+// In the Windows app both the library and the model are built in (tools/desktop_bundle.js). Elsewhere the library
+// comes from jsDelivr and the model from Hugging Face, once; sw.js and Transformers.js keep both on the device,
+// so it works offline afterwards. js/whisper.js talks to this worker.
 //
 // Besides writing down what it heard, it checks the sentence you were asked to say: it asks the model how
 // likely that exact sentence is for your recording, next to its own best guess. A plain transcription of a
 // learner often lands on a different word that sounds alike, or other kanji; this check doesn't, so a sentence
 // said clearly passes even when the transcription looks off, while a wrong particle or word still shows.
-import { pipeline, env, Tensor } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
-env.allowLocalModels = false;
+const LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
+let pipeline, Tensor;
+// bundle: address of the desktop app's built-in files, or empty
+async function library(bundle) {
+  if (pipeline) return;
+  const T = await import(bundle ? bundle + 'lib/transformers.min.js' : LIB), env = T.env;
+  env.allowLocalModels = false;
+  if (bundle) {
+    // the library only looks for files at web addresses, so give it one and swap in the real place when it fetches
+    const HOST = 'https://bundle.invalid/';
+    env.remoteHost = HOST; env.remotePathTemplate = 'models/{model}/';
+    env.fetch = (url, opt) => fetch(String(url).replace(HOST, bundle), opt);
+    env.useBrowserCache = false; env.useWasmCache = false; // already on this computer: don't store it twice
+    env.backends.onnx.wasm.wasmPaths = { mjs: bundle + 'lib/ort-wasm-simd-threaded.asyncify.mjs', wasm: bundle + 'lib/ort-wasm-simd-threaded.asyncify.wasm' };
+  }
+  Tensor = T.Tensor; pipeline = T.pipeline;
+}
 
 let asr = null, loading = null, loadedModel = '';
 async function setup() {
@@ -16,11 +32,12 @@ async function setup() {
   if (!adapter) return { device: 'wasm', dtype: 'q8' };
   return { device: 'webgpu', dtype: { encoder_model: adapter.features.has('shader-f16') ? 'fp16' : 'fp32', decoder_model_merged: 'q8' } };
 }
-function load(model, progress) {
+function load(model, bundle, progress) {
   if (asr && loadedModel === model) return Promise.resolve(asr);
   if (loading && loadedModel === model) return loading;
   loadedModel = model;
   loading = (async () => {
+    await library(bundle);
     const s = await setup();
     try { asr = await pipeline('automatic-speech-recognition', model, { ...s, progress_callback: progress }); }
     catch (e) {
@@ -85,14 +102,14 @@ async function transcribeAndCheck(t, audio, targets) {
 }
 
 self.onmessage = async ({ data }) => {
-  const { id, type, model } = data;
+  const { id, type, model, bundle } = data;
   try {
     if (type === 'load') {
       let last = 0;
-      await load(model, p => { if (p.status === 'progress_total' && Date.now() - last > 200) { last = Date.now(); self.postMessage({ id, type: 'progress', loaded: p.loaded, total: p.total }); } });
+      await load(model, bundle, p => { if (p.status === 'progress_total' && Date.now() - last > 200) { last = Date.now(); self.postMessage({ id, type: 'progress', loaded: p.loaded, total: p.total }); } });
       self.postMessage({ id, type: 'ready' });
     } else if (type === 'run') {
-      const t = await load(model);
+      const t = await load(model, bundle);
       let r;
       try { r = await transcribeAndCheck(t, data.audio, data.targets); }
       catch (e) {

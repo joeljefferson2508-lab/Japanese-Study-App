@@ -38,11 +38,16 @@
     if (!spec || !spec[3]) return;
     var id = 'font-' + (spec[0] || 'default') + spec[3].length;
     if (document.getElementById(id)) return;
-    var l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';
+    var l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.crossOrigin = 'anonymous';
     l.media = 'print'; l.onload = function () { l.media = 'all'; };
-    l.href = 'https://fonts.googleapis.com/css2?family=' + spec[3] + '&display=swap';
+    var web = 'https://fonts.googleapis.com/css2?family=' + spec[3] + '&display=swap', b = window.jhubDesktop && window.jhubDesktop.bundle;
+    // the desktop app has the fonts built in (tools/desktop_bundle.js); one it doesn't have yet comes from the web
+    if (b) l.onerror = function () { l.onerror = null; l.href = web; };
+    l.href = b ? b + 'fonts/' + spec[3].replace(/[^A-Za-z0-9]+/g, '-') + '.css' : web;
     document.head.appendChild(l);
   }
+  // Fonts used whatever the settings: the logo and headings
+  var ALWAYS = [['klee', '', '', 'Klee+One:wght@400;600'], ['shippori', '', '', 'Shippori+Mincho:wght@500;600;700']];
   // The phone's status bar matches whatever is at the top of the page: the band on Home, paper elsewhere
   function bar() {
     var m = document.querySelector('meta[name=theme-color]'); if (!m || !document.body) return;
@@ -58,7 +63,7 @@
     R.classList.toggle('hc', D.contrast === 'high');
     R.classList.toggle('reduce-motion', D.motion === 'reduce');
     var ui = pick(FONTS.ui, D.font), jp = pick(FONTS.jp, D.jpfont);
-    loadFont(ui); loadFont(jp);
+    loadFont(ui); loadFont(jp); ALWAYS.forEach(loadFont);
     R.style.setProperty('--font', ui[2] + ',' + jp[2] + ',"Hiragino Sans","Noto Sans JP",system-ui,sans-serif');
     R.style.setProperty('--jp', jp[2] + ',"Hiragino Sans","Noto Sans JP",sans-serif');
     R.lang = D.lang === 'ja' ? 'ja' : 'en';
