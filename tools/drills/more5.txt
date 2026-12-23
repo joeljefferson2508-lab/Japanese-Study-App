@@ -73,7 +73,7 @@
 <この問題/この本/この仕事/その説明>は<私/子供>[には]難しすぎる。 | <This problem/This book/This job/That explanation> is too hard for <me/a child>. | をは / はに / がは
 <日本/私の国/この家>[では]、<家で靴を脱ぐ/夜九時に寝る/毎朝ご飯を食べる>。 | In <Japan/my country/this house>, (we) <take off our shoes indoors/go to bed at nine/eat rice every morning>. | をは / はで / がは
 <幸せ/愛/文化/友達>[とは]何だろう。 | What is <happiness/love/culture/a friend>, really? | をは / はと / がは
-<教室/駅/この部屋>[には]<誰もいない/時計がある>。 | In the <classroom/station/this room>, <there's no one/there's a clock>. | をは / はに / では
+<教室/駅/この部屋>[には]<誰もいない/時計がある>。 | In <the classroom/the station/this room>, <there's no one/there's a clock>. | をは / はに / では
 = 2
 <母/先生/友達/彼女>[への]手紙を書いた。 | (I) wrote a letter to <my mother/the teacher/a friend/her>. | にの / のへ / をの
 これは<友達/父/先生/会社>[からの]<プレゼント/手紙>です。 | This is a <2:present/letter> from <1:my friend/my father/the teacher/the company>. | のから / をの / からが
@@ -105,7 +105,7 @@
 <先生/部長>[からの]返事は[まだ]来ていない。 | The reply from <the teacher/the manager> hasn't come yet. | のから…まだ / からの…もう / への…もう
 @ nante-nanka
 = 1
-冷蔵庫に<卵/牛乳/野菜/ビール>[など]がある。 | There are <eggs/milk/vegetables/beer> and so on in the fridge. | ばかり / しか / さえ
+冷蔵庫に<卵/牛乳/野菜/ビール>[など]がある。 | In the fridge there's stuff like <eggs/milk/vegetables/beer>. | ばかり / しか / さえ
 <テレビ/映画/写真/本>[など]を見て、休んだ。 | (I) rested, looking at <TV/movies/photos/books> and the like. | しか / さえ / ほど
 <土曜日/夜/休みの日>は<掃除/洗濯/料理/買い物>[など]をする。 | <2:Cleaning/Washing/Cooking/Shopping> and so on: that's what (I) do <1:on Saturdays/at night/on days off>. | しか / さえ / ほど
 = 2

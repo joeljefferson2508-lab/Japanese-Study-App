@@ -502,7 +502,7 @@ routes.home = () => {
         <p class="small"><span>${dn} of ${pl.tasks.length} done${all ? '' : ` · about ${fmtMin(left)} left`}</span> · <a href="#today">See the whole plan</a></p></div>${nt && !all ? `<a class="btn pri" href="${nt.href}">Start</a>` : ''}</div>
     ${counts}</section>
     ${(() => { const ex = keyExpiry(); if (!ex) return ''; const d = Math.ceil((ex - Date.now()) / 86400000); return d <= 4 ? `<div class="notice" style="margin-top:22px"><span class="sp">${d > 0 ? `Your Claude key expires in ${d} day${d === 1 ? '' : 's'}.` : 'Your Claude key has probably expired.'} Make a new one at platform.claude.com/settings/keys and paste it in Settings.</span><a class="btn" href="#settings">Settings</a></div>` : ''; })()}
-    ${wkNote}
+    ${wkNote}${vacNote()}
     <div class="homeg">
       <section><h2>Grammar</h2><div class="row"><div class="sp">${hg ? `<span class="small mute"><span>Group ${hg.n}</span> ${esc(hg.t)}</span>` : ''}<h3 style="margin:2px 0 0">${nl ? ruby(nl.title) : wg ? `Firm up group ${wg.n} to open the next one` : 'Every lesson finished'}</h3>${nl ? `<span class="small mute">${esc(nl.short)}</span>` : ''}${wg ? gateLine(wg) : ''}</div>
         ${nl ? `<a class="btn" href="#lesson-${nl.id}">${done.size ? 'Continue' : 'Start lesson 1'}</a>` : wg ? `<a class="btn" href="${!gateOf(wg).test && ckptOpen(wg.to) ? '#checkpoint-' + wg.to : '#practice-g' + wg.n}">${!gateOf(wg).test && ckptOpen(wg.to) ? 'Take the group test' : 'Practice this group'}</a>` : ''}</div>
@@ -514,9 +514,9 @@ routes.home = () => {
     ${knownCard()}
     <h2>Practice</h2>
     <div class="acts">
-      <a class="act" href="#greview"><span class="ic" lang="ja" aria-hidden="true">文</span><span><b>Grammar reviews</b><span>${(seedCards(), dueCards().length)} due now</span></span></a>
+      <a class="act" href="#greview"><span class="ic" lang="ja" aria-hidden="true">文</span><span><b>Grammar reviews</b><span>${(seedCards(), paused()) ? 'Paused' : dueCards().length + ' due now'}</span></span></a>
       <a class="act" href="#write"><span class="ic" lang="ja" aria-hidden="true">書</span><span><b>Writing</b><span>English to Japanese</span></span></a>
-      ${WK.ready && hwDeck().length ? `<a class="act" href="#hw"><span class="ic" lang="ja" aria-hidden="true">筆</span><span><b>Handwriting</b><span>${(() => { const d = hwDueList().length, n = hwNew().length; return d ? d + ' reviews due' : n ? n + ' new to learn' : 'Your WaniKani kanji and words by hand'; })()}</span></span></a>` : `<a class="act" href="#draw"><span class="ic" lang="ja" aria-hidden="true">筆</span><span><b>Handwriting</b><span>Draw kana and kanji, stroke by stroke</span></span></a>`}
+      ${WK.ready && hwDeck().length ? `<a class="act" href="#hw"><span class="ic" lang="ja" aria-hidden="true">筆</span><span><b>Handwriting</b><span>${(() => { const d = hwDueList().length, n = hwNew().length; return paused() ? 'Reviews paused' : d ? d + ' reviews due' : n ? n + ' new to learn' : 'Your WaniKani kanji and words by hand'; })()}</span></span></a>` : `<a class="act" href="#draw"><span class="ic" lang="ja" aria-hidden="true">筆</span><span><b>Handwriting</b><span>Draw kana and kanji, stroke by stroke</span></span></a>`}
       <a class="act" href="#practice"><span class="ic" lang="ja" aria-hidden="true">練</span><span><b>Mixed practice</b><span>${done.size ? '15 questions from ' + done.size + ' lessons' : 'Unlocks after lesson 1'}</span></span></a>
       <a class="act" href="#reading"><span class="ic" lang="ja" aria-hidden="true">読</span><span><b>Reading</b><span>${unlocked().length} passages${WK.ready ? ' + WaniKani sentences' : ''}</span></span></a>
       <a class="act" href="#listen"><span class="ic" lang="ja" aria-hidden="true">聴</span><span><b>Listening</b><span>Hear it, pick the meaning</span></span></a>
@@ -1639,7 +1639,7 @@ function focusItems() {
   const skills = Object.keys(SKILL).map(k => ({ k, a: acc((sk[k] || {}).log), n: ((sk[k] || {}).log || []).length })).filter(x => x.n >= 5).sort((p, q) => p.a - q.a);
   if (skills.length >= 2 && skills[0].a < 0.8) out.push({ t: `${SKILL[skills[0].k][0]} is your weakest skill`, d: `${Math.round(skills[0].a * 100)}% right lately, against ${Math.round(skills[skills.length - 1].a * 100)}% for ${SKILL[skills[skills.length - 1].k][0].toLowerCase()}.`, href: SKILL[skills[0].k][1], b: 'Practice ' + SKILL[skills[0].k][0].toLowerCase() });
   const ah = activeHabits(); if (ah.length) out.push({ t: `Habit to fix: ${HABITS[ah[0].tag][0]}`, d: `Came up ${ah[0].n} times in your answers.${ah.length > 1 ? ` ${ah.length - 1} more habit${ah.length > 2 ? 's' : ''} below.` : ''}`, href: '#habit-' + ah[0].tag, b: 'Drill it' });
-  const wl0 = gLeeches().filter(x => x.id.startsWith('v:')); if (wl0.length) out.push({ t: `${wl0.length} word${wl0.length === 1 ? '' : 's'} from your lessons keep slipping`, d: 'Missed again and again in reviews: ' + wl0.slice(0, 4).map(x => x.id.slice(2) + ' (' + (vInfo(x.id.slice(2)) || {}).m + ')').join(', ') + '.', href: '#greview', b: 'Review now' });
+  const wl0 = gLeeches().filter(x => x.id.startsWith('v:')); if (wl0.length && !paused()) out.push({ t: `${wl0.length} word${wl0.length === 1 ? '' : 's'} from your lessons keep slipping`, d: 'Missed again and again in reviews: ' + wl0.slice(0, 4).map(x => x.id.slice(2) + ' (' + (vInfo(x.id.slice(2)) || {}).m + ')').join(', ') + '.', href: '#greview', b: 'Review now' });
   const gl = gLeeches().filter(x => !x.id.startsWith('v:')); if (gl.length) { const ids = [...new Set(gl.filter(x => x.id.startsWith('g:')).map(x => x.id.split(':')[1]))]; out.push({ t: `${gl.length} grammar review card${gl.length === 1 ? '' : 's'} keep slipping`, d: ids.length ? 'Missed again and again in reviews: ' + ids.slice(0, 3).map(id => plain(L[lessonIdx(id)].title)).join(', ') + '. Rereading the lesson usually fixes it.' : 'Saved sentences you keep missing in reviews. Look at them again in My saved sentences.', href: ids.length ? '#lesson-' + ids[0] : '#mined', b: ids.length ? 'Reread the lesson' : 'See them' }); }
   const wl = weakLessons();
   if (wl.length) out.push({ t: `Grammar to review: ${plain(wl[0].l.title)}`, d: `${Math.round(wl[0].a * 100)}% right in recent questions.${wl.length > 1 ? ` ${wl.length - 1} more lesson${wl.length > 2 ? 's' : ''} below 75%.` : ''}`, href: '#practice-weak', b: 'Practice weak grammar' });
@@ -1702,7 +1702,7 @@ function bump(k, n = 1) { const d = daylog(); d[k] = (d[k] || 0) + n; LS.set('da
 // Finished the last task of today's plan: show the "done for today" screen once, when no question is on screen
 function maybeCelebrate() {
   if (LS.get('celebrated', '') === today() || location.hash === '#done-today') return;
-  if (document.querySelector('#quiz .q, .sess #ans, .chat textarea:focus')) return;
+  if (document.querySelector('#quiz .q, .sess #ans, .sess #fans, .chat textarea:focus')) return;
   const p = plan(); if (!p.tasks.length || !p.tasks.every(taskDone)) return;
   LS.set('celebrated', today()); location.hash = '#done-today';
 }
@@ -1722,6 +1722,24 @@ routes['done-today'] = () => {
 // with the rest (g:<lesson>:x). Each review asks a different question. Sentences you save are cards too.
 // Stages work like WaniKani: 4 h, 8 h, 1 day, 2 days, 1 week, 2 weeks, 1 month, 4 months, then done.
 const GINT = [0, 4, 8, 24, 48, 168, 336, 720, 2880];
+// Vacation mode (Settings › Lessons and reviews) pauses grammar and handwriting reviews. Their schedule runs on its own
+// clock, srsNow(), which stops while paused and stays behind by the time spent paused, so every card keeps its place and
+// nothing piles up. Card due times are in that clock: compare them with srsNow(), never Date.now(), and show srsReal(due).
+// LS 'vac' = { on: when the current pause began (0 = not paused), off: ms spent paused so far, in whole hours }.
+// WaniKani reviews are not affected; WaniKani has its own vacation mode.
+const vac = () => LS.get('vac', { on: 0, off: 0 });
+const paused = () => !!vac().on;
+const srsNow = () => { const v = vac(); return (v.on || Date.now()) - v.off; };
+const srsReal = due => due + vac().off;
+function setVac(on) {
+  const v = vac(); if (!!v.on === on) return;
+  if (on) { LS.set('vac', { on: Date.now(), off: v.off }); toast('Vacation mode is on. Enjoy the break!'); return; }
+  const away = Math.max(0, Math.round((Date.now() - v.on) / 3600000)), days = Math.round(away / 24);
+  LS.set('vac', { on: 0, off: v.off + away * 3600000 });
+  toast(days ? `Welcome back. Your reviews moved ${days} day${days === 1 ? '' : 's'} later.` : 'Your reviews are running again.');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-vac]'); if (b) { setVac(b.dataset.vac === 'on'); go(); } });
+const vacNote = () => !paused() ? '' : `<div class="notice" style="margin-top:22px"><span class="sp"><b>Vacation mode is on.</b> <span>Grammar and handwriting reviews have been paused since ${new Date(vac().on).toLocaleDateString(JA ? 'ja' : [], { month: 'short', day: 'numeric' })}.</span></span><button class="btn" data-vac="off" type="button">Resume reviews</button></div>`;
 let gsrs = LS.get('gsrs', {});
 const saveG = () => LS.set('gsrs', gsrs);
 let mined = LS.get('mined', []);
@@ -1734,11 +1752,11 @@ function seedCards() {
     for (const id of cardIds(l)) if (!gsrs[id]) { gsrs[id] = avg ? { s: Math.max(1, Math.min(8, id.endsWith(':x') ? Math.min(3, avg) : avg)), due: Math.max(gDue(1), Math.min(...old.map(o => gsrs[o].due))) } : { s: 1, due: gDue(1) }; ch = true; }
     if (old.length) { old.forEach(id => delete gsrs[id]); ch = true; }
   }
-  for (const m of mined) if (!gsrs[m.id]) { gsrs[m.id] = { s: 0, due: Date.now() }; ch = true; }
+  for (const m of mined) if (!gsrs[m.id]) { gsrs[m.id] = { s: 0, due: srsNow() }; ch = true; }
   // words the app taught you (lesson and story New words, quick drills) that WaniKani doesn't already review.
   // A big first batch is spread out, 15 a day, so it doesn't arrive all at once.
   const fresh = [...taught].filter(w => !gsrs['v:' + w] && cardOk('v:' + w));
-  fresh.forEach((w, i) => { const t = i < 15 ? gDue(1) : Date.now() + Math.floor(i / 15) * 86400000; gsrs['v:' + w] = { s: 1, due: t - t % 3600000 }; ch = true; });
+  fresh.forEach((w, i) => { const t = i < 15 ? gDue(1) : srsNow() + Math.floor(i / 15) * 86400000; gsrs['v:' + w] = { s: 1, due: t - t % 3600000 }; ch = true; });
   if (ch) saveG();
 }
 // Word cards: meaning from the app's kana word list, the dictionary, or WaniKani
@@ -1750,7 +1768,7 @@ function vInfo(w) {
 }
 // WaniKani reviews this word itself (you've started it there), so the app doesn't
 const wkReviews = w => WK.ready && studyVocab.has(w);
-const dueCards = (now = Date.now()) => Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due <= now && cardOk(id)).map(([id]) => id);
+const dueCards = (now = srsNow()) => paused() ? [] : Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due <= now && cardOk(id)).map(([id]) => id);
 const cardOk = id => id.startsWith('m:') ? mined.some(m => m.id === id) : id.startsWith('v:') ? (w => taught.has(w) && !wkReviews(w) && !!vInfo(w))(id.slice(2)) : id.startsWith('g:') && (([, lid, k]) => done.has(lid) && (k === 'x' || !!drill(lid).p[k]))(id.split(':'));
 // A word card: pick the meaning (stages 1-2), hear it and pick the meaning (3-4), then from the meaning pick the word (5+)
 function wordQ(id) {
@@ -1840,7 +1858,7 @@ function cardQ(id) {
   return { ...q, lid, cid: id };
 }
 // Due times are rounded down to the hour, like WaniKani, so reviews arrive in batches instead of one at a time.
-const gDue = s => { const t = Date.now() + GINT[Math.min(8, s)] * 3600000; return t - t % 3600000; };
+const gDue = s => { const t = srsNow() + GINT[Math.min(8, s)] * 3600000; return t - t % 3600000; };
 // Right: one stage up. Wrong: down one stage, or two from Solid and above, never below 1. Misses are counted, and
 // a card missed 4 or more times after it reached Solid is a leech: What to work on lists it and reviews go back to easier questions.
 function gAnswer(id, right) {
@@ -1855,10 +1873,10 @@ const gLeeches = () => Object.entries(gsrs).filter(([id, c]) => isLeech(c) && ca
 // A miss on a finished lesson anywhere in the app (mixed practice, writing, checkpoints) brings one of that
 // lesson's grammar cards back within 4 hours, without changing its stage.
 function gNudge(lid, pt) {
-  const soon = Date.now() + 4 * 3600000, cands = Object.entries(gsrs).filter(([id, c]) => id.startsWith('g:' + lid + ':') && c.s < 9 && c.due > soon).sort((p, q) => (q[0].endsWith(':' + pt) - p[0].endsWith(':' + pt)) || p[1].s - q[1].s);
+  const soon = srsNow() + 4 * 3600000, cands = Object.entries(gsrs).filter(([id, c]) => id.startsWith('g:' + lid + ':') && c.s < 9 && c.due > soon).sort((p, q) => (q[0].endsWith(':' + pt) - p[0].endsWith(':' + pt)) || p[1].s - q[1].s);
   if (cands.length) { cands[0][1].due = soon - soon % 3600000; saveG(); }
 }
-const gForecast = () => { const now = Date.now(); return Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due > now && c.due - now < 86400000 && cardOk(id)).length; };
+const gForecast = () => { const now = srsNow(); return paused() ? 0 : Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due > now && c.due - now < 86400000 && cardOk(id)).length; };
 routes.greview = () => {
   seedCards();
   const due = dueCards();
@@ -1866,7 +1884,8 @@ routes.greview = () => {
   const nWords = Object.keys(gsrs).filter(id => id.startsWith('v:') && cardOk(id)).length;
   main.innerHTML = `<h1>Grammar reviews</h1><p class="mute">Every grammar point you've learned comes back on a spaced schedule, like WaniKani, with a different question each time: on its own, and combined with other grammar you know. Your saved sentences and the words from lessons and stories are in here too.</p>
     <div class="stages card" style="margin-bottom:12px">${[['New'], ['Learning'], ['Solid'], ['Strong'], ['Done']].map(([n], k) => `<div><b>${counts[k]}</b><span>${n}</span></div>`).join('')}</div>
-    <div class="row small mute" style="margin-bottom:10px"><span class="sp">${due.length} due now · ${gForecast()} more in the next 24 h${nWords ? ` · ${nWords} words in your deck` : ''}</span><a href="#mined">My saved sentences (${mined.length})</a></div><div id="quiz"></div>`;
+    <div class="row small mute" style="margin-bottom:10px"><span class="sp">${paused() ? 'Reviews paused' : `${due.length} due now · ${gForecast()} more in the next 24 h`}${nWords ? ` · ${nWords} words in your deck` : ''}</span><a href="#mined">My saved sentences (${mined.length})</a></div><div id="quiz"></div>`;
+  if (paused()) { $('#quiz').innerHTML = vacNote(); return; }
   if (!due.length && !LS.get('quiz.greview', null)) { $('#quiz').innerHTML = `<div class="card empty">${Object.keys(gsrs).length ? 'All caught up. Come back later.' : 'Finish a grammar lesson, or save a sentence, to get your first cards.'}</div>`; return; }
   const answered = new Map();
   const rq = resumable('quiz.greview', () => shuffle(due.sort((a, b) => gsrs[a].due - gsrs[b].due).slice(0, 20)).map(cardQ)), qs = rq.qs;
@@ -1886,12 +1905,12 @@ document.addEventListener('click', e => {
   e.stopPropagation();
   const jp = b.dataset.mjp, id = mineId(jp);
   if (mined.some(m => m.id === id)) { mined = mined.filter(m => m.id !== id); delete gsrs[id]; saveG(); toast('Removed from your review deck.'); }
-  else { mined.unshift({ id, jp, en: b.dataset.men, t: Date.now() }); gsrs[id] = { s: 0, due: Date.now() }; saveG(); toast('Saved. It will come up in your grammar reviews.'); }
+  else { mined.unshift({ id, jp, en: b.dataset.men, t: Date.now() }); gsrs[id] = { s: 0, due: srsNow() }; saveG(); toast('Saved. It will come up in your grammar reviews.'); }
   saveMined(); document.querySelectorAll(`[data-mjp]`).forEach(x => { if (mineId(x.dataset.mjp) === id) x.classList.toggle('on', mined.some(m => m.id === id)); });
 }, true);
 routes.mined = () => {
   main.innerHTML = `<p class="small"><a href="#greview">Grammar reviews</a></p><h1>My saved sentences</h1><p class="mute">Tap ＋ next to any sentence in a lesson, story, reading or conversation to save it here. Saved sentences come back in your grammar reviews.</p>
-    ${mined.length ? `<ul class="ex ${S.hideEn ? 'hide-en' : ''}">${mined.map(m => `<li>${sayBtn(m.jp)}<div><div class="jp">${ruby(m.jp)}</div><div class="en">${esc(m.en)}</div><div class="small faint">${(gsrs[m.id] || {}).s >= 9 ? 'Done' : 'Next review ' + new Date((gsrs[m.id] || {}).due || Date.now()).toLocaleDateString([], { month: 'short', day: 'numeric' })}</div></div>${mineBtn(m.jp, m.en)}</li>`).join('')}</ul>` : '<div class="card empty">Nothing saved yet.</div>'}`;
+    ${mined.length ? `<ul class="ex ${S.hideEn ? 'hide-en' : ''}">${mined.map(m => `<li>${sayBtn(m.jp)}<div><div class="jp">${ruby(m.jp)}</div><div class="en">${esc(m.en)}</div><div class="small faint">${(gsrs[m.id] || {}).s >= 9 ? 'Done' : paused() ? 'Paused' : 'Next review ' + new Date(srsReal((gsrs[m.id] || {}).due || srsNow())).toLocaleDateString([], { month: 'short', day: 'numeric' })}</div></div>${mineBtn(m.jp, m.en)}</li>`).join('')}</ul>` : '<div class="card empty">Nothing saved yet.</div>'}`;
 };
 
 // ---------- writing practice ----------
@@ -1979,7 +1998,7 @@ routes.draw = () => {
 // Only kanji are drawn; kana in a word is filled in for you. LS 'hw' = { subjectId: { s, due, miss } }.
 let hw = LS.get('hw', {});
 const saveHw = () => LS.set('hw', hw);
-const hwAt = s => { const t = Date.now() + GINT[s] * 3600000; return t - t % 3600000; };
+const hwAt = s => { const t = srsNow() + GINT[s] * 3600000; return t - t % 3600000; };
 const HW_BATCH = [3, 5, 10, 15, 20];
 const hwBatch = () => +S.hwBatch || 5;
 function hwDeck() {
@@ -1991,7 +2010,7 @@ function hwDeck() {
     .sort((x, y) => x.data.level - y.data.level || order[x.object] - order[y.object] || x.data.lesson_position - y.data.lesson_position);
 }
 const hwNew = () => { hw = LS.get('hw', {}); return hwDeck().filter(s => !hw[s.id]); };
-const hwDueList = (now = Date.now()) => { hw = LS.get('hw', {}); return hwDeck().filter(s => { const c = hw[s.id]; return c && c.s < 9 && c.due <= now; }); };
+const hwDueList = (now = srsNow()) => { if (paused()) return []; hw = LS.get('hw', {}); return hwDeck().filter(s => { const c = hw[s.id]; return c && c.s < 9 && c.due <= now; }); };
 const hwPrimary = (s, k) => (s.data[k] || []).filter(x => x.primary).map(x => x[k === 'meanings' ? 'meaning' : 'reading']);
 // The prompt: meaning and reading, with the word's kanji as blanks (or shown faintly when tracing)
 function hwPrompt(s) {
@@ -2028,15 +2047,16 @@ const hwAnswer = s => `<span class="drawans" lang="ja">${esc(s.data.characters)}
 const hwStage = c => !c ? 'New' : c.s >= 9 ? 'Burned' : STG[c.s] || '';
 routes.hw = () => {
   if (!WK.ready) { main.innerHTML = `<p class="small"><a href="#draw">Handwriting</a></p><h1>Handwriting reviews</h1><div class="card empty">Connect WaniKani in Settings to write your WaniKani kanji and vocabulary by hand.</div>`; return; }
-  const deck = hwDeck(), due = hwDueList().length, fresh = hwNew(), now = Date.now();
+  const deck = hwDeck(), due = hwDueList().length, fresh = hwNew(), now = srsNow();
   const cards = deck.map(s => hw[s.id]).filter(Boolean), cnt = { a: 0, g: 0, m: 0, e: 0, b: 0 };
   cards.forEach(c => { if (c.s <= 4) cnt.a++; else if (c.s <= 6) cnt.g++; else if (c.s === 7) cnt.m++; else if (c.s === 8) cnt.e++; else cnt.b++; });
   const nextDue = cards.filter(c => c.s < 9 && c.due > now).reduce((m, c) => Math.min(m, c.due), Infinity);
   const nx = fresh.slice(0, hwBatch());
   main.innerHTML = `<p class="small"><a href="#draw">Character practice</a></p><h1>Handwriting reviews</h1>
     <p class="mute">Your WaniKani kanji and vocabulary, written by hand from memory on a WaniKani-style schedule. New ones come in batches, in the same order WaniKani teaches them: trace each one, then write the batch from memory. Only kanji are drawn; any kana in a word is filled in for you.</p>
+    ${vacNote()}
     <div class="acts">
-      <a class="act" href="#hw-review"${due ? '' : ' aria-disabled="true"'}><span class="ic">復</span><span><b>Reviews</b><span>${due ? due + ' due now' : nextDue < Infinity ? 'Next ' + new Date(nextDue).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'None yet'}</span></span></a>
+      <a class="act" href="#hw-review"${due ? '' : ' aria-disabled="true"'}><span class="ic">復</span><span><b>Reviews</b><span>${paused() ? 'Paused' : due ? due + ' due now' : nextDue < Infinity ? 'Next ' + new Date(srsReal(nextDue)).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'None yet'}</span></span></a>
       <a class="act" href="#hw-learn"${fresh.length ? '' : ' aria-disabled="true"'}><span class="ic">新</span><span><b>Learn a batch</b><span>${fresh.length ? `${nx.length} new · ${fresh.length} waiting` : 'All caught up with WaniKani'}</span></span></a>
       <a class="act" href="#hw-pick"${fresh.length ? '' : ' aria-disabled="true"'}><span class="ic">選</span><span><b>Pick what to learn</b><span>Choose items, like WaniKani's Lesson Picker</span></span></a>
     </div>
@@ -2057,7 +2077,7 @@ routes['hw-learn'] = () => {
   const show = () => {
     if (phase === 'teach' && i >= batch.length) { phase = 'quiz'; queue = batch.slice().sort(() => Math.random() - 0.5); box.innerHTML = `<p><b>Now from memory.</b></p><p class="mute">Write each one without the outline. Any you miss come back at the end of the batch.</p><button class="btn pri" id="hwgo">Start</button>`; $('#hwgo').onclick = show; $('#hwgo').focus(); return; }
     if (phase === 'quiz' && !queue.length) {
-      box.innerHTML = `<p><b>${batch.length} learned.</b> <span>Your first review of them is in 4 hours.</span></p><div class="row">${hwNew().length ? '<button class="btn pri" id="hwmore">Learn another batch</button>' : ''}<a class="btn" href="#hw">Done</a></div>${nextPlanHtml()}`;
+      box.innerHTML = `<p><b>${batch.length} learned.</b> <span>${paused() ? 'Their first review comes after you resume reviews.' : 'Your first review of them is in 4 hours.'}</span></p><div class="row">${hwNew().length ? '<button class="btn pri" id="hwmore">Learn another batch</button>' : ''}<a class="btn" href="#hw">Done</a></div>${nextPlanHtml()}`;
       const m = $('#hwmore'); if (m) m.onclick = () => go(); return;
     }
     const s = phase === 'teach' ? batch[i] : queue[0];
@@ -2079,6 +2099,7 @@ routes['hw-review'] = () => {
   const all = hwDueList().sort(() => Math.random() - 0.5), items = all.slice(0, 20);
   main.innerHTML = `<p class="small"><a href="#hw">Handwriting reviews</a></p><h1>Handwriting reviews</h1><div class="card" id="hwbox"></div>`;
   const box = $('#hwbox');
+  if (paused()) { box.innerHTML = vacNote(); return; }
   if (!items.length) { box.innerHTML = `<div class="empty">No handwriting reviews due right now.</div><div class="row" style="margin-top:10px"><a class="btn" href="#hw">Back</a></div>`; return; }
   let i = 0, right = 0;
   const show = () => {
@@ -2225,7 +2246,7 @@ function buildPlan() {
     if (WK.lessonQueue().length && wkPerDay()) t.push({ id: 'wkles', icon: '新', t: `Learn ${wkPerDay()} new WaniKani items`, why: 'New kanji and words feed every other part of the app.', href: '#lessons', need: wkPerDay() });
     if (hwDeck().length) {
       const hd = hwDueList().length; if (hd) t.push({ id: 'hwrev', icon: '筆', t: `Handwriting reviews (${Math.min(hd, 20)})`, why: 'Writing your WaniKani kanji and words from memory makes them stick.', href: '#hw-review', need: Math.min(hd, 20) });
-      if (k >= 1 && hwNew().length) t.push({ id: 'hwles', icon: '筆', t: `Handwriting: learn ${Math.min(hwBatch(), hwNew().length)} new`, why: 'The next batch of your WaniKani kanji and words, in WaniKani order.', href: '#hw-learn', need: Math.min(hwBatch(), hwNew().length) });
+      if (k >= 1 && hwNew().length && !paused()) t.push({ id: 'hwles', icon: '筆', t: `Handwriting: learn ${Math.min(hwBatch(), hwNew().length)} new`, why: 'The next batch of your WaniKani kanji and words, in WaniKani order.', href: '#hw-learn', need: Math.min(hwBatch(), hwNew().length) });
     }
   }
   const cp = dueCheckpoint(); if (cp) t.push({ id: 'ckpt', icon: '試', t: `Group ${CKPTS.indexOf(cp.k) + 1} test: lessons 1–${cp.k}`, why: 'Checks everything so far: grammar, vocabulary, reading, listening and speaking.', href: '#checkpoint-' + cp.k, need: 1, focus: true });
@@ -2256,7 +2277,7 @@ function buildPlan() {
 }
 // The plan is rebuilt when the day changes, and also when what it was built from changes (lessons finished on
 // another device, WaniKani data arriving after it was made): tasks already finished stay ticked.
-const planSig = () => lessonsPerDay() + '|' + wkPerDay() + '|' + done.size + '|' + (WK.ready ? 1 : 0) + '|' + LS.get('gopen', 0) + '|' + (LS.get('ai.key', '') ? 1 : 0) + '|' + activeHabits().map(h => h.tag).join(',');
+const planSig = () => lessonsPerDay() + '|' + wkPerDay() + '|' + done.size + '|' + (WK.ready ? 1 : 0) + '|' + LS.get('gopen', 0) + '|' + (LS.get('ai.key', '') ? 1 : 0) + '|' + activeHabits().map(h => h.tag).join(',') + (paused() ? '|vac' : '');
 function rebuildPlan(old) {
   const keep = new Set(old ? old.tasks.filter(taskDone).map(t => t.id) : []);
   const fresh = buildPlan(); fresh.sig = planSig();
@@ -2337,7 +2358,7 @@ const planCard = (compact) => { const { p, dn, all } = planStatus(); const next 
 routes.today = () => {
   const { p } = planStatus();
   main.innerHTML = `<h1>Today's plan</h1><p class="mute">Made fresh each morning from where you are: reviews first, then your weakest areas, then every skill. Tasks tick off on their own as you do them. Times are estimates that adjust to your own pace as you study.</p>
-    ${planCard(false)}
+    ${vacNote()}${planCard(false)}
     ${streakCard()}
     <p class="small mute">Did something outside the app, like WaniKani reviews on their site? Tap <b>Refresh plan</b> to sync and update it, or tap a task's circle to tick it off yourself.</p>
     <ol class="lessons plan-list">${p.tasks.map(x => { const ok = taskDone(x); return `<li class="${ok ? 'done' : ''}"><a href="${x.href}"><span class="num" data-tick="${x.id}" role="button" aria-label="${ok ? 'Mark not done' : 'Mark done'}">${ok ? '済' : x.icon}</span><span><b>${esc(x.t)}</b>${x.focus ? ' <span class="pill focus">Focus</span>' : ''}<br><span class="small mute">${esc(x.why)}</span></span><span class="small mute" style="text-align:right">${ok ? '' : '~' + fmtMin(taskMins(x))}${taskProg(x) ? '<br>' + taskProg(x) : ''}</span></a></li>`; }).join('')}</ol>
@@ -2557,21 +2578,28 @@ function charsHtml(s) {
 const mnemonic = t => esc(t || '').replace(/&lt;(\/?)(radical|kanji|vocabulary|reading|meaning|ja)&gt;/g, (_, sl, tag) => sl ? '</span>' : `<span class="${tag}">`);
 const typeName = o => ({ radical: 'Radical', kanji: 'Kanji', vocabulary: 'Vocabulary', kana_vocabulary: 'Vocabulary' }[o]);
 const hasReading = s => s.object === 'kanji' || s.object === 'vocabulary';
-function itemInfo(s) {
+// Each part is marked with the answer it gives away (data-tells), so a review can hide the half you weren't asked for.
+// hide = 'meaning' | 'reading' blurs those parts and makes them unclickable. WaniKani's reading mnemonics retell the meaning, so they count as both.
+function itemInfo(s, hide) {
+  if (hide) {
+    const t = document.createElement('template'); t.innerHTML = itemInfo(s);
+    t.content.querySelectorAll(`[data-tells~="${hide}"]${hide === 'reading' ? ',.mn .reading,.mn .ja' : ''}`).forEach(el => { el.classList.add('veiled'); el.inert = true; });
+    return t.innerHTML;
+  }
   const d = s.data;
   const comps = (d.component_subject_ids || []).map(id => WK.subjects.get(id)).filter(Boolean);
   const audio = (d.pronunciation_audios || []).find(a => a.content_type === 'audio/mpeg');
   return `<div class="info card">
-    <h3>Meaning</h3><p>${esc(d.meanings.map(m => m.meaning).join(', '))}</p>
-    ${d.readings ? `<h3>Reading</h3><p class="jp" style="font-size:19px">${(() => { const multi = d.readings.length > 1 && d.readings.some(r => !r.accepted_answer || !r.primary);
+    <h3>Meaning</h3><p data-tells="meaning">${esc(d.meanings.map(m => m.meaning).join(', '))}</p>
+    ${d.readings ? `<h3>Reading</h3><p class="jp" data-tells="reading" style="font-size:19px">${(() => { const multi = d.readings.length > 1 && d.readings.some(r => !r.accepted_answer || !r.primary);
       return d.readings.slice().sort((x, y) => (y.accepted_answer ? 2 : 0) + (y.primary ? 1 : 0) - (x.accepted_answer ? 2 : 0) - (x.primary ? 1 : 0)).map(r => multi && r.primary && r.accepted_answer ? `<span class="rd want">${esc(r.reading)}</span>` : `<span class="rd${r.accepted_answer ? '' : ' faint'}"${r.primary ? ' style="font-weight:700"' : ''}>${esc(r.reading)}</span>`).join('、 ')
         + (multi ? `<br><span class="small trx">${s.object === 'kanji' ? `Answer with the highlighted ${esc((d.readings.find(r => r.primary) || {}).type || '')} reading` : 'Answer with the highlighted reading'}${d.readings.filter(r => r.accepted_answer).length > 1 ? ' (the other accepted readings are also fine)' : ''}.${d.readings.some(r => !r.accepted_answer) ? ' Faded readings are not accepted in reviews.' : ''}</span>` : '')
         + (s.object === 'kanji' ? `<br><span class="small mute">${['onyomi', 'kunyomi', 'nanori'].map(t => { const rs = d.readings.filter(r => r.type === t); return rs.length ? t + ': ' + rs.map(r => esc(r.reading)).join('、') : ''; }).filter(Boolean).join(' · ')}</span>` : ''); })()}${audio && /^https:\/\//.test(audio.url) ? ` <button class="say" data-audio="${esc(audio.url)}" aria-label="Play recording">${icon.say}</button>` : ''}</p>` : ''}
-    ${s.object !== 'kanji' && S.pitch !== false ? `<p class="paline">${(d.readings || [{ reading: '', primary: true }]).filter(r => r.primary).map(r => pa(d.characters, r.reading)).join(' ')}</p>` : ''}
-    ${comps.length ? `<h3>Made of</h3><p>${comps.map(c => `<span class="pill">${esc(c.data.characters || '')} ${esc(c.data.meanings[0].meaning)}</span>`).join(' ')}</p>` : ''}
-    <h3>Meaning mnemonic</h3><p class="mn">${mnemonic(d.meaning_mnemonic)}</p>${d.meaning_hint ? `<p class="mn small mute">${mnemonic(d.meaning_hint)}</p>` : ''}
-    ${d.reading_mnemonic ? `<h3>Reading mnemonic</h3><p class="mn">${mnemonic(d.reading_mnemonic)}</p>${d.reading_hint ? `<p class="mn small mute">${mnemonic(d.reading_hint)}</p>` : ''}` : ''}
-    ${(d.context_sentences || []).length ? `<h3>Example sentences</h3><ul class="ex">${d.context_sentences.slice(0, 3).map(c => `<li><button class="say" data-say="${esc(c.ja)}" aria-label="Listen">${icon.say}</button><div><div class="jp" style="font-size:18px;line-height:1.7">${esc(c.ja)}</div><div class="en">${esc(c.en)}</div></div></li>`).join('')}</ul>` : ''}
+    ${s.object !== 'kanji' && S.pitch !== false ? `<p class="paline" data-tells="reading">${(d.readings || [{ reading: '', primary: true }]).filter(r => r.primary).map(r => pa(d.characters, r.reading)).join(' ')}</p>` : ''}
+    ${comps.length ? `<h3>Made of</h3><p data-tells="meaning">${comps.map(c => `<span class="pill">${esc(c.data.characters || '')} ${esc(c.data.meanings[0].meaning)}</span>`).join(' ')}</p>` : ''}
+    <h3>Meaning mnemonic</h3><p class="mn" data-tells="meaning">${mnemonic(d.meaning_mnemonic)}</p>${d.meaning_hint ? `<p class="mn small mute" data-tells="meaning">${mnemonic(d.meaning_hint)}</p>` : ''}
+    ${d.reading_mnemonic ? `<h3>Reading mnemonic</h3><p class="mn" data-tells="meaning reading">${mnemonic(d.reading_mnemonic)}</p>${d.reading_hint ? `<p class="mn small mute" data-tells="meaning reading">${mnemonic(d.reading_hint)}</p>` : ''}` : ''}
+    ${(d.context_sentences || []).length ? `<h3>Example sentences</h3><ul class="ex">${d.context_sentences.slice(0, 3).map(c => `<li><button class="say" data-tells="reading" data-say="${esc(c.ja)}" aria-label="Listen">${icon.say}</button><div><div class="jp" style="font-size:18px;line-height:1.7">${esc(c.ja)}</div><div class="en" data-tells="meaning">${esc(c.en)}</div></div></li>`).join('')}</ul>` : ''}
   </div>`;
 }
 // WaniKani recordings: one at a time, so pressing play twice never overlaps. Resolves false if it couldn't play.
@@ -2601,11 +2629,14 @@ const KEY_ACTIONS = [
   ['right', 'Mark as right', 'M', ['#mright', '#ovr', '#hwmark']],
   ['now', 'Retry now', 'R', ['#undo']],
   ['later', 'Retry later', 'L', ['#later']],
-  ['next', 'Next', 'Space', ['#next', '#nx', '#hwnx']],
+  ['next', 'Next', 'Space', ['#next', '#nx', '#hwnx', '#flip', '#good']],
   ['play', 'Play reading', 'P', ['#playrd', '#hear', '.why .say', '.q ~ .row .say', '.info [data-audio]']],
   ['info', 'Item info', 'I', ['#info']],
   ['wrap', 'Wrap up', 'W', ['#wrap']],
-  ['quit', 'Quit', 'Q', ['.sess #quit']]
+  ['quit', 'Quit', 'Q', ['.sess #quit']],
+  ['wrong', 'Flip cards: Wrong', '1', ['#again']],
+  ['good', 'Flip cards: Right', '2', ['#good']],
+  ['undo', 'Flip cards: Undo', 'Z', ['#undocard']]
 ];
 const keyOf = id => { const v = (S.keys || {})[id]; return v == null ? KEY_ACTIONS.find(a => a[0] === id)[2] : v; }; // '' = no key
 // A key press as text, e.g. "M", "Ctrl+M", "Space"; '' for a modifier on its own
@@ -2632,6 +2663,10 @@ document.addEventListener('keydown', e => {
   const el = document.activeElement;
   // while an answer is being typed, plain keys belong to the answer; Ctrl/Alt combinations and F keys still work
   if (el && el.matches('input,textarea,select,[contenteditable]') && !el.readOnly && !/^(Ctrl|Cmd|Alt)\+|^(Shift\+)?F\d+$/.test(k)) return;
+  // flip cards have no answer box to take Enter, so it shows the answer, then means Right
+  if (k === 'Enter' && !(el && el.matches('a,button,summary,input,select,textarea'))) {
+    const c = main.querySelector('#flip,#good'); if (c) { e.preventDefault(); c.click(); } return;
+  }
   const act = KEY_ACTIONS.find(a => keyOf(a[0]) === k); if (!act) return;
   const b = keyButton(act[0]); if (!b) return;
   // Space on a button reached with Tab presses that button
@@ -2640,6 +2675,7 @@ document.addEventListener('keydown', e => {
 });
 
 // Shared quiz engine for reviews, lesson quizzes and extra study.
+// Settings › WaniKani answers (S.wkAns): 'type' the answer, or 'flip' the card and say yourself if you were right.
 // WaniKani's SRS rule: right moves up one stage; wrong drops by ceil(misses / 2), twice as far from Guru and above.
 const STG = ['Lesson', 'Apprentice 1', 'Apprentice 2', 'Apprentice 3', 'Apprentice 4', 'Guru 1', 'Guru 2', 'Master', 'Enlightened', 'Burned'];
 const srsNext = (stage, wrong) => !wrong ? Math.min(9, stage + 1) : Math.max(1, stage - Math.ceil(wrong / 2) * (stage >= 5 ? 2 : 1));
@@ -2654,12 +2690,39 @@ function srsSession({ title, items, onItemDone, endText }) {
   };
   // half-answered items (meaning done, reading not yet, and misses) are remembered if you leave and come back
   const pkey = 'srs.partial.' + title, partial = LS.get(pkey, {});
-  const savePartial = () => { const o = {}; for (const x of qItems) if (x.seen && (x.needM || x.needR)) o[x.a.id] = { needM: x.needM, needR: x.needR, wm: x.wm, wr: x.wr }; LS.set(pkey, o); };
+  const savePartial = () => { const o = {}; for (const x of qItems) { const v = undoable && undoable.held && undoable.it === x ? undoable.before : x; if (x.seen && (v.needM || v.needR)) o[x.a.id] = { needM: v.needM, needR: v.needR, wm: v.wm, wr: v.wr }; } LS.set(pkey, o); };
   const qItems = items.map(({ a, s }) => ({ a, s, needM: true, needR: hasReading(s), wm: 0, wr: 0, ...(partial[a.id] ? { ...partial[a.id], seen: true } : {}) }));
   const total = qItems.length;
   let finished = 0, correctQ = 0, askedQ = 0, active = [], waiting = S.order === 'level' ? qItems.slice().sort((x, y) => x.s.data.level - y.s.data.level) : shuffle(qItems);
   waiting.sort((x, y) => (y.seen ? 1 : 0) - (x.seen ? 1 : 0)); // finish half-answered items first
   let cur = null, state = 'ask', last = null, wrapUp = false;
+  // Flip cards can undo the last Wrong or Right. WaniKani can't take a review back, so an item that grade finished
+  // is held here and only sent at the next grade, a few seconds into the end screen, or when you leave.
+  let undoable = null, regrading = false, endTimer = 0;
+  const release = () => {
+    clearTimeout(endTimer);
+    if (!undoable || !undoable.held) return null;
+    const { it } = undoable; undoable = null; savePartial();
+    const b = $('#undocard'); if (b) b.remove();
+    return Promise.resolve(onItemDone(it)).catch(e => toast(e.message));
+  };
+  const onHide = () => { if (document.visibilityState === 'hidden') release(); };
+  document.addEventListener('visibilitychange', onHide); addEventListener('pagehide', release);
+  cleanup = () => {
+    document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', release);
+    const sent = release(); // the page you leave to counts what's left, so draw it again once that review is in
+    if (sent) sent.then(() => { if (/^#?(home|today)?$/.test(location.hash)) go(); });
+  };
+  const undoBtn = () => undoable ? '<button class="btn" id="undocard" type="button">Undo</button>' : '';
+  const bindUndo = () => { const b = $('#undocard'); if (b) b.onclick = undo; };
+  const undo = () => {
+    clearTimeout(endTimer);
+    const { it, kind, before, held } = undoable; undoable = null; regrading = true;
+    ({ askedQ, correctQ, last } = before);
+    for (const k of ['needM', 'needR', 'wm', 'wr']) it[k] = before[k];
+    if (held) { finished--; active.push(it); }
+    savePartial(); render({ it, kind }); flipCard();
+  };
   const wrapNote = () => wrapUp ? `<p class="notice small" style="margin:10px 0 0"><b>Wrapping up: ${active.length} ${active.length === 1 ? 'item' : 'items'} left</b></p>` : '';
   const refreshWrap = () => { const n = $('#wrapnote'); if (n) n.innerHTML = wrapNote(); };
   const fill = () => { while (active.length < 10 && waiting.length && !wrapUp) active.push(waiting.shift()); };
@@ -2671,14 +2734,17 @@ function srsSession({ title, items, onItemDone, endText }) {
     const kinds = [it.needM && 'meaning', it.needR && 'reading'].filter(Boolean);
     return { it, kind: kinds[Math.floor(Math.random() * kinds.length)] };
   };
-  const render = () => {
-    cur = pick();
+  const render = card => {
+    cur = card || pick();
     if (!cur) {
-      main.innerHTML = `<div class="sess empty"><div class="stamp">済</div><h1>${esc(endText)}</h1>${wrapUp && finished < total ? `<p class="mute">Wrapped up. ${total - finished === 1 ? 'The other item is' : 'The other ' + (total - finished) + ' are'} still waiting for next time.</p>` : ''}<p>${finished} ${finished === 1 ? 'item' : 'items'}, ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}% of answers correct.</p><a class="btn${sessionStorage.getItem('planRun') ? '' : ' pri'}" href="#home">Back to dashboard</a>${nextPlanHtml()}</div>`;
+      main.innerHTML = `<div class="sess empty"><div class="stamp">済</div><h1>${esc(endText)}</h1>${wrapUp && finished < total ? `<p class="mute">Wrapped up. ${total - finished === 1 ? 'The other item is' : 'The other ' + (total - finished) + ' are'} still waiting for next time.</p>` : ''}<p>${finished} ${finished === 1 ? 'item' : 'items'}, ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}% of answers correct.</p><a class="btn${sessionStorage.getItem('planRun') ? '' : ' pri'}" href="#home">Back to dashboard</a>${undoBtn()}${nextPlanHtml()}</div>`;
+      bindUndo(); keyHints();
+      if (undoable && undoable.held) endTimer = setTimeout(() => { const end = main.firstChild; release().then(() => { if (main.firstChild === end) render(); }); }, 8000);
       return;
     }
     const { it, kind } = cur, s = it.s;
     state = 'ask';
+    const flip = S.wkAns === 'flip';
     main.innerHTML = `<div class="sess">
       <div class="row small"><a href="#home" id="quit">Quit</a><span class="sp"></span><span>${finished} / ${total} done · ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}%</span><span class="sp"></span><button class="btn" id="wrap" style="min-height:34px" ${wrapUp ? 'aria-pressed="true"' : ''}>${wrapUp ? 'Wrapping up' : 'Wrap up'}</button></div>
       <div class="prog" style="margin-top:8px"><i style="width:${finished / total * 100}%"></i></div>
@@ -2686,10 +2752,10 @@ function srsSession({ title, items, onItemDone, endText }) {
       <div class="srsl" id="srsl"><span class="pill">${STG[it.a.data.srs_stage] || ''}</span></div>
       <div class="item ${s.object}">${charsHtml(s)}</div>
       <div class="ask ${kind}">${typeName(s.object)} ${kind === 'meaning' ? 'meaning' : 'reading'}</div>
-      <form id="f" class="ansrow" autocomplete="off"><input class="ans${kind === 'reading' ? ' jpin' : ''}" id="ans" inputmode="text" enterkeyhint="go" placeholder="${kind === 'reading' ? '答え' : 'Your answer'}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Answer"><button class="btn pri go" id="go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+      ${flip ? flipFront : `<form id="f" class="ansrow" autocomplete="off"><input class="ans${kind === 'reading' ? ' jpin' : ''}" id="ans" inputmode="text" enterkeyhint="go" placeholder="${kind === 'reading' ? '答え' : 'Your answer'}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Answer"><button class="btn pri go" id="go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`}
       <div class="row" style="margin-top:10px" id="after"></div><div id="more"></div></div>`;
     const inp = $('#ans');
-    if (kind === 'reading') inp.oninput = () => kanaInput(inp);
+    if (kind === 'reading' && inp) inp.oninput = () => kanaInput(inp);
     // Wrap up: stop pulling in new items and drop the ones not answered yet; finish only the started ones.
     // The item on screen and any item with one half already answered stay; everything else waits for next time.
     $('#wrap').onclick = () => {
@@ -2697,18 +2763,58 @@ function srsSession({ title, items, onItemDone, endText }) {
       wrapUp = true; waiting = []; active = active.filter(x => x.seen || x === cur.it);
       $('#wrap').textContent = 'Wrapping up'; keyHints(); $('#wrap').setAttribute('aria-pressed', 'true'); refreshWrap();
     };
+    if (flip) { $('#flip').onclick = flipCard; $('#after').innerHTML = undoBtn(); bindUndo(); keyHints(); return; }
     $('#f').onsubmit = e => { e.preventDefault(); state === 'ask' ? submit() : render(); };
     inp.focus();
+  };
+  // an item leaves the session once every half of it is right
+  const complete = it => { savePartial(); if (!it.needM && !it.needR && active.includes(it)) { active = active.filter(x => x !== it); finished++; refreshWrap(); Promise.resolve(onItemDone(it)).catch(e => toast(e.message)); } };
+  // Item info; the half that wasn't asked stays blurred until the same button, now "Show all info", is pressed again
+  const infoButton = (s, hide, refocus) => {
+    $('#info').onclick = () => {
+      $('#more').innerHTML = itemInfo(s, hide);
+      $('#info').textContent = hide ? 'Show all info' : 'Item info'; hide = ''; keyHints(); refocus();
+    };
+  };
+  const otherHalf = (s, kind) => hasReading(s) ? (kind === 'meaning' ? 'reading' : 'meaning') : '';
+  // ----- flip cards: show the answer, then Wrong or Right -----
+  const flipFront = `<div class="flipans" id="fans" tabindex="-1" aria-live="polite"></div><div class="fliprow" id="frow"><button class="btn pri" id="flip" type="button">Show answer</button></div>`;
+  const flipCard = () => {
+    const { it, kind } = cur, d = it.s.data, at = Date.now();
+    state = 'shown';
+    const all = kind === 'meaning' ? d.meanings.map(m => ({ t: m.meaning, p: m.primary, ok: m.accepted_answer !== false })) : d.readings.map(r => ({ t: r.reading, p: r.primary, ok: r.accepted_answer }));
+    const ok = all.filter(x => x.ok), main1 = ok.find(x => x.p) || ok[0] || all[0], rest = ok.filter(x => x !== main1);
+    const lang = kind === 'reading' ? ' lang="ja" class="jp"' : '';
+    $('#fans').innerHTML = `<b${lang}>${esc(main1.t)}</b>${rest.length ? `<span${lang}>${esc(rest.map(x => x.t).join(kind === 'reading' ? '、' : ', '))}</span>` : ''}`;
+    $('#frow').innerHTML = `<button class="btn no" id="again" type="button">Wrong</button><button class="btn yes" id="good" type="button">Right</button>`;
+    $('#after').innerHTML = `${undoBtn()}${mainReading(it.s) ? `<button class="btn" id="playrd" type="button">${icon.say} Play reading</button>` : ''}<button class="btn" id="info" type="button">Item info</button>`;
+    bindUndo();
+    if (kind === 'reading' && S.autoplay && it.s.object === 'vocabulary') playAudio(it.s);
+    const refocus = () => $('#fans').focus({ preventScroll: true });
+    infoButton(it.s, otherHalf(it.s, kind), refocus);
+    if ($('#playrd')) $('#playrd').onclick = e => { playAudio(it.s, e.currentTarget); refocus(); };
+    const grade = right => {
+      if (state !== 'shown' || Date.now() - at < 250) return; // a double tap on Show answer must not also grade the card
+      release();
+      const before = { needM: it.needM, needR: it.needR, wm: it.wm, wr: it.wr, askedQ, correctQ, last };
+      state = 'graded'; askedQ++; markStudied(); if (!regrading) pace('wk'); regrading = false; it.seen = true; last = { it, kind, ok: right };
+      if (right) { correctQ++; if (kind === 'meaning') it.needM = false; else it.needR = false; }
+      else if (kind === 'meaning') it.wm++; else it.wr++;
+      undoable = { it, kind, before, held: !it.needM && !it.needR };
+      if (undoable.held) { active = active.filter(x => x !== it); finished++; }
+      savePartial(); render();
+    };
+    $('#again').onclick = () => grade(false); $('#good').onclick = () => grade(true);
+    keyHints(); refocus();
   };
   const submit = () => {
     const inp = $('#ans'), { it, kind } = cur;
     if (kind === 'reading') inp.value = Kana.toKana(inp.value, true);
     const r = WK.check(it.s, kind, inp.value);
-    if (r.empty || r.invalid || r.other || r.retry) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.retry) toast(r.retry); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Use kana for readings.'); return; }
+    if (r.empty || r.invalid || r.other || r.retry) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.retry) toast(r.retry); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Readings can only have kana and ー. Fix it and try again.'); return; }
     state = 'shown'; inp.readOnly = true; askedQ++; markStudied(); pace('wk'); it.seen = true; $('#go').setAttribute('aria-label', 'Next');
     last = { it, kind, ok: r.ok };
     savePartial();
-    const complete = () => { savePartial(); if (!it.needM && !it.needR && active.includes(it)) { active = active.filter(x => x !== it); finished++; refreshWrap(); Promise.resolve(onItemDone(it)).catch(e => toast(e.message)); } };
     const markRight = () => {
       correctQ++;
       if (kind === 'meaning') it.needM = false; else { it.needR = false; if (S.autoplay && it.s.object === 'vocabulary') playAudio(it.s); }
@@ -2722,20 +2828,21 @@ function srsSession({ title, items, onItemDone, endText }) {
     $('#next').onclick = () => render();
     // focus goes back to the answer box, so Enter still means Next
     const refocus = () => inp.focus({ preventScroll: true });
-    $('#info').onclick = () => { $('#more').innerHTML = itemInfo(it.s); refocus(); };
+    // after a right answer the other half stays blurred; the same button then becomes "Show all info"
+    infoButton(it.s, r.ok ? otherHalf(it.s, kind) : '', refocus);
     if ($('#playrd')) $('#playrd').onclick = e => { playAudio(it.s, e.currentTarget); refocus(); };
     if (!r.ok) {
       $('#more').innerHTML = itemInfo(it.s);
       const unwrong = () => { if (kind === 'meaning') it.wm--; else it.wr--; };
       // Mark as right: count it as correct, like an override
-      $('#mright').onclick = () => { unwrong(); markRight(); inp.classList.replace('bad', 'ok'); ['mright', 'undo', 'later'].forEach(id => $('#' + id).remove()); complete(); updSrs(it); refocus(); };
+      $('#mright').onclick = () => { unwrong(); markRight(); inp.classList.replace('bad', 'ok'); ['mright', 'undo', 'later'].forEach(id => $('#' + id).remove()); complete(it); updSrs(it); refocus(); };
       // Retry now: forget this answer and type again
       $('#undo').onclick = () => { unwrong(); $('#srsl').className = 'srsl'; $('#srsl').innerHTML = `<span class="pill">${STG[it.a.data.srs_stage]}</span>`; askedQ--; state = 'ask'; inp.readOnly = false; inp.classList.remove('bad'); inp.value = ''; $('#after').innerHTML = ''; $('#more').innerHTML = ''; $('#go').setAttribute('aria-label', 'Submit'); inp.focus(); };
       // Retry later: forget this answer; the question comes back later in the session
       $('#later').onclick = () => { unwrong(); askedQ--; render(); };
     }
     keyHints();
-    complete();
+    complete(it);
   };
   render();
 }
@@ -2863,8 +2970,10 @@ routes.settings = () => {
       <div class="field"><label for="lpd">New grammar lessons a day</label>${lpdSelect('lpd')}<span class="small faint">How many new grammar lessons Today's plan gives you. Auto is 1 a day, or none on Light.</span></div>
       <div class="field"><label for="wkpd">New WaniKani items a day</label>${wkpdSelect('wkpd')}<span class="small faint">How many new WaniKani items Today's plan gives you. Auto matches your lesson batch size.</span></div>
       <div class="field"><label for="mq">Meaning questions</label><select id="mq"><option value="choice">Multiple choice</option><option value="type">Type the meaning</option></select><span class="small faint">For questions that ask what a word or sentence means, in quizzes, reviews and listening. Typed answers are checked on this device; your own wording is fine${aiKey() ? ', and Claude takes a second look before marking one wrong' : ''}.</span></div>
+      <div class="field"><label for="wkans">WaniKani answers</label><select id="wkans"><option value="type">Type the answer</option><option value="flip">Flip cards (like Anki)</option></select><span class="small faint">With flip cards you think of the answer, show it, then press Wrong or Right. It counts on WaniKani just like a typed answer. Used in WaniKani reviews, lesson quizzes and extra study.</span></div>
       <div class="field"><label for="bt">Lesson batch size</label><select id="bt">${[3, 5, 7, 10, 15].map(n => `<option>${n}</option>`).join('')}</select></div>
       <div class="field"><label for="or">Review order</label><select id="or"><option value="random">Random</option><option value="level">Lower levels first</option></select></div>
+      <div class="field"><span style="font-weight:600;font-size:14px">Vacation mode</span>${paused() ? vacNote() : '<button class="btn" data-vac="on" type="button" style="align-self:flex-start">Pause my reviews</button>'}<span class="small faint">Pauses this app's grammar and handwriting reviews, so they don't pile up while you're away. When you resume, each one moves later by the time you were gone. Reviews that were already due will still be waiting. WaniKani reviews keep going; turn on WaniKani's own vacation mode for those.</span></div>
       <label class="check"><input type="checkbox" id="ap"> Read words out loud automatically</label>
       <p class="small faint" style="margin:0">Plays the reading in WaniKani lessons, and in reviews after you answer it. When this is off, use the Play reading button instead. Listening questions always play.</p></div>
     <div class="card set" id="keycard"><h3>Keyboard shortcuts</h3>
@@ -2891,7 +3000,7 @@ routes.settings = () => {
   const bind = (id, key, conv = v => v, prop = 'value') => { const el = $('#' + id); el[prop] = S[key]; el.onchange = () => { S[key] = conv(el[prop]); saveS(); if (key === 'knownStage') refreshKnown(); }; };
   if (S.speech == null) S.speech = ''; if (!S.cloudVoice) S.cloudVoice = 'ja-JP-Neural2-B'; bind('sp', 'speech'); bind('cv', 'cloudVoice');
   const gkf = $('#gkf'); if (gkf) gkf.onsubmit = async e => { e.preventDefault(); const v = $('#gk').value.trim(); if (!v) return; LS.set('gcloud.key', v); try { await TTS.speakCloud('こんにちは。よろしくお願いします。'); toast('Natural voice is on.'); } catch (err) { toast('Natural voice: ' + err.message); } go(); };
-  const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); $('#wkpd').onchange = e => { S.wkpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#lpd').onchange = e => { S.lpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#dg').onchange = e => { S.dgoal = e.target.value; saveS(); goalCheck(); }; bind('or', 'order'); if (!S.meanQ) S.meanQ = 'choice'; bind('mq', 'meanQ'); bind('ap', 'autoplay', Boolean, 'checked'); if (S.speakQ == null) S.speakQ = true; bind('spq', 'speakQ', Boolean, 'checked'); if (S.pitch == null) S.pitch = true; bind('pch', 'pitch', Boolean, 'checked'); $('#pch').addEventListener('change', () => { if (S.pitch) Pitch.load(); });
+  const gkd = $('#gkdel'); if (gkd) gkd.onclick = () => { LS.del('gcloud.key'); go(); }; bind('furi', 'furi'); bind('ks', 'knownStage', Number); bind('he', 'hideEn', Boolean, 'checked'); bind('vc', 'voice'); bind('bt', 'batch', Number); $('#wkpd').onchange = e => { S.wkpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#lpd').onchange = e => { S.lpd = e.target.value; saveS(); if (LS.get('plan', null)) rebuildPlan(LS.get('plan', null)); }; $('#dg').onchange = e => { S.dgoal = e.target.value; saveS(); goalCheck(); }; bind('or', 'order'); if (!S.wkAns) S.wkAns = 'type'; bind('wkans', 'wkAns'); if (!S.meanQ) S.meanQ = 'choice'; bind('mq', 'meanQ'); bind('ap', 'autoplay', Boolean, 'checked'); if (S.speakQ == null) S.speakQ = true; bind('spq', 'speakQ', Boolean, 'checked'); if (S.pitch == null) S.pitch = true; bind('pch', 'pitch', Boolean, 'checked'); $('#pch').addEventListener('change', () => { if (S.pitch) Pitch.load(); });
   const vl = $('#vl'), vlShow = () => $('#vlv').textContent = Math.round(TTS.vol() * 100) + '%'; vl.value = TTS.vol(); vlShow(); vl.oninput = () => { S.vol = +vl.value; vlShow(); saveS(); if (TTS.el) TTS.applyVol(TTS.el); }; vl.onchange = () => TTS.speak('{音量|おんりょう}はこのくらいです。'.replace(/\{([^|}]+)\|[^}]+\}/g, '$1'));
   const rt = $('#rt'); rt.value = S.rate; $('#rtv').textContent = S.rate + '×'; rt.oninput = () => { S.rate = +rt.value; $('#rtv').textContent = S.rate + '×'; saveS(); };
   // Keyboard shortcuts: one row per action; a key already in use moves to the new action
@@ -2957,7 +3066,7 @@ routes.settings = () => {
     const hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
     // a new version took over: reload once so the newest app is what's on screen (not mid-session)
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !document.querySelector('.sess #ans') && Date.now() - (+sessionStorage.getItem('swReloaded') || 0) > 60000) { sessionStorage.setItem('swReloaded', Date.now()); location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !document.querySelector('.sess #ans, .sess #fans') && Date.now() - (+sessionStorage.getItem('swReloaded') || 0) > 60000) { sessionStorage.setItem('swReloaded', Date.now()); location.reload(); } });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); });
   }
 })();

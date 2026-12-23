@@ -162,9 +162,9 @@
     },
 
     // ---- writes ----
-    async startAssignment(id) { const j = await call(`assignments/${id}/start`, { method: 'PUT', body: JSON.stringify({ assignment: {} }) }); W.updateAssignment(j); return j; },
+    async startAssignment(id) { const j = await call(`assignments/${id}/start`, { method: 'PUT', keepalive: true, body: JSON.stringify({ assignment: {} }) }); W.updateAssignment(j); return j; },
     async submitReview(assignmentId, wrongMeaning, wrongReading) {
-      const j = await call('reviews', { method: 'POST', body: JSON.stringify({ review: { assignment_id: assignmentId, incorrect_meaning_answers: wrongMeaning, incorrect_reading_answers: wrongReading } }) });
+      const j = await call('reviews', { method: 'POST', keepalive: true, body: JSON.stringify({ review: { assignment_id: assignmentId, incorrect_meaning_answers: wrongMeaning, incorrect_reading_answers: wrongReading } }) });
       const upd = j.resources_updated && j.resources_updated.assignment; if (upd) W.updateAssignment(upd);
       return j;
     }
@@ -218,9 +218,10 @@
     const asRead = Kana.kataToHira(Kana.toKana(answer.trim().toLowerCase(), true));
     if (m && !(d.readings || []).some(r => r.accepted_answer && Kana.kataToHira(r.reading) === asRead) && d.meanings.concat((d.auxiliary_meanings || []).filter(x => x.type === 'whitelist')).some(x => norm(x.meaning) === m)) return { retry: 'We want the reading, not the meaning.' };
     const a = Kana.kataToHira(Kana.toKana(answer.trim(), true)); if (!a) return { empty: true };
-    if (/[a-z]/i.test(a)) return { invalid: true };
     const rs = d.readings || [];
     if (rs.some(r => r.accepted_answer && Kana.kataToHira(r.reading) === a)) return { ok: true };
+    // anything but kana and the long-vowel mark ー (letters, digits, symbols, spaces, kanji) is a slip, not an answer
+    if (/[^ぁ-ゖー]/.test(a)) return { invalid: true };
     if (rs.some(r => Kana.kataToHira(r.reading) === a)) return { other: true };
     // vocab answered with one of its kanji's readings, or kanji answered with a vocab reading: try again
     const rel = subject.object === 'vocabulary' ? d.component_subject_ids : subject.object === 'kanji' ? d.amalgamation_subject_ids : null;

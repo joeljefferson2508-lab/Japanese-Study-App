@@ -49,11 +49,11 @@ const CAP = 12;
 function frame(line, at) {
   const slots = new Map(), cut = line.split(' | '); if (cut.length !== 3) { warn.push(at + ' missing a field: ' + line); return []; }
   const parts = cut.map(f => { let n = 0; return f.replace(/<(?:(\d+):)?([^<>]+)>/g, (_, k, body) => { k = k ? +k : ++n; if (k > n) n = k; const v = body.split('/'), len = slots.get(k); if (len && len !== v.length) warn.push(`${at} <${k}> has ${v.length} parts, not ${len}`); slots.set(k, v.length); return `\u0001${k}\u0002${v.join('\u0003')}\u0001`; }); });
-  const ks = [...slots.keys()].sort((a, b) => a - b), total = ks.reduce((a, k) => a * slots.get(k), 1), out = [], used = new Set();
-  // walk the combinations so that every slot keeps changing
-  for (let n = 0; out.length < Math.min(CAP, total) && n < total * 20; n++) {
-    const ix = {}; let carry = n; ks.forEach((k, j) => { const len = slots.get(k); ix[k] = (n + (j ? Math.floor(carry / slots.get(ks[j - 1])) : 0)) % len; if (j) carry = Math.floor(carry / slots.get(ks[j - 1])); });
-    const id = ks.map(k => ix[k]).join(); if (used.has(id)) continue; used.add(id);
+  const ks = [...slots.keys()].sort((a, b) => a - b), total = ks.reduce((a, k) => a * slots.get(k), 1), out = [];
+  const gcd = (a, b) => b ? gcd(b, a % b) : a; let step = Math.max(1, Math.round(total * 0.618)); while (gcd(step, total) > 1) step++;
+  // take combinations spread over the whole set, so that every slot keeps changing
+  for (let n = 0; n < Math.min(CAP, total); n++) {
+    const ix = {}; let q = n * step % total; for (const k of ks) { ix[k] = q % slots.get(k); q = Math.floor(q / slots.get(k)); }
     const [jp, en, bad] = parts.map(f => f.replace(/\u0001(\d+)\u0002([^\u0001]*)\u0001/g, (_, k, v) => v.split('\u0003')[ix[k]]));
     const many = /^(?:[A-Z][a-z]+ )?(?:I|We|They|You|The \w+s|\(I\)|\(They\)) /.test(en), es = v => ({ have: 'has', do: 'does', "don't": "doesn't", go: 'goes', am: 'is', are: 'is', want: 'wants', study: 'studies', watch: 'watches' }[v] || v + 's');
     out.push([jp, en.replace(/\{([^}]+)\}/g, (_, v) => many ? v : es(v)), bad].join(' | '));

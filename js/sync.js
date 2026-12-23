@@ -4,7 +4,7 @@
 // everything else, including the GitHub token used for saving, comes down inside the encrypted data.
 (function () {
   const LS = WK.LS;
-  const SYNCED = /^(settings|display|g\.done|g\.stats|taught|days|listen\.wk|wk\.token|ai\.key|ai\.ws|ai\.keyAt|gcloud\.key|gh\.token|stories\.read|passages\.read|ckpt|skill|lessonmiss|gsrs|mined|habits|pace|daylog|knownhist|goaldays|beststreak|draw\.stats|hw|plan|lp|gopen|gseen|gen\..+|quiz\..+|srs\.partial\..+)$/;
+  const SYNCED = /^(settings|display|g\.done|g\.stats|taught|days|listen\.wk|wk\.token|ai\.key|ai\.ws|ai\.keyAt|gcloud\.key|gh\.token|stories\.read|passages\.read|ckpt|skill|lessonmiss|gsrs|mined|habits|pace|daylog|knownhist|goaldays|beststreak|draw\.stats|hw|vac|plan|lp|gopen|gseen|gen\..+|quiz\..+|srs\.partial\..+)$/;
   const UNION = new Set(['g.done', 'taught', 'days', 'stories.read']);
   const FILE = 'japanese-study-hub.sync';
   const raw = { get: LS.get, set: LS.set, del: LS.del };
@@ -171,7 +171,7 @@
       sessionStorage.removeItem('syncReload');
       document.addEventListener('visibilitychange', async () => {
         if (document.visibilityState === 'hidden') push();
-        else if (await pull() && !document.querySelector('.sess #ans, #quiz .opt, #wa')) location.reload();
+        else if (await pull() && !document.querySelector('.sess #ans, .sess #fans, #quiz .opt, #wa')) location.reload();
       });
     }
   };

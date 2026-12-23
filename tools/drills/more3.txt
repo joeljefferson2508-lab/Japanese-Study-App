@@ -1,7 +1,7 @@
 @ trying
 = 1
 <納豆/刺身/この料理/寿司>を[食べてみた~食べる]。 | (I) tried eating <natto/sashimi/this dish/sushi>. | 食べみた / 食べるみた / 食べたみた
-<この服/その靴/新しい靴>を[<着て/履いて/履いて>みてもいいですか]。 | May (I) try on <these clothes/those shoes/the new shoes>? | <2:着る/履く/履く>みてもいいですか / <2:着/履き/履き>みてもいいですか / <2:着た/履いた/履いた>みてもいいですか
+<この服/その靴/新しい靴>を[<1:着て/履いて/履いて>みてもいいですか]。 | May (I) try on <these clothes/those shoes/the new shoes>? | <1:着る/履く/履く>みてもいいですか / <1:着/履き/履き>みてもいいですか / <1:着た/履いた/履いた>みてもいいですか
 <日本/海/あの店/先生の町>に[行ってみたい~行く]。 | (I) want to try going to <Japan/the sea/that shop/the teacher's town>. | 行きみたい / 行くみたい / 行ってみりたい
 <辞書で調べて/先生に聞いて/もう一度考えて>[みます]。 | (I'll) try <looking it up in the dictionary/asking the teacher/thinking about it once more>. | あります / おります / ですます
 = 2

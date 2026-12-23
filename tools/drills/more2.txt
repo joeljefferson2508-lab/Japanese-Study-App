@@ -98,7 +98,7 @@
 @ potential
 = 1
 <漢字/日本語/この本>が[読める~読む]。 | (I) can read <kanji/Japanese/this book>. | 読られる / 読みる / 読むれる
-<明日/土曜日/今日>、[<行ける~行く/会える~会う/遊べる~遊ぶ>]？ | Can (you) <go/meet/play> <1:tomorrow/on Saturday/today>? | <2:行きる/会いる/遊びる> / <2:行くれる/会うれる/遊ぶれる> / <2:行かれえる/会われえる/遊ばれえる>
+<明日/土曜日/今日>、[<行ける~行く/会える~会う/遊べる~遊ぶ>]？ | Can (you) <2:go/meet/play> <1:tomorrow/on Saturday/today>? | <2:行きる/会いる/遊びる> / <2:行くれる/会うれる/遊ぶれる> / <2:行かれえる/会われえる/遊ばれえる>
 = 2
 <刺身/魚/肉/野菜>が[食べられる~食べる]。 | (I) can eat <sashimi/fish/meat/vegetables>. | 食べえる / 食べらえる / 食べるれる
 <料理/ピアノ/日本語/宿題>が[できる~する]。 | (I) can do <cooking/the piano/Japanese/the homework>. | すられる / しれる / せられる
@@ -203,7 +203,7 @@
 = 1
 「<花子/田中/山田>」[という~]<人/学生/先生>を知っていますか。 | Do (you) know <2:a person/a student/a teacher> called <1:Hanako/Tanaka/Yamada>? | をいう / というの / がいう
 これは「<春/海/光>」[という~]<本/映画>です。 | This is a <2:book/movie> called "<1:Spring/The Sea/Light>." | をいう / というの / がいう
-<あれ/これ>は[何という]<花/料理/山/駅>ですか。 | What is this (that) <2:flower/dish/mountain/station> called: <1:that one/this one>? | 何をいう / 何の言う / 何いう
+<あれ/これ>は[何という]<花/料理/山/駅>ですか。 | What is <1:that/this> <2:flower/dish/mountain/station> called? | 何をいう / 何の言う / 何いう
 = 2
 <田中さん/先生/弟/友達>が<結婚した/日本に行く/医者になった>[という~]話を聞いた。 | (I) heard that <Tanaka/the teacher/my brother/my friend> <got married/is going to Japan/became a doctor>. | をいう / と / のと
 <学校が休みだ/電車が遅れている/試験がある/彼が犯人だ>[ということ]を知らなかった。 | (I) didn't know that <school was off/the train was late/there was an exam/he was the culprit>. | と / をいうこと / をということ

@@ -2,7 +2,7 @@
 = 1
 <約束/時間>は[守るべきだ~守る]。 | (You) should keep <promises/to the time>. | 守ったべきだ / 守りべきだ / 守るのべきだ
 <先生/母/部長>に<謝る/話す/聞く>[べきだ]。 | (You) ought to <2:apologize to/talk to/ask> <1:the teacher/your mother/the manager>. | だべきだ / なべきだ / のべきだ
-<人の悪口/そんなこと/冗談>を[言うべきではない~言う]。 | (You) shouldn't say <bad things about people/such things/jokes>. | 言うべきない / 言ったべきではない / 言いべきではない
+<人の悪口/そんなこと/冗談>を[言うべきではない~言う]。 | (You) shouldn't <say bad things about people/say things like that/tell jokes>. | 言うべきない / 言ったべきではない / 言いべきではない
 もっと<早く起きる/勉強する/よく考える/早く謝る>[べきだった]。 | (I) should have <gotten up earlier/studied more/thought harder/apologized sooner>. | だべきだった / なべきだった / のべきだった
 = 2
 <田中さん/弟/先生>は<もう家にいる/明日来る/今、忙しい/知っている>[はずだ]。 | <Tanaka/My brother/The teacher> should <already be home/be coming tomorrow/be busy now/know>: that's what I'd expect. | べきだ / だはずだ / のはずだ
@@ -55,7 +55,7 @@
 <肉より魚/犬より猫/夏より冬/電話より手紙/山より海>[の方が]好きだ。 | (I) like <fish more than meat/cats more than dogs/winter more than summer/letters more than calls/the sea more than the mountains>. | より / の方を / ほど
 = 2
 <犬と猫/夏と冬/肉と魚/海と山/日本語と英語>と、[どちら]が好きですか。 | Which do (you) like better, <dogs or cats/summer or winter/meat or fish/the sea or the mountains/Japanese or English>? | 一番 / どんな / どの
-<果物/日本料理/音楽/この店の物>の中で、何が[一番]好きですか。 | Out of <fruit/Japanese food/music/the things in this shop>, what do (you) like best? | より / の方が / どちら
+<果物/日本料理/音楽/この店の物>の中で、何が[一番]好きですか。 | Of all <fruit/Japanese food/music/the things in this shop>, what do (you) like best? | より / の方が / どちら
 = 3
 <疲れている/風邪をひいた/眠い>なら、[<早く寝た/休んだ/家に帰った>方がいい]。 | If you're <tired/down with a cold/sleepy>, (you'd) better <go to bed early/rest/go home>. | <2:早く寝て/休んで/家に帰って>方がいい / <2:早く寝た/休んだ/家に帰った>の方がいい / <2:早く寝/休み/家に帰り>方がいい
 <今日/明日/夜>は[<出かけない/無理をしない/車で行かない/飲みすぎない>方がいい]。 | (You'd) better not <2:go out/push yourself/go by car/drink too much> <1:today/tomorrow/at night>. | <2:出かけない/無理をしない/車で行かない/飲みすぎない>の方がいい / <2:出かけなく/無理をしなく/車で行かなく/飲みすぎなく>方がいい / <2:出かけないで/無理をしないで/車で行かないで/飲みすぎないで>方がいい
@@ -138,7 +138,7 @@
 <問題/大切なの/必要なの>は<時間/お金/才能>[ではなく]、<努力/人>である。 | <The problem/What matters/What's needed> is not <time/money/talent> but <effort/people>. | ではないで / であり / ではなければ
 <犯人/社長/先生>は<彼/弟/田中さん>[ではなく]、<あの男/妹>だ。 | The <culprit/president/teacher> is not <him/my brother/Tanaka> but <that man/my sister>. | ではないで / であって / ではなければ
 = +
-<この町/この寺>は歴史が<長く/古く>、<毎年/今も>多くの観光客[が][訪れる]。 | <This town/This temple> has a long history, and many tourists visit it <every year/even now>. | を…訪れる / が…訪れられる / に…訪れて
+<この町/この寺>は歴史が<長く/古く>、<毎年/今も>多くの観光客[が][訪れる]。 | <This town/This temple> has a long history, and many tourists visit it <3:every year/even now>. | を…訪れる / が…訪れられる / に…訪れて
 <事故/問題>の原因は<雪/人の間違い>[ではないか]と[言われている]。 | It is said that the cause of the <accident/problem> may be <the snow/human error>. | ではなく…言われている / ではないか…言っている / であり…言わせている
 @ even-sae
 = 1
