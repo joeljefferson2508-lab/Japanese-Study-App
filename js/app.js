@@ -493,7 +493,7 @@ routes.home = () => {
         <div class="row small faint" style="margin-top:4px"><span>now</span><span class="sp"></span><span>+12h</span><span class="sp"></span><span>+24h</span></div></section>`;
   }
   const { p: pl, dn, all } = planStatus(), nt = pl.tasks.find(x => !taskDone(x)), left = pl.tasks.reduce((a, t) => a + taskMins(t), 0);
-  const kd = dayKanji(), f = focusItems().out[0], nm = MEDIA.find(m => !mediaStatus(m).ready);
+  const kd = dayKanji(), f = focusItems().out[0], nm = Media.next();
   main.innerHTML = `<section class="band"><div class="band-top"><div><h1>${hello}${WK.user ? '、' + esc(WK.user.username) : ''}</h1>
         <p class="band-facts">${WK.user ? `<span>WaniKani level ${esc(WK.user.level)}</span><br>` : ''}<span>${st ? st + '-day streak' : 'Start a streak today'}</span><br><span>${done.size} / ${L.length} grammar lessons</span></p></div>
       <${kd.href ? `a href="${kd.href}"` : 'div'} class="kday" data-raw><b lang="ja">${esc(kd.ch)}</b><span><span lang="ja">${esc(kd.r)}</span> ${esc(kd.m)}</span></${kd.href ? 'a' : 'div'}></div>
@@ -525,7 +525,7 @@ routes.home = () => {
       <a class="act" href="#chat"><span class="ic" lang="ja" aria-hidden="true">会</span><span><b>Conversation</b><span>Chat with Claude using what you know</span></span></a>
       <a class="act" href="#stories"><span class="ic" lang="ja" aria-hidden="true">物</span><span><b>Stories</b><span>${STORIES.filter(storyOpen).length} of ${STORIES.length} unlocked</span></span></a>
       <a class="act" href="#focus"><span class="ic" lang="ja" aria-hidden="true">弱</span><span><b>What to work on</b><span>Your weak spots, and what to do next</span></span></a>
-      <a class="act" href="#media"><span class="ic" lang="ja" aria-hidden="true">漫</span><span><b>Media checkpoints</b><span>${nm ? `<span data-raw>${esc(nm.name)}</span><span>${Math.round(mediaStatus(nm).p * 100)}%</span>` : 'When you can read and watch real Japanese'}</span></span></a>
+      <a class="act" href="#media"><span class="ic" lang="ja" aria-hidden="true">漫</span><span><b>Media checkpoints and goals</b><span>${nm ? `<span data-raw>${esc(nm.name)}</span><span>${Media.status(nm).ready ? 'Ready now' : Math.round(Media.status(nm).p * 100) + '%'}</span>` : 'All four end goals reached'}</span></span></a>
       ${WK.ready ? `<a class="act" href="#extra"><span class="ic" lang="ja" aria-hidden="true">復</span><span><b>Extra study</b><span>Drill Apprentice items, no SRS change</span></span></a>` : ''}
     </div>
     ${WK.ready ? `<div class="row small faint" style="margin-top:18px"><span>${WK.lastSync ? 'WaniKani synced at ' + new Date(WK.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}</span><button class="btn quiet" id="resync" style="min-height:36px">Sync now</button></div>` : ''}`;
@@ -1663,41 +1663,6 @@ routes.focus = () => {
     ${WK.ready ? (() => { const le = WK.leeches(20); return le.length ? `<h2>WaniKani leeches</h2><p class="small mute">Missed often and still not sticking. Tap one to study it.</p><div class="nw">${le.map(x => `<a href="#item-${x.s.id}" class="nwi"><span class="jp" lang="ja">${esc(x.s.data.characters || x.s.data.slug)}</span><span class="m">${esc(x.s.data.meanings[0].meaning)}</span><span class="r">${x.pc}% right</span></a>`).join('')}</div>` : ''; })() : ''}`;
 };
 
-// ---------- media checkpoints ----------
-// Estimates of when real Japanese media becomes comfortable, from grammar finished plus WaniKani level.
-const MEDIA = [
-  { kind: 'YouTube', name: 'Comprehensible Japanese (beginner videos)', why: 'Simple stories told with pictures and gestures.', g: 'polite-form', wk: 0 },
-  { kind: 'Reading', name: 'Graded readers, levels 0 and 1 (Tadoku books)', why: 'Short stories with furigana, in plain and polite Japanese.', g: 'adverbs-endings', wk: 3 },
-  { kind: 'Podcast', name: 'Nihongo con Teppei for Beginners', why: 'Slow, clear talk about daily life.', g: 'te-form', wk: 0 },
-  { kind: 'Reading', name: 'Graded readers, levels 2 and 3', why: 'Longer stories with て-forms, conditionals and more kanji.', g: 'conditionals', wk: 8 },
-  { kind: 'Manga', name: 'よつばと！ (Yotsuba&!)', why: 'Everyday casual speech, furigana on every kanji. The classic first manga.', g: 'casual-speech', wk: 8 },
-  { kind: 'Podcast', name: 'Nihongo con Teppei (the main show)', why: 'Natural speed, casual and polite speech.', g: 'keigo', wk: 10 },
-  { kind: 'Anime', name: 'しろくまカフェ (Polar Bear Café), Japanese subtitles', why: 'Slow, everyday conversation and wordplay.', g: 'seems-hearsay', wk: 12 },
-  { kind: 'News', name: 'NHK News Web Easy', why: 'Real news rewritten simply, with furigana and audio.', g: 'seems-hearsay', wk: 15 },
-  { kind: 'Manga', name: 'Shōnen manga with furigana (e.g. ワンピース, 鬼滅の刃)', why: 'Furigana helps with kanji; the challenge is casual grammar and slang.', g: 'mama', wk: 15 },
-  { kind: 'Film', name: 'Studio Ghibli films (e.g. 魔女の宅急便), Japanese subtitles', why: 'Clear speech, everyday and polite language.', g: 'mama', wk: 20 },
-  { kind: 'Novel', name: 'Light novels (e.g. 魔女の旅々)', why: 'Few furigana, long descriptive sentences.', g: 'other-advanced', wk: 30 },
-  { kind: 'TV', name: 'Dramas and variety shows without subtitles', why: 'Fast, natural speech with slang.', g: 'native-story', wk: 30 },
-  { kind: 'News', name: 'NHK News (regular) and news podcasts', why: 'Formal vocabulary and written-style grammar.', g: 'native-news', wk: 40 },
-  { kind: 'Newspaper', name: 'Newspapers (朝日新聞, 読売新聞)', why: 'No furigana, formal style, nearly all jōyō kanji.', g: 'native-news', wk: 50 },
-  { kind: 'Novel', name: 'Literary novels (e.g. 村上春樹)', why: 'Rich vocabulary and long, layered sentences.', g: 'native-story', wk: 55 }
-].map((m, i) => ({ ...m, i, gi: lessonIdx(m.g) })).sort((p, q) => p.gi - q.gi || p.wk - q.wk);
-function mediaStatus(m) {
-  const left = L.slice(0, m.gi + 1).filter(l => !done.has(l.id)).length;
-  const lvl = WK.user ? +WK.user.level : null, lvLeft = lvl == null ? (m.wk ? m.wk : 0) : Math.max(0, m.wk - lvl);
-  const gp = (m.gi + 1 - left) / (m.gi + 1), wp = m.wk ? Math.min(1, (lvl || 0) / m.wk) : 1;
-  return { ready: !left && !lvLeft, left, lvLeft, lvl, p: (gp + wp) / 2 };
-}
-routes.media = () => {
-  const list = MEDIA.map(m => ({ m, s: mediaStatus(m) }));
-  const ready = list.filter(x => x.s.ready), next = list.filter(x => !x.s.ready);
-  const row = ({ m, s }) => `<li class="${s.ready ? 'done' : ''}"><div class="mrow"><span class="num">${s.ready ? '✓' : Math.round(s.p * 100) + '%'}</span><span class="sp"><span class="pill">${esc(m.kind)}</span> <b>${esc(m.name)}</b><br><span class="small mute">${esc(m.why)}</span>${s.ready ? '' : `<br><span class="small">${[s.left ? `Finish ${s.left} more lesson${s.left === 1 ? '' : 's'} (through ${esc(plain(L[m.gi].title))})` : '', s.lvLeft ? (s.lvl == null ? `Reach WaniKani level ${m.wk}` : `${s.lvLeft} more WaniKani level${s.lvLeft === 1 ? '' : 's'} (level ${m.wk})`) : ''].filter(Boolean).join(' and ')}</span>`}</span></div></li>`;
-  main.innerHTML = `<h1>Media checkpoints</h1><p class="mute">When real Japanese should start to feel comfortable, based on the grammar you've finished and your WaniKani level. These are estimates: you'll still look up some words, and that's normal. Trying something a little early is a great way to learn.</p>
-    ${!WK.user ? '<p class="small">Connect WaniKani in Settings so kanji level counts too.</p>' : ''}
-    ${ready.length ? `<h2>Ready now</h2><ol class="lessons media">${ready.map(row).join('')}</ol>` : ''}
-    ${next.length ? `<h2>Coming up</h2><ol class="lessons media">${next.map(row).join('')}</ol>` : ''}`;
-};
-
 // ---------- daily log (what you did today, for the daily plan) ----------
 function daylog() { const d = LS.get('daylog', {}); if (d.d !== today()) return { d: today() }; return d; }
 function bump(k, n = 1) { const d = daylog(); d[k] = (d[k] || 0) + n; LS.set('daylog', d); setTimeout(maybeCelebrate, 1200); }
@@ -2273,6 +2238,7 @@ function buildPlan() {
     skill('speak', '話', 'Speaking practice', '#speak', 10, 'Say sentences out loud; shadowing builds rhythm.');
     skill('write', '書', 'Writing practice', '#write', 8, 'Build sentences yourself.');
     if (k >= 1 && !(WK.ready && hwDeck().length)) t.push({ id: 'draw', icon: '筆', t: 'Handwriting: 5 characters', why: 'Writing kanji and kana by hand, stroke by stroke, makes them stick.', href: '#draw', need: 5 });
+    const mt = Media.task(); if (mt && k >= 1) t.push({ id: 'media', icon: '漫', t: `Media checkpoint: ${mt.name}`, why: 'Real Japanese you should be ready for, with a test at the end.', href: '#media-' + mt.id, need: 1 });
     if (LS.get('ai.key', '') && k >= 1) t.push({ id: 'chat', icon: '会', t: 'Conversation with Claude', why: 'A short chat using only grammar and words you know.', href: '#chat', need: k > 1 ? 8 : 5 });
   }
   t.sort((a, b) => (b.focus ? 1 : 0) - (a.focus ? 1 : 0));
@@ -2334,6 +2300,7 @@ function taskMins(task) {
     case 'hwles': sec = left(task.need) * 120; break;
     case 'chat': sec = left(task.need) * 50; break;
     case 'ckpt': sec = 38 * 22; break;
+    case 'media': { const m = Media.LIST.find(x => '#media-' + x.id === task.href); sec = (m ? Media.mins(m) : 20) * 60; break; }
     default: sec = 300;
   }
   return Math.max(1, Math.round(sec / 60));
@@ -2987,7 +2954,7 @@ routes.settings = () => {
       <button class="btn" id="keyreset" type="button">Reset shortcuts</button></div>
     ${window.Offline ? Offline.card() : ''}
     <details class="card set"><summary>Grammar progress</summary><p class="small mute" style="margin-top:10px">${done.size} lessons marked done.</p><button class="btn" id="reset">Reset grammar progress</button></details>
-    <details class="card set"><summary>Credits</summary><p class="small" style="margin-top:10px">${JA ? `文法の順序と範囲は<a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a>(CC BY-NC-SA 3.0)に従っています。「核心」のメモは<a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>の考え方をもとにしています。レッスンの文章・例文・練習問題はすべて、個人の非営利学習用にこのアプリのために書かれたものです。WaniKaniのデータはWaniKani APIを通じてあなたのアカウントから取得しています。ピッチアクセントのデータは<a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a>(CC BY-SA 4.0)によります。単語の意味は<a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a>(EDRDG、CC BY-SA 4.0)、書き順のデータは<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>(Ulrich Apel、CC BY-SA 3.0)によります。いずれの団体とも提携していません。` : `Grammar order and scope follow <a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a> (CC BY-NC-SA 3.0). The "core idea" notes draw on concepts taught by <a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>. All lesson text, sentences and exercises are written for this app for personal, non-commercial study. WaniKani data comes from your own account through the WaniKani API. Pitch accent data from <a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a> (CC BY-SA 4.0). Word meanings for tap-to-look-up and word reviews from <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a> (EDRDG, CC BY-SA 4.0). Stroke-order data for handwriting from <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a> by Ulrich Apel (CC BY-SA 3.0). Sync QR codes: qrcode-generator by Kazuhiko Arase (MIT). Not affiliated with any of them.`}</p></details>`;
+    <details class="card set"><summary>Credits</summary><p class="small" style="margin-top:10px">${JA ? `文法の順序と範囲は<a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a>(CC BY-NC-SA 3.0)に従っています。「核心」のメモは<a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>の考え方をもとにしています。レッスンの文章・例文・練習問題はすべて、個人の非営利学習用にこのアプリのために書かれたものです。WaniKaniのデータはWaniKani APIを通じてあなたのアカウントから取得しています。ピッチアクセントのデータは<a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a>(CC BY-SA 4.0)によります。単語の意味は<a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a>(EDRDG、CC BY-SA 4.0)、書き順のデータは<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>(Ulrich Apel、CC BY-SA 3.0)によります。「メディアのチェックポイント」の作品本文は<a href="https://www.aozora.gr.jp/" target="_blank" rel="noopener">青空文庫</a>、朗読は<a href="https://librivox.org/" target="_blank" rel="noopener">LibriVox</a>(いずれも著作権の切れた作品)によります。いずれの団体とも提携していません。` : `Grammar order and scope follow <a href="https://guidetojapanese.org/learn/" target="_blank" rel="noopener">Tae Kim's Guide to Learning Japanese</a> (CC BY-NC-SA 3.0). The "core idea" notes draw on concepts taught by <a href="https://www.youtube.com/@organicjapanesewithcuredolly" target="_blank" rel="noopener">Organic Japanese with Cure Dolly</a>. All lesson text, sentences and exercises are written for this app for personal, non-commercial study. WaniKani data comes from your own account through the WaniKani API. Pitch accent data from <a href="https://github.com/mifunetoshiro/kanjium" target="_blank" rel="noopener">Kanjium</a> (CC BY-SA 4.0). Word meanings for tap-to-look-up and word reviews from <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a> (EDRDG, CC BY-SA 4.0). Stroke-order data for handwriting from <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a> by Ulrich Apel (CC BY-SA 3.0). Sync QR codes: qrcode-generator by Kazuhiko Arase (MIT). The books in Media checkpoints are public domain texts from <a href="https://www.aozora.gr.jp/" target="_blank" rel="noopener">Aozora Bunko</a>, and the readings are public domain recordings from <a href="https://librivox.org/" target="_blank" rel="noopener">LibriVox</a>. Not affiliated with any of them.`}</p></details>`;
   if (window.Offline) Offline.bind(main);
   const busy = (btn, on) => { btn.disabled = on; };
   const ss = $('#syncsimple'); if (ss) ss.onclick = async () => { busy(ss, true); $('#syncstat').textContent = 'Setting up…'; try { await Sync.createSimple(); toast('Sync is on.'); go(); } catch (err) { busy(ss, false); $('#syncstat').textContent = err.message; } };
@@ -3057,6 +3024,9 @@ routes.settings = () => {
 
 // ---------- drills (js/extra-drills.js, js/extra-drills-ui.js) ----------
 const Drills = ExtraDrills({ $, esc, LS, main, routes, go, L, S, TTS, WK, ruby, rubyRanges, kanaInput, sayBtn, mineBtn, icon, track, markStudied, bump, recordHabit, pairTag, unlocked, lessonSents, unknownIn, sentWords, wkOn, sentParts, drillScope, lessonIdx, nextPlanHtml, keyHints, done: () => done, studyKanji: () => studyKanji, onLeave: f => { cleanup = f; } });
+
+// ---------- media checkpoints and end goals (js/media.js) ----------
+const Media = MediaGoals({ $, esc, LS, main, routes, go, L, WK, TTS, ruby, plain, shuffle, lessonIdx, runQuiz, resumable, showLookup, closeLookup, glossJp, GL, bump, markStudied, toast, done: () => done, onLeave: f => { cleanup = f; } });
 
 // ---------- boot ----------
 (async () => {

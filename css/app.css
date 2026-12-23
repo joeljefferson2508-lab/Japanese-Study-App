@@ -496,3 +496,21 @@ input[type=range],input[type=radio],progress{accent-color:var(--ai)}
 .dr-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0 20px}.dr-days div{display:flex;gap:12px;align-items:baseline;border-bottom:1px solid var(--line)}.dr-days div>span{font:600 17px/1 var(--serif);width:24px}
 @media(max-width:480px){.dr-t thead span{font-size:12px}.dr-cell{font-size:14.5px}}
 #offcard [hidden]{display:none}
+
+/* media checkpoints: books, recordings and reports */
+.lessons.media a{grid-template-columns:48px minmax(0,1fr) auto}
+.lessons.media.goals .num{color:var(--shu)}.lessons.media.goals .done .num{color:var(--paper)}
+@media(max-width:600px){.lessons.media a{grid-template-columns:48px minmax(0,1fr)}.lessons.media .mwhere{grid-column:2}.lessons.media .mwhere:empty{display:none}}
+.book{max-width:38em;margin-top:18px}
+.book .bkp{font-family:var(--serif);font-size:1.25em;line-height:2.15;margin:0 0 .35em;text-indent:1em}
+.book .bks{text-indent:0;margin-left:2em}
+.book .bkh{font-family:var(--serif);font-size:1.5em;margin:1.6em 0 .6em;text-align:center}
+.bkbar{position:sticky;bottom:calc(60px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line-strong);padding:10px 0;margin-top:18px;z-index:5}
+@media(min-width:900px){.bkbar{bottom:0}}
+.tracks{list-style:none;margin:18px 0 0;padding:0}
+.tracks li{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.tracks audio{flex:1;min-width:0;width:100%}.tracks .num{border:0;background:none;color:var(--soft);font-family:var(--serif);font-size:20px;width:1.2em}
+.tracks [data-h]{min-width:3.2em;text-align:right}
+.mrf .fl{display:block;margin:18px 0}.mrf .fl>span{display:block;font-weight:600;margin-bottom:6px}.mrf .fl .tok{width:100%}
+.mrf textarea{line-height:1.8;resize:vertical;font-family:inherit}
+.mrf fieldset{border:0;padding:0;margin:0}.mrf .ck{min-height:44px;flex-wrap:nowrap}.mrf .ck input{width:22px;height:22px;flex:none}
