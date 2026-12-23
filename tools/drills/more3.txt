@@ -1,0 +1,166 @@
+@ trying
+= 1
+<納豆/刺身/この料理/寿司>を[食べてみた~食べる]。 | (I) tried eating <natto/sashimi/this dish/sushi>. | 食べみた / 食べるみた / 食べたみた
+<この服/その靴/新しい靴>を[<着て/履いて/履いて>みてもいいですか]。 | May (I) try on <these clothes/those shoes/the new shoes>? | <2:着る/履く/履く>みてもいいですか / <2:着/履き/履き>みてもいいですか / <2:着た/履いた/履いた>みてもいいですか
+<日本/海/あの店/先生の町>に[行ってみたい~行く]。 | (I) want to try going to <Japan/the sea/that shop/the teacher's town>. | 行きみたい / 行くみたい / 行ってみりたい
+<辞書で調べて/先生に聞いて/もう一度考えて>[みます]。 | (I'll) try <looking it up in the dictionary/asking the teacher/thinking about it once more>. | あります / おります / ですます
+= 2
+<ドア/窓>を[開けようとした~開ける]けど、開かなかった。 | (I) tried to open the <door/window>, but it wouldn't open. | 開けてみようした / 開けろうとした / 開けるとした
+<帰ろう/寝よう/出よう/電話しよう>[とした]時、<友達が来た/雨が降ってきた/電気が消えた>。 | Just as (I) was about to <go home/go to sleep/leave/make a call>, <a friend came/it started to rain/the light went out>. | にした / をした / がした
+<先生の名前/漢字の読み方/彼の言葉>を[思い出そうとした~思い出す]けど、できなかった。 | (I) tried to remember <the teacher's name/how the kanji is read/his words>, but couldn't. | 思い出してようとした / 思い出しようとした / 思い出すとした
+= 3
+<弟/息子/子供>は<野菜/魚>を[食べようとしない~食べる]。 | <My brother/My son/The child> won't even try to eat <vegetables/fish>. | 食べようしない / 食べるとしない / 食べないようとする
+<彼/弟/田中さん>は[<働こう/話そう/起きよう/勉強しよう>としない]。 | <He/My brother/Tanaka> makes no effort to <work/talk/get up/study>. | <2:働く/話す/起きる/勉強する>としない / <2:働こう/話そう/起きよう/勉強しよう>しない / <2:働き/話し/起き/勉強し>とするない
+= +
+<日本に行ったら/時間があったら>、<納豆を食べて/手紙を書いて/山に登って>[みたい]と思う。 | If (I) <go to Japan/have time>, (I'd) like to try <eating natto/writing a letter/climbing a mountain>. | みるたい / みてたい / みようたい
+<息子/弟>は宿題を[しようとしない]ので、先生[に]聞いてみた。 | <My son/My brother> won't even try to do his homework, so (I) tried asking the teacher. | しようしない…を / するとしない…に / しろうとしない…が
+@ giving-receiving
+= 1
+<友達/妹/母/先生の子供>に<花/本/靴/ケーキ>を[あげた~あげる]。 | (I) gave <my friend/my sister/my mother/the teacher's child> <flowers/a book/shoes/a cake>. | くれた / くださった / いただいた
+<妹/弟/友達>の宿題を[手伝ってあげた]。 | (I) helped <my sister/my brother/my friend> with homework. | 手伝ってくれた / 手伝いあげた / 手伝うあげた
+= 2
+<母/友達/妹/田中さん>が私に<本/花/傘/お土産>を[くれた~くれる]。 | <My mother/My friend/My sister/Tanaka> gave me <a book/flowers/an umbrella/a souvenir>. | あげた / もらった / さしあげた
+<友達/弟/彼女>が<荷物を持って/料理を作って/駅まで来て>[くれた~くれる]。 | <My friend/My brother/She> <carried my bags/cooked/came to the station> for me. | あげた / もらった / さしあげた
+= 3
+<母/友達/先生>[に]<本/辞書/手紙>をもらった。 | (I) got <2:a book/a dictionary/a letter> from <1:my mother/a friend/the teacher>. | を / が / へ
+<田中さん/友達/母>に<漢字を教えて/ご飯を作って/宿題を手伝って>[もらった~もらう]。 | (I) had <Tanaka/my friend/my mother> <teach me kanji/make me food/help me with homework>. | くれた / くださった / さしあげた
+= 4
+<先生/部長>が<本/傘/手紙>を[くださいました~くださる]。 | <The teacher/The manager> gave me <a book/an umbrella/a letter>. | いただきました / さしあげました / あげました
+<先生/部長>に<日本語を教えて/荷物を持って/手伝って>[いただきました~いただく]。 | (I) had <the teacher/the manager> kindly <teach me Japanese/carry my bags/help me>. | くださいました / さしあげました / くれました
+<先生/部長>に<花/お土産/飲み物>を[さしあげました~さしあげる]。 | (I) gave <the teacher/the manager> <flowers/a souvenir/a drink>. | くださいました / いただきました / くれました
+= +
+<誕生日/休みの日>に<母/妹>[が]<ケーキ/料理>を作って[くれた]。 | On <my birthday/a day off>, <my mother/my sister> made <a cake/food> for me. | に…くれた / が…もらった / が…あげた
+<友達/田中さん>に<漢字/英語>を教えて[もらった]から、[読める]ようになった。 | <My friend/Tanaka> taught me <kanji/English>, so now (I) can read it. | くれた…読める / もらった…読む / あげた…読まれる
+@ requests-commands
+= 1
+<もう一度/ゆっくり/日本語で>[言ってください~言う]。 | Please say it <one more time/slowly/in Japanese>. | 言うてください / 言いてください / 言うください
+<ここ/教室/駅>で<写真を[撮らないで~撮る]/たばこを[吸わないで~吸う]/ご飯を[食べないで~食べる]>ください。 | Please don't <2:take photos/smoke/eat> <1:here/in the classroom/in the station>. | <2:撮なくて/吸あないで/食べらないで> / <2:撮るないで/吸うないで/食べるないで> / <2:撮りないで/吸いないで/食べなくで>
+<水/塩/牛乳/コーヒー>[を]ください。 | <Water/Salt/Milk/Coffee>, please. | に / で / へ
+= 2
+<窓を開けて/手伝って/塩を取って/傘を貸して>[くれない]？ | Could (you) <open the window/help me/pass the salt/lend me an umbrella>? | あげない / もらわない / ください
+すみません、<ここに名前を書いて/もう一度言って/写真を撮って>[いただけませんか]。 | Excuse me, could you kindly <write your name here/say that again/take a photo>? | くださいませんですか / あげませんか / さしあげませんか
+= 3
+<早く/もう/すぐ>[<起きなさい~起きる/寝なさい~寝る/勉強しなさい~勉強する>]。 | <2:Get up/Go to bed/Study> <1:early/now/right away>. | <2:起きるなさい/寝るなさい/勉強するなさい> / <2:起きてなさい/寝てなさい/勉強してなさい> / <2:起きれなさい/寝れなさい/勉強すなさい>
+<早く/もっと>[<走れ~走る/食べろ~食べる/起きろ~起きる/飲め~飲む>]！ | <Quick/More>: <run/eat/get up/drink>! | <2:走ろ/食べれ/起きれ/飲みろ> / <2:走りろ/食べるろ/起きるろ/飲むろ> / <2:走れよう/食べろう/起きろう/飲めろ>
+= 4
+<ここで/もう>[<泣く/走る/話す/寝る>な]！ | Don't <2:cry/run/talk/sleep> <1:here/anymore>! | <2:泣け/走れ/話せ/寝ろ>な / <2:泣か/走ら/話さ/寝ら>な / <2:泣き/走り/話し/寝>な
+<あれ/それ/この箱>[に触るな~触る]！ | Don't touch <that thing over there/that/this box>! | に触れな / に触らな / に触りな
+= +
+[疲れている]なら、<早く/もう>[寝なさい]。 | If you're tired, go to bed <early/now>. | 疲れてある…寝なさい / 疲れるいる…寝るなさい / 疲れて…寝てなさい
+<先生/母>は「<早く起き/部屋を掃除し/野菜を食べ>[なさい]」[と]言った。 | <The teacher/My mother> said, "<Get up early/Clean the room/Eat your vegetables>." | ない…を / なさい…を / なさって…に
+@ numbers-counters
+= 1
+<りんご/卵/ケーキ/荷物>を[<二つ/三つ/四つ/五つ>]ください。 | <2:Two/Three/Four/Five> <1:apples/eggs/cakes/bags>, please. | <2:二人/三人/四人/五人> / <2:二冊/三冊/四冊/五冊> / <2:二台/三台/四台/五台>
+<教室/公園/部屋>に<学生/子供>が[<二人/三人/四人/五人>]いる。 | There are <3:two/three/four/five> <2:students/children> in the <1:classroom/park/room>. | <3:二つ/三つ/四つ/五つ> / <3:二枚/三枚/四枚/五枚> / <3:二匹/三匹/四匹/五匹>
+= 2
+<ペン/傘/ビール>を[<二本/三本/五本>]買った。 | (I) bought <2:two/three/five> <1:pens/umbrellas/beers>. | <2:二枚/三枚/五枚> / <2:二匹/三匹/五匹> / <2:二人/三人/五人>
+<本/辞書>が[<二冊/三冊/五冊>]ある。 | There are <2:two/three/five> <1:books/dictionaries>. | <2:二匹/三匹/五匹> / <2:二枚/三枚/五枚> / <2:二台/三台/五台>
+<シャツ/切手/写真>を[<二枚/三枚/四枚>]ください。 | <2:Two/Three/Four> <1:shirts/stamps/photos>, please. | <2:二本/三本/四本> / <2:二人/三人/四人> / <2:二匹/三匹/四匹>
+公園に<猫/犬>が[<二匹/三匹/四匹>]いた。 | There were <2:two/three/four> <1:cats/dogs> in the park. | <2:二人/三人/四人> / <2:二枚/三枚/四枚> / <2:二冊/三冊/四冊>
+= 3
+<授業/会議/映画/試験>は[<二時/三時/五時/六時>]からです。 | The <class/meeting/movie/exam> is from <two/three/five/six> o'clock. | <2:二本/三本/五本/六本> / <2:二回/三回/五回/六回> / <2:二人/三人/五人/六人>
+この<本/傘/シャツ/靴>は[<千円/二千円/三千円/五千円>]です。 | This <book/umbrella/shirt/pair of shoes> is <1,000/2,000/3,000/5,000> yen. | <2:千枚/二千枚/三千枚/五千枚> / <2:千歳/二千歳/三千歳/五千歳> / <2:千時/二千時/三千時/五千時>
+<駅/学校/会社>まで[<五分/二十分/三十分>]です。 | It's <2:five/twenty/thirty> minutes to the <1:station/school/office>. | <2:五時/二十時/三十時> / <2:五本/二十本/三十本> / <2:五枚/二十枚/三十枚>
+= 4
+<本を[二冊]/切手を[三枚]/ビールを[二本]/りんごを[三つ]><買った/もらった>。 | (I) <2:bought/got> <1:two books/three stamps/two beers/three apples>. | <1:二冊を/三枚を/二本を/三つを> / <1:二冊が/三枚が/二本が/三つが> / <1:二冊に/三枚に/二本に/三つに>
+<日本/大阪/海>に[<二回/三回>]行ったことがある。 | (I've) been to <1:Japan/Osaka/the sea> <2:twice/three times>. | <2:二回に/三回に> / <2:二回を/三回を> / <2:二つ/三つ>
+= +
+<弟/妹>は[<五歳/七歳/八歳>]に[なりました]。 | My <brother/sister> turned <five/seven/eight>. | <2:五分/七分/八分>…なりました / <2:五歳/七歳/八歳>…なるました / <2:五回/七回/八回>…しました
+@ casual-speech
+= 1
+今、<本を[読んでる~読む]/ご飯を[食べてる~食べる]/友達を[待ってる~待つ]/音楽を[聞いてる~聞く]/宿題を[してる~する]>。 | (I'm) <reading a book/eating/waiting for a friend/listening to music/doing homework> right now. | <1:読んどく/食べとく/待っとく/聞いとく/しとく> / <1:読んじゃう/食べちゃう/待っちゃう/聞いちゃう/しちゃう> / <1:読みてる/食べってる/待ちてる/聞きてる/すてる>
+<傘/財布/宿題/薬>を[忘れちゃった~忘れる]。 | (I) went and forgot my <umbrella/wallet/homework/medicine>. | 忘れじゃった / 忘れとった / 忘れっちゃた
+<水/ビール/本/卵>を[買っとく~買う]よ。 | (I'll) buy <water/beer/a book/eggs> ahead of time. | 買いとく / 買うっとく / 買うとく
+= 2
+<日本語/漢字/先生の話/英語>が全然[分かんない]。 | (I) don't get <Japanese/kanji/what the teacher says/English> at all. | 分かんらない / 分んない / 分かるんない
+<今日/明日/週末>、何[してんの]？ | What are (you) doing <today/tomorrow/this weekend>? | しってんの / すてんの / してのん
+= 3
+<今日/明日>は<雨/休み/寒い/暑い>[かな]。 | I wonder if it'll be <2:rain/a day off/cold/hot> <1:today/tomorrow>. | だかな / なかな / じゃんか
+<その服/この店/あの映画>、<いい/面白い>[じゃん]！ | <Those clothes are/This shop is/That movie is> <good/interesting>, see! | だじゃん / っけ / なじゃん
+<あの人/この花/先生の町>の名前、何だ[っけ]？ | What was the name of <that person/this flower/the teacher's town> again? | かな / じゃん / だっけ
+= 4
+<疲れた/寒い/楽しかった/眠い>[なあ]。 | (Talking to myself) <I'm tired/It's cold/That was fun/I'm sleepy>... | だなあ / ぞね / のを
+もう<帰る/寝る/行く/食べる>[ぞ]！ | (Rough) I'm <going home/going to sleep/going/eating> now! | だぞ / なぞ / っけ
+= +
+<本/ご飯/コーヒー>[買ってくる]けど、何か[いる]？ | (I'm) going to go buy <a book/food/coffee>. Need anything? | 買ってある…いる / 買ってくるだ…ある / 買いてくる…いる
+<明日/週末>の<試験/会議>、何時[だっけ]？<三時/二時>[じゃない]？ | What time was the <2:exam/meeting> <1:tomorrow/this weekend> again? Isn't it <3:three/two>? | っけ…じゃん / だかな…くない / なっけ…じゃない
+@ receptive
+= 1
+<先生/母/部長>に[<褒められた~褒める/叱られた~叱る/呼ばれた~呼ぶ>]。 | (I) was <2:praised/scolded/called> by <1:the teacher/my mother/the manager>. | <2:褒めれた/叱れた/呼べた> / <2:褒めらせた/叱らせた/呼ばせた> / <2:褒めるれた/叱るれた/呼ぶれた>
+この<寺/家/駅>は<百年/五十年>前に[建てられた~建てる]。 | This <temple/house/station> was built <a hundred/fifty> years ago. | 建てれた / 建てらせた / 建たれた
+<試験/会議/試合/授業>は<明日/来月>[行われます~行う]。 | The <exam/meeting/game/class> will be held <tomorrow/next month>. | 行えます / 行わせます / 行いられます
+= 2
+<犬/猫>[に]<足/手>を噛まれた。 | (I) was bitten on the <2:foot/hand> by a <1:dog/cat>. | を / が / で
+<先生/部長/知らない人>[に]<名前/仕事/道>を聞かれた。 | (I) was asked <2:my name/my job/the way> by <1:the teacher/the manager/a stranger>. | を / が / で
+= 3
+<電車/バス/駅>で<財布/傘/荷物>を[盗まれた~盗む]。 | (I) had my <2:wallet/umbrella/bags> stolen <1:on the train/on the bus/at the station>. | 盗めた / 盗ませた / 盗みられた
+<昨日/今朝/帰りに>雨に[降られた~降る]。 | (I) got rained on <yesterday/this morning/on the way home>. | 降れた / 降りられた / 降らせた
+<弟/友達/猫>に<ケーキ/刺身/ご飯>を[食べられた~食べる]。 | <My brother/My friend/The cat> went and ate my <cake/sashimi/food>. | 食べれた / 食べさせた / 食べらせた
+= +
+<先生/母>に[叱られた]ので、<宿題/掃除>を[しなければ]ならない。 | (I) got scolded by <the teacher/my mother>, so (I) have to do my <homework/cleaning>. | 叱れた…しなければ / 叱らせた…すなければ / 叱られた…しば
+この<歌/花/寺>は世界中の人[に][知られている]。 | This <song/flower/temple> is known by people all over the world. | を…知られている / に…知っている / が…知れられている
+@ causative
+= 1
+<母/先生/父>は<子供/弟/妹>に<本を[読ませた~読む]/野菜を[食べさせた~食べる]/部屋を[掃除させた~掃除する]/漢字を[書かせた~書く]>。 | <My mother/The teacher/My father> made <the child/my brother/my sister> <read books/eat vegetables/clean the room/write kanji>. | <3:読みさせた/食べらせた/掃除しさせた/書きさせた> / <3:読まれた/食べられた/掃除された/書かれた> / <3:読めた/食べれた/掃除できた/書けた>
+<先生/部長>は<学生/田中さん>を[<行かせた~行く/待たせた~待つ/帰らせた~帰る>]。 | <The teacher/The manager> made <the student/Tanaka> <go/wait/go home>. | <3:行きさせた/待ちさせた/帰りさせた> / <3:行かれた/待たれた/帰られた> / <3:行けた/待てた/帰れた>
+= 2
+<少し/ここで/今日は>[<休ませて/考えさせて/帰らせて>ください]。 | Please let me <2:rest/think/go home> <1:a little/here/today>. | <2:休まれて/考えられて/帰られて>ください / <2:休みさせて/考えらせて/帰りさせて>ください / <2:休んで/考えて/帰って>ください
+<私/弟>に<払わせ/手伝わせ/話させ/やらせ>[てください]。 | Please let <me/my brother> <pay/help/talk/do it>. | てあげます / られてください / てしまいます
+= 3
+<一時間/三十分>も[待たされた~待つ]。 | (I) was made to wait for <an hour/thirty minutes>. | 待たせた / 待たれた / 待ちされた
+<子供の時/毎朝>、<母/先生>に<本を[読まされた~読む]/野菜を[食べさせられた~食べる]/公園を[走らされた~走る]>。 | <As a child/Every morning>, <my mother/the teacher> made me <read books/eat vegetables/run in the park>. | <3:読ませた/食べさせた/走らせた> / <3:読まれた/食べられた/走られた> / <3:読みされた/食べらされた/走りされた>
+= 4
+<母/先生>は<弟/子供/妹>[に]<薬/水/牛乳>を飲ませた。 | <My mother/The teacher> made <my brother/the child/my sister> drink <medicine/water/milk>. | が / で / へ
+<父/先生>は<弟/子供/学生>[に]<漢字/英語>を練習させた。 | <My father/The teacher> made <my brother/the child/the student> practice <kanji/English>. | が / で / へ
+= +
+すみませんが、<明日/来週の土曜日>[休ませて][いただけませんか]。 | Excuse me, but could you let me take <tomorrow/next Saturday> off? | 休んで…いただけませんか / 休まれて…くださいか / 休まさせて…あげませんか
+<子供/弟>が[行きたい]と言ったので、<海/公園/日本>に[行かせた]。 | <The child/My brother> said (he) wanted to go, so (I) let (him) go to <the sea/the park/Japan>. | 行くたい…行かせた / 行きたい…行かれた / 行きたいだ…行きさせた
+@ keigo
+= 1
+<先生/社長/部長>は<明日/来週/午後>[いらっしゃいます]。 | <The teacher/The president/The manager> will come <tomorrow/next week/in the afternoon>. | おります / 参ります / いたします
+<先生/社長/部長>は<もう帰る/今日は忙しい/後で電話する>と[おっしゃいました]。 | <The teacher/The president/The manager> said (he) <was going home now/was busy today/would call later>. | 申しました / 伺いました / いたしました
+<先生/社長/部長>は<朝食/寿司/コーヒー>を[召し上がりました]。 | <The teacher/The president/The manager> had <breakfast/sushi/coffee>. | いただきました / 拝見しました / いたしました
+= 2
+私は<田中/山田>と[申します]。 | My name is <Tanaka/Yamada>. | おっしゃいます / いらっしゃいます / なさいます
+<明日/午後/来週>、会社に[伺います]。 | (I) will visit your office <tomorrow/in the afternoon/next week>. | いらっしゃいます / おっしゃいます / なさいます
+<お手紙/資料/写真/先生の本>を[拝見しました]。 | (I) looked at <your letter/the materials/the photos/your book, teacher>. | ご覧になりました / 召し上がりました / おっしゃいました
+= 3
+<先生/社長/部長>は<もう/今>[お<帰り/出かけ/休み>になりました]。 | <The teacher/The president/The manager> has <2:already/just now> <3:gone home/gone out/gone to bed>. | お<3:帰り/出かけ/休み>しました / <3:帰り/出かけ/休み>になりました / お<3:帰る/出かける/休む>になりました
+<荷物/傘/資料>を[お持ちします~持つ]。 | (I'll) carry the <bags/umbrella/materials> for you. | お持ちになります / お持ちください / 持ちします
+<ここで/少々>[お<待ち>ください]。 | Please wait <here/a moment>. | お待ちします / 待ちください / お待って
+= 4
+<トイレ/会議室/駅/銀行>は<あちら/五階>[でございます]。 | The <restroom/meeting room/station/bank> is <over there/on the fifth floor>. | にございます / がございます / をございます
+<コーヒー/お部屋/資料/お水>は[ございます]か。 | Do you have <coffee/a room/the materials/water>? | おります / いらっしゃいます / でございます
+= +
+<明日/来週>、<社長/先生>は何時に[いらっしゃる]か、<田中/部長>[に]伺いました。 | (I) asked <3:Tanaka/the manager> what time <2:the president/the teacher> would come <1:tomorrow/next week>. | おる…に / いらっしゃるだ…を / 参る…が
+@ koto-mono-tokoro
+= 1
+<日本/海/先生の家/大阪>に[行ったことがあります~行く]。 | (I) have been to <Japan/the sea/the teacher's house/Osaka>. | 行くものがあります / 行ったところがあります / 行ってことがあります
+<時々/よく>、<朝ご飯を食べない/一人で映画を見る/夜遅く帰る/電車が遅れる>[ことがある]。 | <Sometimes/Often> <(I) skip breakfast/(I) watch movies alone/(I) go home late at night/the train is late>. | ところがある / ものがある / のある
+<上手になりたい/日本語を覚えたい>なら、毎日<練習する/話す/本を読む>[ことだ]。 | If you want to <get good/learn Japanese>, you should <practice/talk/read books> every day. | ところだ / ものか / のがだ
+= 2
+<昔/子供の頃/学生の頃>、よく<この川で泳いだ/母に叱られた/友達と遊んだ/ここに来た>[ものだ]。 | <In the old days/As a child/As a student>, (I) used to <swim in this river/get scolded by my mother/play with friends/come here> a lot. | ところだ / ものか / のところだ
+<人/町/言葉>は変わる[ものだ]。 | <People/Towns/Words> change; that's how it is. | ところだ / ことができる / のところだ
+= 3
+今、<ご飯を作っている/宿題をしている/本を読んでいる/電話している>[ところ]です。 | (I'm) in the middle of <making food/doing homework/reading a book/a phone call> right now. | もの / わけ / こと
+今、<家/駅/会社/学校>に[着いたところ]です。 | (I've) just arrived at the <house/station/office/school>. | 着くところ / 着いているもの / 着いたこと
+これから<出かける/寝る/ご飯を食べる/家を出る>[ところ]です。 | (I'm) just about to <go out/go to bed/eat/leave the house>. | こと / もの / わけ
+= 4
+<静かな/暖かい/海が見える/友達がいる>[ところ]に住みたい。 | (I) want to live somewhere <quiet/warm/where you can see the sea/where my friends are>. | こと / もの / わけ
+[ところで]、<明日は暇ですか/田中さんは元気ですか/お母さんは元気ですか/仕事はどうですか>。 | By the way, <are you free tomorrow/is Tanaka well/is your mother well/how is work>? | ところが / ものだから / ことで
+= +
+<友達/妹>が[来た]時、ちょうど<寝よう/出かけよう>と[していた]ところだった。 | When my <friend/sister> came, (I) was just about to <go to bed/go out>. | 来る…していた / 来た…してある / 来って…しておく
+@ certainty
+= 1
+<明日/午後/週末>は<雨が降る/雪が降る/寒くなる/晴れる>[かもしれない]。 | It might <2:rain/snow/get cold/be sunny> <1:tomorrow/in the afternoon/on the weekend>. | だかもしれない / かもしれる / なかもしれない
+<田中さん/彼女/あの人>は<先生/医者/日本人/大学生>[かもしれない]。 | <Tanaka/She/That person> might be <a teacher/a doctor/Japanese/a college student>. | だかもしれない / なかもしれない / のかもしれる
+<電車が遅れる/財布を落とした/会議に間に合わない/もう遅い>[かもしれません]。 | <The train might be late/(I) might have dropped my wallet/(I) might not make the meeting/It might be too late already>. | だかもしれません / かもしれます / でかもしれません
+= 2
+<明日/来週/週末>は<晴れる/寒い/雪/忙しい>[でしょう]。 | It'll probably be <2:sunny/cold/snowy/busy> <1:tomorrow/next week/on the weekend>. | だでしょう / なでしょう / でしたしょう
+<彼/弟/先生>はもう<寝ている/帰った/着いた/知っている>[だろう]。 | <He/My brother/The teacher> <is probably asleep/has probably gone home/has probably arrived/probably knows> by now. | だだろう / なだろう / でだろう
+= 3
+<犯人/先生/この傘を忘れた人>は<あの男/彼/田中さん>[に違いない]。 | The <culprit/teacher/person who forgot this umbrella> must be <that man/him/Tanaka>. | だに違いない / と違いない / が違いない
+<彼/田中さん/母>は<忙しい/疲れている/喜ぶ/知っている>[に違いない]。 | <He/Tanaka/My mother> must <be busy/be tired/be pleased/know>. | だに違いない / と違いない / が違いない
+= +
+<道が混んでいる/雪が降っている>から、<会議/授業>に[間に合わない]<かもしれない/だろう>。 | <The roads are crowded/It's snowing>, so (I) <3:might not/probably won't> make it to the <2:meeting/class>. | 間に合わせない / 間に合えない / 間に合くない
+<鍵/財布>が[ない]。<電車/会社/駅>で[落とした]に違いない。 | My <key/wallet> is gone. (I) must have dropped it <on the train/at the office/at the station>. | いない…落とした / ない…落ちた / あらない…落とす

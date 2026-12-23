@@ -1,0 +1,215 @@
+@ kosoado
+= 1
+[<これ/それ/あれ>]は<私/先生/友達>の<本/財布/車>です。 | <This/That/That over there> is <my/the teacher's/my friend's> <book/wallet/car>. | <1:この/その/あの> / <1:ここ/そこ/あそこ> / <1:こんな/そんな/あんな>
+[どれ]が<田中さん/先生/友達>の<本/財布/靴>ですか？ | Which one is <Tanaka's/the teacher's/your friend's> <book/wallet/pair of shoes>? | どの / どこ / どんな
+= 2
+[<この/その/あの>]<本/映画/音楽>は面白くない。 | <This/That/That other> <book/movie/music> isn't interesting. | <1:これ/それ/あれ> / <1:ここ/そこ/あそこ> / <1:こう/そう/ああ>
+[どの]<人/学生/子供>が<来ましたか/話しましたか/帰りましたか>？ | Which <person/student/child> <came/talked/went home>? | どれ / どこ / どう
+= 3
+[<ここ/そこ/あそこ>]に<本/靴/りんご>があります。 | <2:A book/A pair of shoes/An apple>: there's one <1:here/there/over there>. | <1:この/その/あの> / <1:これ/それ/あれ> / <1:こう/そう/ああ>
+<駅/銀行/図書館/公園>は[どこ]ですか？ | Where is the <station/bank/library/park>? | どの / どれ / どんな
+= 4
+[<こんな/そんな/あんな>]<人/先生/映画>が好きだ。 | (I) like <2:people/teachers/movies> like <1:this/that/that one>. | <1:こう/そう/ああ> / <1:これ/それ/あれ> / <1:ここ/そこ/あそこ>
+[どんな]<本/音楽/人/車>が好きですか？ | What kind of <books/music/people/cars> do (you) like? | どう / どれ / どこ
+= +
+[<ここ/そこ/あそこ>]で<昨日/今日>[<本を買った/友達に会った>]。 | (I) <3:bought a book/met a friend> <1:here/there/over there> <2:yesterday/today>. | <1:これ/それ/あれ>…<3:本が買った/友達を会った> / <1:この/その/あの>…<3:本を買った/友達に会った> / <1:ここ/そこ/あそこ>…<3:本を買いた/友達に会いた>
+昨日[買った]のは[<これ/それ/あれ>]です。 | The one (I) bought yesterday is <this/that/that one over there>. | 買いました…<1:この/その/あの> / 買うの…<1:これ/それ/あれ> / 買った…<1:ここ/そこ/あそこ>
+@ addressing-people
+= 1
+私は[<田中/山田>]です。<学生/先生>です。 | I am <Tanaka/Yamada>. (I) am a <student/teacher>. | <1:田中さん/山田さん> / <1:田中様/山田様> / <1:田中先生/山田先生>
+(先生に) [先生]は<明日/今日>、<学校/図書館/駅>に行きますか？ | (To the teacher) Are you going to the <2:school/library/station> <1:tomorrow/today>? | あなた / あなたさん / 俺
+= 2
+(先生に) [私]は<学生/日本人>です。<明日/今日>、<図書館/学校>に行きます。 | (To a teacher) I'm <a student/Japanese>. (I'll) go to the <3:library/school> <2:tomorrow/today>. | 俺 / 私さん / 彼女
+[僕]の<本/車/部屋/靴>は<これ/あれ>だよ。 | (A boy, softly:) My <book/car/room/shoes>: it's <this/that> one. | 僕さん / 彼女 / お母さん
+= 3
+(友達に) [母]は<先生です/図書館で働きます/料理が上手です>。 | (To a friend) My mother <is a teacher/works at a library/is good at cooking>. | お母さん様 / 母さん様 / あなたのお母さん
+<友達/先生/山田さん>の[お母さん]は<元気/親切/静か>ですか？ | Is <your friend's/the teacher's/Yamada's> mother <well/kind/quiet>? | 母 / 母様さん / 母さん様
+= 4
+<昨日/今日>、[<本を読んだ/映画を見た/友達に会った>]。 | (I) <2:read a book/watched a movie/met a friend> <1:yesterday/today>. | <2:本が読んだ/映画が見た/友達を会った> / <2:本を読みた/映画を見った/友達に会いた> / <2:本に読んだ/映画に見た/友達で会った>
+明日、<何を/どこで>[<買う/食べる/勉強する>]？ | <1:What/Where> will (you) <2:buy/eat/study> tomorrow? | <2:買うだ/食べるだ/勉強するだ> / <2:買うな/食べるな/勉強するな> / <2:買い/食べ/勉強し>
+= +
+<田中さん/山田さん/友達>の[お母さん]は<駅/銀行/図書館>[で]働く。 | <Tanaka's/Yamada's/My friend's> mother works at a <station/bank/library>. | 母…に / お母さん…を / 母…を
+[彼女]は<料理/日本語/音楽>[が]上手です。 | She is good at <cooking/Japanese/music>. | 俺…を / 僕…に / 彼女…を
+@ questions
+= 1
+<明日/今日>、<学校/図書館/公園>に行きます[か]。 | Are (you) going to the <2:school/library/park> <1:tomorrow/today>? | は / を / だ
+<あの人/田中さん/山田さん>は<学生/日本人/先生>です[か]。 | Is <that person/Tanaka/Yamada> <a student/Japanese/a teacher>? | を / は / だ
+= 2
+<教室/部屋/公園/図書館>に[誰か]いる。 | There's someone in the <classroom/room/park/library>. | 誰も / 誰が / 誰を
+[何か]<食べた/買った/読んだ/見た>？ | Did (you) <eat/buy/read/see> anything? | 何も / 何が / 何は
+[いつか]<日本/海/先生の家>に行く。 | Someday (I'll) go to <Japan/the sea/the teacher's house>. | いつ / いつも / いつが
+= 3
+<昨日/今日>は[何も]<食べなかった/買わなかった/読まなかった/話さなかった>。 | (I) didn't <2:eat/buy/read/say> anything <1:yesterday/today>. | 何か / 何が / 何を
+<教室/部屋/家/駅>に[誰も]いない。 | There's no one in the <classroom/room/house/station>. | 誰か / 誰が / 誰を
+= 4
+<田中さん/先生/友達>が<来る/帰る/行く>[かどうか]分からない。 | (I) don't know whether <Tanaka/the teacher/my friend> is <coming/going home/going>. | どうか / だかどう / をどうか
+<誰が来た/何を買った/どこに行った/いつ帰った>[か]<分かりません/知らない>。 | (I) don't know <who came/what (he) bought/where (he) went/when (he) went home>. | を / かどうか / だ
+= +
+[誰も]<本を読まない/話さない/勉強しない>[の]は<教室/この部屋>？ | Where nobody <reads books/talks/studies>: is that <the classroom/this room>? | 誰か…の / 誰も…を / 何も…は
+<これ/あれ>は[誰]の<傘/本/財布/車>[ですか]。 | Whose <2:umbrella/book/wallet/car> is <1:this/that>? | 誰か…です / 何…だか / 誰も…ですか
+<昨日/今日>、[どこか]に<行きました/本を落としました>[か]。 | Did (you) <2:go/drop a book> somewhere <1:yesterday/today>? | どこも…か / どこ…を / どこが…か
+@ te-form
+= 1
+家に[帰って~帰る]、<ご飯を食べた/本を読んだ/寝た/宿題をした>。 | (I) went home and <ate/read a book/slept/did my homework>. | 帰て / 帰りて / 帰んで
+<友達/先生/田中さん>に[会って~会う]、<映画を見た/ご飯を食べた/話した>。 | (I) met <my friend/the teacher/Tanaka> and <watched a movie/ate/talked>. | 会いて / 会んで / 会て
+<水/コーヒー/ビール>を[飲んで~飲む]、<寝ました/帰りました/休みました>。 | (I) drank <water/coffee/beer> and <went to bed/went home/rested>. | 飲って / 飲みて / 飲いで
+早く[起きて~起きる]、<学校に行きます/勉強します/公園を歩きます>。 | (I) get up early and <go to school/study/walk in the park>. | 起きって / 起きるて / 起きで
+= 2
+<あの店/この部屋/私の家>は[<広くて~広い/古くて~古い/安くて~安い>]、静かだ。 | <That shop/This room/My house> is <big/old/cheap> and quiet. | <2:広いて/古いて/安いて> / <2:広で/古で/安で> / <2:広いで/古いで/安いで>
+<先生/田中さん/彼女>は<親切/元気/静か>[で]、面白い。 | <The teacher/Tanaka/She> is <kind/lively/quiet> and interesting. | くて / だて / なで
+= 3
+お金がない[から]、<行かない/買わない/家で食べる>。 | (I) have no money, so (I) <won't go/won't buy it/eat at home>. | だから / なから / のに
+<雨/休み/土曜日>[だから]、<家にいる/学校に行かない>。 | It's <raining/a day off/Saturday>, so (I) <am staying at home/am not going to school>. | から / なから / なのに
+<この部屋/ここ/公園>は静か[なので]、<好きです/よく来ます>。 | <This room/This place/The park> is quiet, so I <like it/come often>. | ので / だので / くて
+= 4
+<勉強した/先生に聞いた/本を読んだ>[のに]、全然分からない。 | Even though (I) <studied/asked the teacher/read the book>, (I) don't understand at all. | から / ので / なのに
+<寒い/雨が降る/時間がない/遅い>[けど]、<行きます/友達に会います>。 | <It's cold/It's going to rain/There's no time/It's late>, but (I'm) going to <go/meet a friend>. | だけど / から / ので
+<休み/雨/土曜日>[なのに]、<学校に行った/早く起きた>。 | Even though it was <a day off/raining/Saturday>, (I) <went to school/got up early>. | のに / だのに / だから
+= 5
+<昨日/土曜日>は<本を[読んだり]/友達と[話したり]>、音楽を[聞いたり]した。 | <Yesterday/On Saturday> (I) did things like <read books/talk with friends> and listen to music. | <2:読んで/話して>…聞いて / <2:読むり/話すり>…聞くり / <2:読みたり/話しだり>…聞きたり
+<家/学校/公園>で本を[読んだり]、友達と[話したり]します。 | (I) do things like read books and talk with friends <at home/at school/in the park>. | 読んで…話して / 読むり…話すり / 読みたり…話しだり
+= +
+<暖かくて/静かで/安くて>、[いい]<部屋/店>[です]ね。 | It's a nice <2:room/shop>: <1:warm/quiet/cheap>, isn't it? | いいな…です / よく…だ / いいだ…ます
+[誰も]<来なかった/いなかった/話さなかった>[ので]、<帰りました/寝ました>。 | Nobody <came/was there/talked>, so (I) <went home/went to bed>. | 誰か…ので / 誰も…なので / 誰が…けど
+<駅/学校/図書館>に[行って]、<友達/先生/田中さん>[に]会った。 | (I) went to the <station/school/library> and met <a friend/the teacher/Tanaka>. | 行いて…に / 行って…を / 行きて…で
+@ te-iru
+= 1
+今、<本を[読んでいる~読む]/ご飯を[食べている~食べる]/音楽を[聞いている~聞く]/友達を[待っている~待つ]/日本語を[勉強している~勉強する]>。 | (I'm) <reading a book/eating/listening to music/waiting for a friend/studying Japanese> now. | <1:読みている/食べっている/聞きている/待ちている/勉強すている> / <1:読んである/食べてある/聞いてある/待ってある/勉強してある> / <1:読んでおく/食べておく/聞いておく/待っておく/勉強しておく>
+<田中さん/先生/友達/彼女>は[結婚している~結婚する]。 | <Tanaka/The teacher/My friend/She> is married. | 結婚する / 結婚してある / 結婚しておく
+<ドア/窓>が[<開いている/閉まっている>]。 | The <door/window> is <open/closed>. | <2:開いてある/閉まってある> / <2:開けている/閉めている> / <2:開いておく/閉まっておく>
+= 2
+<ドア/窓>が[<開けてある~開ける/閉めてある~閉める>]。 | The <door/window> has been left <open/closed> (on purpose). | <2:開いてある/閉まってある> / <2:開けておく/閉めておく> / <2:開けるある/閉めるある>
+<水/ビール/ご飯/本>が[買ってある~買う]。 | The <water/beer/food/book> has been bought (and is ready). | 買っておく / 買いてある / 買うある
+<名前/漢字/宿題>が[書いてある~書く]。 | The <name/kanji/homework> is written there. | 書いておく / 書きてある / 書くある
+= 3
+友達が来るから、<水を[買っておく~買う]/部屋をきれいに[しておく~する]/ご飯を[作っておく~作る]>。 | A friend is coming, so (I'll) <buy water/clean the room/make food> ahead of time. | <1:買ってある/してある/作ってある> / <1:買いておく/するおく/作りておく> / <1:買ってしまう/してしまう/作ってしまう>
+<明日の前に/授業の前に>、<本/これ>を[読んでおく~読む]。 | (I'll) read <2:the book/this> ahead of time, before <1:tomorrow/class>. | 読んである / 読んでしまう / 読みておく
+= 4
+<財布/傘/本/宿題>を[忘れてしまった~忘れる]。 | (I) went and forgot my <wallet/umbrella/book/homework>. | 忘れてあった / 忘れておいた / 忘れるしまった
+<ビール/水/飲み物>を全部[飲んでしまった~飲む]。 | (I) drank up all the <beer/water/drinks>. | 飲んであった / 飲みてしまった / 飲んでおいた
+<肉/魚/りんご>を全部[食べちゃった]。 | (I) ate up all the <meat/fish/apples>. | 食べじゃった / 食べってちゃった / 食べるちゃった
+= 5
+<外/部屋>が[<暗く/暖かく/寒く>なってきた]。 | <Outside/The room> has started to get <dark/warm/cold>. | <2:暗い/暖かい/寒い>なってきた / <2:暗く/暖かく/寒く>なってあった / <2:暗く/暖かく/寒く>なるきた
+<傘/本/水/お金>を[持っていく~持つ]。 | (I'll) take <an umbrella/a book/water/money> along. | 持ちていく / 持ってある / 持っていった
+= +
+<傘/財布/宿題>を[忘れてしまった]から、<家に帰った/先生に話した>。 | (I) forgot my <umbrella/wallet/homework>, so (I) <went home/talked to the teacher>. | 忘れてあった / 忘れるしまった / 忘れておいた
+<教室/部屋>の電気が[ついている]のに、[誰も]いない。 | The light in the <classroom/room> is on, but no one is there. | ついてある…誰も / つけている…誰か / ついている…誰か
+<本を読んで/日本語を勉強して/音楽を聞いて>[いる]人[は]<友達/先生>です。 | The person who is <reading a book/studying Japanese/listening to music> is <my friend/the teacher>. | あります…は / いるな…が / います…を
+@ potential
+= 1
+<漢字/日本語/この本>が[読める~読む]。 | (I) can read <kanji/Japanese/this book>. | 読られる / 読みる / 読むれる
+<明日/土曜日/今日>、[<行ける~行く/会える~会う/遊べる~遊ぶ>]？ | Can (you) <go/meet/play> <1:tomorrow/on Saturday/today>? | <2:行きる/会いる/遊びる> / <2:行くれる/会うれる/遊ぶれる> / <2:行かれえる/会われえる/遊ばれえる>
+= 2
+<刺身/魚/肉/野菜>が[食べられる~食べる]。 | (I) can eat <sashimi/fish/meat/vegetables>. | 食べえる / 食べらえる / 食べるれる
+<料理/ピアノ/日本語/宿題>が[できる~する]。 | (I) can do <cooking/the piano/Japanese/the homework>. | すられる / しれる / せられる
+<明日/土曜日/来年>は[来られます~来る]か。 | Can (you) come <tomorrow/on Saturday/next year>? | 来れります / 来えます / 来るられます
+= 3
+<忙しくて/遅くて/雨で>、<友達/先生>に[会えなかった~会う]。 | Because (I) was <busy/late/kept in by rain>, (I) couldn't meet <my friend/the teacher>. | 会うなかった / 会えらなかった / 会いれなかった
+<この漢字/この本/田中さんの日本語>は[<読めない~読む>]。 | (I) can't read <this kanji/this book/Tanaka's Japanese>. | 読まれない / 読めらない / 読むれない
+<ビール/水/コーヒー>が全然[飲めなかった~飲む]。 | (I) couldn't drink any <beer/water/coffee> at all. | 飲めらなかった / 飲まれらなかった / 飲みれなかった
+= 4
+<ここ/窓/私の部屋>から<山/海/公園>[が]見える。 | (You) can see the <2:mountains/sea/park> from <1:here/the window/my room>. | を / で / に
+<外/教室/部屋>から<音楽/ピアノ>[が]聞こえる。 | (I) can hear <2:music/a piano> from <1:outside/the classroom/the room>. | を / に / へ
+= +
+<漢字/日本語>が[読めない]から、<先生/友達/田中さん>[に]聞いた。 | (I) can't read <kanji/Japanese>, so (I) asked <the teacher/a friend/Tanaka>. | 読まない…を / 読めらない…に / 読めない…を
+窓から<海/山>が[見える]ので、この<部屋/店>が[好き]です。 | (I) like this <2:room/shop> because (you) can see the <1:sea/mountains> from the window. | 見られる…好きな / 見る…好き / 見えるな…好きだ
+<来年/明日>、<日本/海>に[行けるかどうか]分からない。 | (I) don't know whether (I) can go to <2:Japan/the sea> <1:next year/tomorrow>. | 行くれるかどうか / 行けるどうか / 行けかどうか
+@ naru-suru
+= 1
+<弟/田中さん/友達>は<先生/医者/大学生>[に~]なった。 | <My brother/Tanaka/My friend> became a <teacher/doctor/college student>. | く / を / で
+<外/部屋/公園>が[<暗く~暗い/寒く~寒い/暖かく~暖かい>]なった。 | It got <2:dark/cold/warm> <1:outside/in the room/in the park>. | <2:暗いに/寒いに/暖かいに> / <2:暗に/寒に/暖かに> / <2:暗い/寒い/暖かい>
+<日本語/漢字/料理/会話>が<好き/上手>[に~]なった。 | (I) came to <2:like/be good at> <1:Japanese/kanji/cooking/conversation>. | く / で / な
+= 2
+<私/友達/弟>は<魚/肉/コーヒー/寿司>[に~]します。 | <I/My friend/My brother> will have <the fish/the meat/coffee/sushi>. | を / が / で
+<部屋/教室/家>を[<暖かく~暖かい/静かに~静か/きれいに~きれい>]した。 | (I) made the <room/classroom/house> <warm/quiet/clean>. | <2:暖かいに/静かく/きれく> / <2:暖かに/静かな/きれいく> / <2:暖かい/静か/きれいな>
+= 3
+<毎日/来月から/来年から>、<本を読む/野菜を食べる/早く起きる/日本語を勉強する>[ことにした]。 | (I) decided to <2:read books/eat vegetables/get up early/study Japanese> <1:every day/from next month/from next year>. | にした / のことになった / ことがした
+<来月/来年>、<引っ越す/結婚する/日本に行く/会社を休む>[ことになった]。 | It's been settled that (I'll) <2:move/get married/go to Japan/take time off work> <1:next month/next year>. | になった / ことがなった / のになった
+= 4
+<日本語が話せる/漢字が読める/一人で寝られる/魚が食べられる/早く起きられる>[ようになった]。 | (I) got to where (I) can <speak Japanese/read kanji/sleep alone/eat fish/get up early>. | になった / くなった / くになった
+<日本/海/先生の家/友達の会社>に行った[ことがある]。 | (I) have been to <Japan/the sea/the teacher's house/my friend's company>. | のがある / ようがある / ことにある
+= +
+<毎日/最近>勉強しているから、<日本語/漢字>が[好きに]なって[きた]。 | (I) study <1:every day/these days>, so (I've) started to like <2:Japanese/kanji>. | 好きく…きた / 好きな…きた / 好きに…あった
+<日本に/海に/先生の家に>[行った]ことがない[から]、<行きます/楽しみです>。 | (I've) never been to <Japan/the sea/the teacher's house>, so (I'm) <going/looking forward to it>. | 行く…だから / 行って…から / 行った…なのに
+@ conditionals
+= 1
+<春/夜/朝>に[なると~なる]、<暖かく/静かに>なる。 | When it becomes <1:spring/night/morning>, it gets <2:warm/quiet>. | なったと / なりと / なってと
+この<ボタン/ドア>を[押すと~押す]、<電気がつきます/窓が開きます/音楽が聞こえます>。 | When you press this <button/door>, <the light comes on/the window opens/you hear music>. | 押したと / 押しと / 押すなら
+<右/左>に[曲がると~曲がる]、<駅/銀行/公園/学校>があります。 | Turn <right/left> and there's a <station/bank/park/school>. | 曲がったと / 曲がりと / 曲がるたら
+= 2
+<明日/土曜日>、天気が[よければ~いい]、<海/山/公園>に行く。 | If the weather is good <1:tomorrow/on Saturday>, (I'll) go to the <2:sea/mountains/park>. | いければ / いいければ / よいば
+<時間/お金>が[あれば~ある]、<日本に行く/旅行する/遊べる>。 | If (I) have <time/money>, (I'll) <go to Japan/travel/be able to play>. | あるば / ありば / あれれば
+<毎日/早く/友達と>[勉強すれば~勉強する]、分かるようになります。 | If (you) study <every day/early/with a friend>, (you'll) come to understand. | 勉強しば / 勉強するば / 勉強せば
+= 3
+<家/駅/会社/学校>に[着いたら~着く]、<電話して/ここを見て>。 | When (you) arrive at the <house/station/office/school>, <call me/look here>. | 着くたら / 着きたら / 着ったら
+<雨/休み/土曜日/寒い日>[だったら]、<行きません/家にいます>。 | If it's <rainy/a day off/Saturday/a cold day>, (I) <won't go/will stay home>. | だたら / なら、ば / だら
+= 4
+<寿司/魚/野菜/ビール>[なら]、<あの店/駅前の店>がいい。 | If it's <sushi/fish/vegetables/beer> (you want), <that shop/the shop in front of the station> is good. | だなら / たら / ば
+<田中さん/先生/友達/弟>が行く[なら]、私も<行きます/行かない>。 | If <Tanaka is/the teacher is/my friend is/my brother is> going, I<'ll go too/'m not going either>. | だなら / なたら / だら
+= +
+<日本/大阪>に[着いたら]、<友達/先生>[に]電話します。 | When (I) arrive in <Japan/Osaka>, (I'll) call <my friend/the teacher>. | 着くたら…を / 着いたら…を / 着いたと…に
+<漢字/日本語>が[読める]ように[なれば]、<楽しい/本が読める>よ。 | Once (you) become able to read <kanji/Japanese>, <it's fun/(you) can read books>. | 読む…なりば / 読めるの…なれば / 読まれ…なるば
+@ must-may
+= 1
+<毎日/明日/今日>、[<薬を飲ま/早く起き/勉強し/会社に行か>なければならない]。 | (I) have to <2:take medicine/get up early/study/go to the office> <1:every day/tomorrow/today>. | <2:薬を飲む/早く起きる/勉強する/会社に行く>なければならない / <2:薬を飲め/早く起きれ/勉強すれ/会社に行け>ばならない / <2:薬を飲んで/早く起きて/勉強して/会社に行って>なければならない
+もう[<帰ら/寝/行か/起き>なきゃ]。 | (I've) got to <go home/go to sleep/go/get up> now. | <1:帰る/寝る/行く/起きる>なきゃ / <1:帰れ/寝れ/行け/起きれ>なきゃ / <1:帰り/寝り/行き/起きり>なきゃ
+= 2
+<ここ/この部屋/外>で[<写真を撮って/食べて/休んで/電話して>もいい]。 | (You) may <2:take photos/eat/rest/make a call> <1:here/in this room/outside>. | <2:写真を撮る/食べる/休む/電話する>もいい / <2:写真を撮って/食べて/休んで/電話して>はいけない / <2:写真を撮り/食べ/休み/電話し>もいい
+<この本/このペン/この傘/車>を[<借りて>もいいですか]。 | May (I) borrow <this book/this pen/this umbrella/the car>? | 借りるもいいですか / 借りてはいいですか / 借りってもいいですか
+= 3
+<ここ/教室/公園>で[<泳いで/写真を撮って/寝て/ビールを飲んで>はいけません]。 | (You) must not <2:swim/take photos/sleep/drink beer> <1:here/in the classroom/in the park>. | <2:泳ぐ/写真を撮る/寝る/ビールを飲む>はいけません / <2:泳いで/写真を撮って/寝て/ビールを飲んで>もいけません / <2:泳ぎて/写真を撮りて/寝りて/ビールを飲みて>はいけません
+<それ/この水/この薬>は[飲んじゃだめ]。 | (You) can't drink (take) <that/this water/this medicine>. | 飲んちゃだめ / 飲むじゃだめ / 飲みちゃだめ
+= 4
+<明日/土曜日/今日>は[<来/行か/起き/勉強し>なくてもいい]。 | (You) don't have to <2:come/go/get up/study> <1:tomorrow/on Saturday/today>. | <2:来ない/行かない/起きない/勉強しない>もいい / <2:来/行か/起き/勉強し>なければならない / <2:来て/行って/起きて/勉強して>はいけない
+雨が[降っても~降る]、<試合/授業/パーティー>はあります。 | Even if it rains, there will be <a game/class/a party>. | 降るも / 降りても / 降っては
+= +
+<試験/会話の授業>が[終わったら]、<帰って/遊んで>[もいい]よ。 | When the <1:exam/conversation class> is over, (you) may <2:go home/play>. | 終わると…はいけない / 終わりたら…もいい / 終わるたら…もいい
+<薬/水>を[飲まなければ]<ならない/いけない>のに、[忘れて]しまった。 | (I) had to <take my medicine/drink water>, but (I) forgot. | 飲めば…忘れて / 飲むなければ…忘れて / 飲まなければ…忘れるて
+@ desire-volitional
+= 1
+<水/コーヒー/ビール>が[飲みたい~飲む]。 | (I) want to drink <water/coffee/beer>. | 飲むたい / 飲んたい / 飲めたい
+<今日/明日/土曜日>は[<行きたくない~行く/勉強したくない~勉強する/起きたくない~起きる/働きたくない~働く>]。 | (I) don't want to <2:go/study/get up/work> <1:today/tomorrow/on Saturday>. | <2:行きたいない/勉強したいない/起きたいない/働きたいない> / <2:行くたくない/勉強するたくない/起きるたくない/働くたくない> / <2:行きないたい/勉強しないたい/起きないたい/働かないたい>
+<日本/海/大阪>に[住みたかった~住む]。 | (I) wanted to live <in Japan/by the sea/in Osaka>. | 住むたかった / 住みたいだった / 住んたかった
+= 2
+<新しい/安い/大きい><車/靴/傘/部屋>[が]ほしい。 | (I) want a <new/cheap/big> <car/pair of shoes/umbrella/room>. | で / へ / に
+<田中さん/友達/先生>に[<来て/待って/電話して>ほしい]。 | (I) want <Tanaka/my friend/the teacher> to <come/wait/call>. | <2:来る/待つ/電話する>ほしい / <2:来/待ち/電話し>たい / <2:来た/待った/電話した>ほしい
+= 3
+<一緒に/明日/週末>、[<映画を見よう/海に行こう/ご飯を作ろう/公園で遊ぼう>]。 | Let's <2:watch a movie/go to the sea/make food/play in the park> <1:together/tomorrow/on the weekend>. | <2:映画を見ろう/海に行きよう/ご飯を作りよう/公園で遊びよう> / <2:映画を見るよう/海に行くよう/ご飯を作るよう/公園で遊ぶよう> / <2:映画を見こう/海に行かよう/ご飯を作れう/公園で遊ばう>
+もう<遅い/暗い>から、[<帰りましょう~帰る/寝ましょう~寝る/終わりましょう~終わる>]。 | It's already <late/dark>, so let's <go home/go to bed/finish>. | <2:帰るましょう/寝るましょう/終わるましょう> / <2:帰りますしょう/寝ますしょう/終わりますしょう> / <2:帰ろうましょう/寝ようましょう/終わろうましょう>
+= 4
+<明日/週末/土曜日>、一緒に[<ご飯を食べ/映画を見/海に行き>ませんか]。 | Would (you) like to <2:eat/watch a movie/go to the sea> together <1:tomorrow/on the weekend/on Saturday>? | <2:ご飯を食べ/映画を見/海に行き>ましたか / <2:ご飯を食べる/映画を見る/海に行く>ませんか / <2:ご飯を食べ/映画を見/海に行き>たくか
+<疲れている/眠い/忙しい>なら、[<休んだ/早く帰った/寝た>らどう]？ | If (you're) <tired/sleepy/busy>, how about <resting/going home early/sleeping>? | <2:休む/早く帰る/寝る>らどう / <2:休み/早く帰り/寝>ならどう / <2:休んで/早く帰って/寝て>らどう
+= +
+<寒い/眠い/暗い>から、<家/部屋>に[帰りたく]<なった/なってきた>。 | (I'm) <cold/sleepy/in the dark>, so (I) <3:got to want/am starting to want> to go back to <2:my house/my room>. | 帰りたいに / 帰りたいく / 帰るたく
+<日本/海>に[行けたら]、<写真/友達の写真>を[撮りたい]。 | If (I) can go to <Japan/the sea>, (I) want to take <photos/photos of my friend>. | 行けるたら…撮りたい / 行けば…撮るたい / 行けたら…撮るたい
+@ quoting
+= 1
+<田中さん/先生/弟/母>は「<行かない/忙しい/もう寝る/明日来る>」[と~]言いました。 | <Tanaka/The teacher/My brother/My mother> said, "<2:I'm not going/I'm busy/I'm going to bed now/I'll come tomorrow>." | を / に / か
+<先生/友達/母>は<早く来て/ここで待って/もう一度読んで>[と~]言った。 | <The teacher/My friend/My mother> told (me) to <come early/wait here/read it one more time>. | を / に / が
+= 2
+<明日/週末/土曜日>は<雨/休み/いい天気>[だと]思います。 | (I) think <1:tomorrow/the weekend/Saturday> will be <2:rainy/a day off/nice weather>. | と / なと / のと
+<この本/あの映画/日本語の授業/この町>は<面白い/楽しい/よくない>[と~]思う。 | (I) think <this book/that movie/Japanese class/this town> is <interesting/fun/not good>. | だと / を / なと
+<彼/田中さん/先生>は<来ない/分かっている/もう帰った/結婚している>[と~]思う。 | (I) think <he/Tanaka/the teacher> <isn't coming/understands/has already gone home/is married>. | だと / を / のと
+= 3
+<新しい車/本/傘>を[買おう~買う]と思っている。 | (I'm) thinking of buying <a new car/a book/an umbrella>. | 買うよう / 買いよう / 買った
+<来年/来月/春>、<日本に[行こう~行く]/友達と[旅行しよう~旅行する]/車を[借りよう~借りる]>と思う。 | (I) think (I'll) <2:go to Japan/travel with a friend/rent a car> <1:next year/next month/in spring>. | <2:行きよう/旅行するよう/借りろう> / <2:行くよう/旅行しろう/借りるよう> / <2:行け/旅行せよう/借りおう>
+= 4
+<田中さん/先生/弟>、<明日/今日>[来ないって]。 | (I hear) <Tanaka/the teacher/my brother> isn't coming <tomorrow/today>. | 来ないんって / 来ないを / 来なくって
+「<行く/後で電話する/もう食べた>」[って~]<言った/聞いた>よ。 | (They) <2:said/told me>, "<1:I'm going/I'll call later/I've already eaten>." | を / だって / のを
+= +
+<日本に行きたい/日本で働きたい/先生になりたい>[と]思って[いる]。 | (I'm) thinking that I'd like to <go to Japan/work in Japan/become a teacher>. | を…いる / と…ある / だと…おく
+<田中さん/彼/先生>が[来るかどうか]<母/友達>[に]聞いた。 | (I) asked <2:my mother/a friend> whether <1:Tanaka/he/the teacher> was coming. | 来るどうか…に / 来るかどうか…を / 来るかどう…で
+@ to-iu
+= 1
+「<花子/田中/山田>」[という~]<人/学生/先生>を知っていますか。 | Do (you) know <2:a person/a student/a teacher> called <1:Hanako/Tanaka/Yamada>? | をいう / というの / がいう
+これは「<春/海/光>」[という~]<本/映画>です。 | This is a <2:book/movie> called "<1:Spring/The Sea/Light>." | をいう / というの / がいう
+<あれ/これ>は[何という]<花/料理/山/駅>ですか。 | What is this (that) <2:flower/dish/mountain/station> called: <1:that one/this one>? | 何をいう / 何の言う / 何いう
+= 2
+<田中さん/先生/弟/友達>が<結婚した/日本に行く/医者になった>[という~]話を聞いた。 | (I) heard that <Tanaka/the teacher/my brother/my friend> <got married/is going to Japan/became a doctor>. | をいう / と / のと
+<学校が休みだ/電車が遅れている/試験がある/彼が犯人だ>[ということ]を知らなかった。 | (I) didn't know that <school was off/the train was late/there was an exam/he was the culprit>. | と / をいうこと / をということ
+= 3
+<日本語/漢字/旅行/料理/会話>[って]<楽しい/難しい>ね。 | <Japanese/Kanji/Traveling/Cooking/Conversation> is <fun/hard>, isn't it? | とを / をって / だっての
+<明日休む/結婚する/日本に行く/大阪に引っ越す>[っていうのは]本当？ | Is it true that (you're) <taking tomorrow off/getting married/going to Japan/moving to Osaka>? | をいうのは / っていうは / ってのをは
+= +
+<田中さん/弟/友達>が<来月/来年>[日本に行けるという]ことを<聞いた/知らなかった>。 | (I) <3:heard/didn't know> that <1:Tanaka/my brother/my friend> can go to Japan <2:next month/next year>. | 日本に行けという / 日本に行けるをいう / 日本に行けるのという
+<英語/日本語>が[話せない]という<学生/人>[に]会った。 | (I) met a <2:student/person> who says (they) can't speak <1:English/Japanese>. | 話さない…を / 話せらない…に / 話せない…を

@@ -658,10 +658,20 @@ function sentsUsing(lid) {
   if (!usesIdx) { usesIdx = new Map(L.map(l => [l.id, []])); L.forEach((l, i) => drill(l.id).e.forEach((e, k) => { for (const n of Grammar.needs(e[0].replace(/[[\]]/g, ''))) if (n.id !== l.id) usesIdx.get(n.id).push([i, k]); })); }
   return usesIdx.get(lid) || [];
 }
-// Lately asked questions go to the back of the line
+// Lately asked questions go to the back of the line. Sentences made from one frame (e[5]) differ by a word or two, so
+// after one of them the others wait too, and the next question on the point reads differently.
+const GSEEN = 1200;
 const seenQ = () => LS.get('gseen', []);
-const noteQ = k => { const s = seenQ().filter(x => x !== k); s.push(k); LS.set('gseen', s.slice(-700)); };
-function freshest(list, key) { const s = new Map(seenQ().map((k, i) => [k, i + 1])), at = x => s.get(key(x)) || 0; const l = shuffle(list).sort((a, b) => at(a) - at(b)); return l[Math.floor(Math.random() * Math.min(l.length, Math.max(1, Math.ceil(l.filter(x => !at(x)).length || l.length / 3))))]; }
+const noteQ = k => { const s = seenQ().filter(x => x !== k); s.push(k); LS.set('gseen', s.slice(-GSEEN)); };
+const eKey = (lid, k) => { const e = drill(lid).e[k]; return `${lid}:${hashQ(unmarkQ(e[0]))}`; };
+const hashQ = s => { let h = 5381; for (const c of plain(s)) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+// list: [[lesson id, entry index]]. Never seen before seen, then the frame seen longest ago, then the sentence itself.
+function freshest(list) {
+  const at = new Map(seenQ().map((k, i) => [k, i + 1])), fam = new Map();
+  const xs = shuffle(list).map(([lid, k]) => { const f = drill(lid).e[k][5] || `${lid}:${k}`, n = at.get(eKey(lid, k)) || 0; fam.set(f, Math.max(fam.get(f) || 0, n)); return { lid, k, f, n }; });
+  xs.sort((a, b) => !!a.n - !!b.n || fam.get(a.f) - fam.get(b.f) || a.n - b.n);
+  return [xs[0].lid, xs[0].k];
+}
 const usesNote = (jp, lid) => { const ids = [...new Set([lid, ...Grammar.needs(jp).map(n => n.id)])].map(id => L[lessonIdx(id)]).filter(Boolean); return ids.length > 1 ? `<p class="small mute"><span>Combines:</span> ${ids.map(l => `<a href="#lesson-${l.id}">${ruby(l.title)}</a>`).join(', ')}</p>` : ''; };
 const BLANK = '（　）';
 // A practice sentence as a question. lv 0: pick the missing part or the meaning. 1: also type it, put the sentence
@@ -673,7 +683,7 @@ function entryQ(l, k, lv, only) {
   let kind = only && W[only] ? only : null;
   if (!kind) { let r = Math.random() * Object.values(W).reduce((a, b) => a + b, 0); for (const x in W) if ((r -= W[x]) < 0) { kind = x; break; } }
   const rule = p >= 0 ? `<p>${ruby(drill(l.id).p[p][1])}</p>` : usesNote(jp, l.id);
-  const base = { lid: l.id, pt, key: `${l.id}:${k}` }, full = `<div class="row"><div class="jp sp">${ruby(jp)}</div>${sayBtn(jp)}</div>`;
+  const base = { lid: l.id, pt, key: eKey(l.id, k) }, full = `<div class="row"><div class="jp sp">${ruby(jp)}</div>${sayBtn(jp)}</div>`;
   const pool = drillSents(l).concat(l.ex);
   if (kind === 'read') return { ...meaningQ([jp, en], pool), ...base, why: rule, whyHtml: true };
   if (kind === 'listen') return { ...meaningQ([jp, en], pool, 'listen'), audioOnly: true, ...base, why: rule, whyHtml: true };
@@ -698,19 +708,19 @@ const readable = (l, ks) => { if (!wkOn() || !done.has(l.id)) return ks; const o
 // A question on one point of a lesson. upTo: index of the lesson being studied (it isn't in "done" yet).
 function pointQ(l, p, lv, upTo = -1) {
   const d = drill(l.id); if (!d.p[p]) return mixQ(l, lv, upTo);
-  if (Math.random() < 0.4) { const c = Conj.point(l.id, p, { ...drillScope(Math.max(upTo, lessonIdx(l.id))), typed: false }); if (c) return formQ(c, l, p, lv > 0 && Math.random() < (lv > 1 ? 0.85 : 0.5)); }
-  const old = d.p[p][2]; if (old.length && Math.random() < 0.18) { const k = sample(old, 1)[0]; return { ...l.quiz[k], lid: l.id, pt: p, key: `${l.id}:q${k}` }; }
+  if (Math.random() < 0.3) { const c = Conj.point(l.id, p, { ...drillScope(Math.max(upTo, lessonIdx(l.id))), typed: false }); if (c) return formQ(c, l, p, lv > 0 && Math.random() < (lv > 1 ? 0.85 : 0.5)); }
+  const old = d.p[p][2]; if (old.length && Math.random() < 0.08) { const k = sample(old, 1)[0]; return { ...l.quiz[k], lid: l.id, pt: p, key: `${l.id}:q${k}` }; }
   const ks = readable(l, d.e.map((e, k) => k).filter(k => d.e[k][3] === p));
-  return entryQ(l, freshest(ks, k => `${l.id}:${k}`), lv);
+  return entryQ(l, freshest(ks.map(k => [l.id, k]))[1], lv);
 }
 // A question that combines this lesson with other grammar already learned. The pool grows with every lesson finished.
 function mixQ(l, lv, upTo = -1) {
   const i = lessonIdx(l.id), sc = drillScope(Math.max(upTo, i)), r = Math.random();
-  if (r < 0.3) { const c = Conj.mix(l.id, { ...sc, typed: false }); if (c) return formQ(c, l, 'x', lv > 0 && Math.random() < (lv > 1 ? 0.85 : 0.5)); }
+  if (r < 0.2) { const c = Conj.mix(l.id, { ...sc, typed: false }); if (c) return formQ(c, l, 'x', lv > 0 && Math.random() < (lv > 1 ? 0.85 : 0.5)); }
   if (r > 0.88 && done.has(l.id)) { const v = variantQ(l); if (v) return { ...v, pt: 'x', key: `${l.id}:v:${v.jp}` }; }
-  const own = readable(l, drill(l.id).e.map((e, k) => k).filter(k => drill(l.id).e[k][3] < 0)).map(k => [i, k]);
+  const own = readable(l, drill(l.id).e.map((e, k) => k).filter(k => drill(l.id).e[k][3] < 0)).map(k => [l.id, k]);
   const other = sentsUsing(l.id).filter(([j, k]) => j > i ? done.has(L[j].id) && (!wkOn() || !unknownIn(unmarkQ(drill(L[j].id).e[k][0])).length) : false);
-  const [j, k] = freshest(own.concat(other), ([a, b]) => `${L[a].id}:${b}`);
+  const [from, k] = freshest(own.concat(other.map(([j, k]) => [L[j].id, k]))), j = lessonIdx(from);
   const q = entryQ(L[j], k, lv); return { ...q, lid: l.id, pt: 'x', why: q.kind === 'write' ? q.why : (j === i ? q.why : usesNote(unmarkQ(drill(L[j].id).e[k][0]), l.id) + `<div class="row"><div class="jp sp">${ruby(unmarkQ(drill(L[j].id).e[k][0]))}</div>${sayBtn(unmarkQ(drill(L[j].id).e[k][0]))}</div>`) };
 }
 // Builds a set with no question twice

@@ -9,7 +9,7 @@ for (const f of ['lessons', 'unit2a', 'unit2b', 'unit3a', 'unit3b', 'unit4a', 'u
 const drillSents = ids => ids.flatMap(id => (ctx.window.DRILLS[id] || { e: [] }).e.map(e => e[0].replace(/[\[\]]/g, ''))); // practice sentences (data/drills.js)
 const L = ctx.window.LESSONS, S = ctx.window.STORIES;
 // grammar words and fragments that lessons teach directly (or tokenizer misreads of grammar)
-const STOP = new Set(('ない た だ です ます ん う つ ぬ べし まい らしい そう じゃん ござる たい いかる かく きく ひる しれる すれる のける ける かう よす ねる いう よる てる ずく だらける まみれる しようが いく すぎる みる しまる しまう なれる いただける つけ おる おろか あげく たび いる ある する なる いい よい くる こ そ あ ど ば す ぐ む ぶる くい り き ' +
+const STOP = new Set(('なする ない た だ です ます ん う つ ぬ べし まい らしい そう じゃん ござる たい いかる かく きく ひる しれる すれる のける ける かう よす ねる いう よる てる ずく だらける まみれる しようが いく すぎる みる しまる しまう なれる いただける つけ おる おろか あげく たび いる ある する なる いい よい くる こ そ あ ど ば す ぐ む ぶる くい り き ' +
   'あげる くれる もらう くださる いただく さしあげる いらっしゃる おっしゃる なさる いたす まいる できる ほしい かしこまる やる この その あの どの これ それ あれ どれ ここ そこ あそこ どこ こう ああ どう こんな そんな あんな どんな こちら そちら あちら どちら ジム いたい やす そうですね').split(' '));
 const FIX = { 'かっこよい': 'かっこいい', 'はいる': 'いる', 'ついてる': 'つく', 'ばあちゃん': 'おばあちゃん' };
 const M = {
@@ -32,7 +32,7 @@ const M = {
   'まだまだ': 'still far from it', 'びっくり': 'surprised', 'ホラー': 'horror', 'ピザ': 'pizza', 'スピーチ': 'speech', 'アニメ': 'anime', 'きっかけ': 'trigger, what got it started', 'ラッシュ': 'rush (hour)', 'けが': 'injury',
   'なんだか': 'somehow, kind of', 'ネット': 'the internet', 'ほとんど': 'almost all', 'ただ': 'just, ordinary', 'おじさん': 'middle-aged man, uncle', 'よみがえる': 'to come back (to life)', 'うまい': 'skillful; tasty',
   'シャッター': 'shutter', 'きっと': 'surely, certainly',
-  'よろしい': 'all right, fine (polite)', 'オーブン': 'oven', 'しばらく': 'for a while', 'ページ': 'page'
+  'これから': 'from now on, now', 'よろしい': 'all right, fine (polite)', 'オーブン': 'oven', 'しばらく': 'for a while', 'ページ': 'page'
 };
 const SKIPK = ['points', 'core', 'why', 'blurb', 'tk', 'dolly', 'title', 'short', 'en', 'note', 'tip', 'table'];
 const strs = (o, out = []) => { if (typeof o === 'string') { if (/[ぁ-んァ-ン]/.test(o)) out.push(o); } else if (Array.isArray(o)) o.forEach(x => strs(x, out)); else if (o && typeof o === 'object') for (const k in o) { if (!SKIPK.includes(k)) strs(o[k], out); } return out; };

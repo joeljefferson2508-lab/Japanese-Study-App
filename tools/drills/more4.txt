@@ -1,0 +1,198 @@
+@ should-expected
+= 1
+<約束/時間>は[守るべきだ~守る]。 | (You) should keep <promises/to the time>. | 守ったべきだ / 守りべきだ / 守るのべきだ
+<先生/母/部長>に<謝る/話す/聞く>[べきだ]。 | (You) ought to <2:apologize to/talk to/ask> <1:the teacher/your mother/the manager>. | だべきだ / なべきだ / のべきだ
+<人の悪口/そんなこと/冗談>を[言うべきではない~言う]。 | (You) shouldn't say <bad things about people/such things/jokes>. | 言うべきない / 言ったべきではない / 言いべきではない
+もっと<早く起きる/勉強する/よく考える/早く謝る>[べきだった]。 | (I) should have <gotten up earlier/studied more/thought harder/apologized sooner>. | だべきだった / なべきだった / のべきだった
+= 2
+<田中さん/弟/先生>は<もう家にいる/明日来る/今、忙しい/知っている>[はずだ]。 | <Tanaka/My brother/The teacher> should <already be home/be coming tomorrow/be busy now/know>: that's what I'd expect. | べきだ / だはずだ / のはずだ
+<学校/会社/銀行>は、<明日/日曜日>は[休みのはずだ]。 | The <school/office/bank> is supposed to be closed <tomorrow/on Sunday>. | 休みはずだ / 休みだはずだ / 休みなはずだ
+<鍵/財布/資料>は<机の上/部屋/車>にある[はず]だ。 | The <key/wallet/material> should be <on the desk/in the room/in the car>. | べき / のはず / だはず
+= 3
+<肉/日本語/勉強/雨>が嫌いな[わけではない]。 | It's not that (I) dislike <meat/Japanese/studying/rain>. | わけがない / わけにはいかない / だわけではない
+<こんな難しい漢字/こんなに多くの本/この字>が[読めるわけがない]。 | There's no way (I) can read <such hard kanji/this many books/this handwriting>. | 読めるわけだ / 読めるわけではないか / 読めたわけだ
+明日は<試験/会議/仕事>があるから、<休む/遊ぶ/遅れる>[わけにはいかない]。 | (I) have <an exam/a meeting/work> tomorrow, so (I) can't very well <take the day off/go play/be late>. | わけだ / わけではない / はずだ
+= +
+<昨日/先週><約束した/電話した>のだから、<彼/田中さん>は[知っている][はずだ]。 | Since (I) <2:promised/called> <1:yesterday/last week>, <3:he/Tanaka> should know. | 知ってある…はずだ / 知っている…べきだ / 知っていて…はずだ
+@ amounts
+= 1
+財布に<千円/百円/五百円>[しか]ない。 | There's only <1,000/100/500> yen in my wallet. (that's too little) | だけ / ばかり / ほど
+<朝/今日>は<水/コーヒー/牛乳>[しか]飲まなかった。 | (I) had nothing but <2:water/coffee/milk> <1:in the morning/today>. | だけ / ばかり / ほど
+<りんご/卵/ケーキ>が一つ[だけ]残っている。 | Just one <apple/egg/cake> is left. | しか / ばかり / すぎ
+= 2
+<弟/息子/妹>は<遊んで/寝て/テレビを見て>[ばかり]いる。 | <My brother/My son/My sister> does nothing but <play/sleep/watch TV>. | しか / ほど / だけも
+<日本に来た/家に帰った/ご飯を食べた/会社に入った/起きた>[ばかり]です。 | (I) just <came to Japan/got home/ate/joined the company/woke up>. | しか / ほど / だけ
+= 3
+<昨日/週末>、<ビールを[飲みすぎた~飲む]/ケーキを[食べすぎた~食べる]/ゲームを[やりすぎた~やる]>。 | <Yesterday/On the weekend> (I) <drank too much beer/ate too much cake/played games too much>. | <2:飲むすぎた/食べるすぎた/やるすぎた> / <2:飲んすぎた/食べてすぎた/やってすぎた> / <2:飲ますぎた/食べらすぎた/やらすぎた>
+この<靴/部屋/車/傘>は[<高すぎる~高い/大きすぎる~大きい/小さすぎる~小さい>]。 | <1:These shoes are/This room is/This car is/This umbrella is> too <expensive/big/small>. | <2:高いすぎる/大きいすぎる/小さいすぎる> / <2:高くすぎる/大きくすぎる/小さくすぎる> / <2:高さすぎる/大きさすぎる/小ささすぎる>
+= 4
+<死ぬ/泣きたい/歩けない/話せない>[ほど]疲れた。 | (I'm) so tired (I) could <die/cry/not walk/not talk>. | しか / だけ / ばかり
+この<山/ビル/棚/木>の[高さ~高い]はどのくらいですか。 | How tall is this <mountain/building/shelf/tree>? | 高いさ / 高くさ / 高いほど
+= +
+<今週/今日>は<仕事/会議>[しか][なかった]。 | There was nothing but <2:work/meetings> <1:this week/today>. | だけ…なかった / しか…あった / ほど…なかった
+@ seems-hearsay
+= 1
+この<ケーキ/肉/寿司/料理>は[おいしそう~おいしい]だ。 | This <cake/meat/sushi/dish> looks delicious. | おいしいそう / おいしくそう / おいしさそう
+<今日/午後/週末>は<雨が降り/雪が降り/寒くなり/晴れ>[そう]だ。 | It looks like it'll <2:rain/snow/get cold/clear up> <1:today/in the afternoon/on the weekend>. | そうに / のそう / なそう
+<田中さん/先生/彼女>は[<忙しそう~忙しい/楽しそう~楽しい/元気そう~元気>]だった。 | <Tanaka/The teacher/She> looked <busy/like (she) was having fun/well>. | <2:忙しいそう/楽しいそう/元気だそう> / <2:忙しくそう/楽しくそう/元気なそう> / <2:忙しさそう/楽しさそう/元気にそう>
+= 2
+<明日/来週/週末>は<雪が降る/寒くなる/雨だ/晴れる>[そうです]。 | I hear it will <2:snow/get cold/be rainy/be sunny> <1:tomorrow/next week/on the weekend>. | のそうです / なそうです / にそうです
+<田中さん/彼/先生の弟>は<医者だ/結婚している/大阪に住んでいる/仕事を辞めた>[そうだ]。 | I hear that <Tanaka/he/the teacher's brother> <is a doctor/is married/lives in Osaka/quit (his) job>. | のそうだ / なそうだ / にそうだ
+= 3
+<教室/隣の部屋/家>に誰も[いないようです]。 | It seems there's no one in the <classroom/room next door/house>. | いないのようです / いないだようです / いなくようです
+<夢/映画/春>の[ような]一日だった。 | It was a day like a <dream/movie/spring day>. | みたいな / らしい / ように
+<田中さん/弟/彼女>は<風邪をひいた/疲れている/もう帰った/忙しい>[みたいだ]。 | It looks like <Tanaka/my brother/she> <caught a cold/is tired/has already gone home/is busy>. | のみたいだ / だみたいだ / なみたいだ
+= 4
+<彼/田中さん/大家さん>は<会社を辞めた/有名だった/日本に来る/結婚する>[らしい]。 | Apparently <he/Tanaka/the landlord> <quit the company/was famous/is coming to Japan/is getting married>. | っぽいだ / のらしい / だらしい
+今日は<春/冬/夏>[らしい]天気だ。 | Today's weather is just like <spring/winter/summer> should be. | そうな / ようの / みたい
+その<服/靴/話し方>は少し子供[っぽい]。 | <Those clothes are/Those shoes are/That way of talking is> a little childish. | らしいな / そう / ようだな
+= +
+<隣の人/あの男の人>は<音楽家/医者>[らしい]が、[会った]ことがない。 | Apparently <the person next door/that man> is a <musician/doctor>, but (I've) never met (him). | のらしい…会った / らしい…会う / だらしい…会って
+@ comparison
+= 1
+<電車/車>は<バス/自転車>[より]速い。 | <The train/The car> is faster than <the bus/a bicycle>. | の方が / まで / ほど
+今日は<昨日/先週/昨日の夜>[より]<寒い/暖かい/忙しい>。 | Today is <2:colder/warmer/busier> than <1:yesterday/last week/last night>. | の方が / まで / ほど
+<肉より魚/犬より猫/夏より冬/電話より手紙/山より海>[の方が]好きだ。 | (I) like <fish more than meat/cats more than dogs/winter more than summer/letters more than calls/the sea more than the mountains>. | より / の方を / ほど
+= 2
+<犬と猫/夏と冬/肉と魚/海と山/日本語と英語>と、[どちら]が好きですか。 | Which do (you) like better, <dogs or cats/summer or winter/meat or fish/the sea or the mountains/Japanese or English>? | 一番 / どんな / どの
+<果物/日本料理/音楽/この店の物>の中で、何が[一番]好きですか。 | Out of <fruit/Japanese food/music/the things in this shop>, what do (you) like best? | より / の方が / どちら
+= 3
+<疲れている/風邪をひいた/眠い>なら、[<早く寝た/休んだ/家に帰った>方がいい]。 | If you're <tired/down with a cold/sleepy>, (you'd) better <go to bed early/rest/go home>. | <2:早く寝て/休んで/家に帰って>方がいい / <2:早く寝た/休んだ/家に帰った>の方がいい / <2:早く寝/休み/家に帰り>方がいい
+<今日/明日/夜>は[<出かけない/無理をしない/車で行かない/飲みすぎない>方がいい]。 | (You'd) better not <2:go out/push yourself/go by car/drink too much> <1:today/tomorrow/at night>. | <2:出かけない/無理をしない/車で行かない/飲みすぎない>の方がいい / <2:出かけなく/無理をしなく/車で行かなく/飲みすぎなく>方がいい / <2:出かけないで/無理をしないで/車で行かないで/飲みすぎないで>方がいい
+= 4
+<漢字の[読み方~読む]/料理の[作り方~作る]/辞書の[使い方~使う]/手紙の[書き方~書く]>が分からない。 | (I) don't know <how to read the kanji/how to cook the dish/how to use the dictionary/how to write a letter>. | <1:読む方/作る方/使う方/書く方> / <1:読んだ方/作った方/使った方/書いた方> / <1:読んで方/作って方/使って方/書いて方>
+<答え/考え/好きな物/話し方>は人[によって]違う。 | <Answers/Ideas/The things people like/Ways of speaking> differ from person to person. | について / よりも / にとって
+= +
+<若い時/子供の頃>[より]<今/最近>の方が<楽しい/忙しい>と[思う]。 | (I) think <2:now/these days> it's <3:more fun/busier> than when (I) was <1:young/a child>. | ほど…思う / より…思える / の方が…思いて
+@ easy-hard
+= 1
+この<本/字/説明/先生の話>は[分かりやすい~分かる]。 | This <book/handwriting/explanation/teacher's talk> is easy to understand. | 分かるやすい / 分かってやすい / 分かれやすい
+この<靴/道/公園>は[歩きやすい~歩く]。 | <These shoes are/This road is/This park is> easy to walk in. | 歩くやすい / 歩いてやすい / 歩けやすい
+この<薬/水/コーヒー/ビール>は[飲みやすい~飲む]。 | This <medicine/water/coffee/beer> is easy to drink. | 飲むやすい / 飲んでやすい / 飲めやすい
+= 2
+<彼の字/この漢字/先生の手紙>は[読みにくい~読む]。 | <His writing/This kanji/The teacher's letter> is hard to read. | 読むにくい / 読んでにくい / 読めにくい
+この<魚/肉/りんご/野菜>は[食べにくい~食べる]。 | This <fish/meat/apple/vegetable> is hard to eat. | 食べるにくい / 食べてにくい / 食べらにくい
+<先輩/部長/母>には、その話は[しづらい]。 | It's hard (for me) to bring that up with <my senior/the manager/my mother>. | するづらい / してづらい / すりづらい
+= 3
+<前の車/あの辞書/古いスマホ>は[使いにくかった~使う]。 | <My old car/That dictionary/My old smartphone> was hard to use. | 使いにくいだった / 使うにくかった / 使いにくだった
+<画面/字/写真>が大きくて、[見やすくなった]。 | With the big <screen/letters/photo>, it's become easier to see. | 見やすいになった / 見やすになった / 見るやすくなった
+= +
+<説明/先生の字>が[分かりにくくて]、<先輩/友達>[に]聞いた。 | The <explanation/teacher's writing> was hard to understand, so (I) asked <my senior/a friend>. | 分かるにくくて…に / 分かりにくいて…に / 分かりにくくて…を
+@ negatives-2
+= 1
+<朝ご飯/昼ご飯/野菜>を[食べないで~食べる]<学校に行った/出かけた/寝た>。 | (I) <2:went to school/went out/went to bed> without eating <1:breakfast/lunch/any vegetables>. | 食べなくで / 食べるないで / 食べらないで
+<傘/財布/お金/辞書>を[持たないで~持つ]出かけた。 | (I) went out without <an umbrella/my wallet/money/a dictionary>. | 持ちないで / 持つないで / 持てないで
+<薬を飲まないで/宿題をしないで/何も言わないで/電気を消さないで>[寝た]。 | (I) went to sleep without <taking my medicine/doing my homework/saying anything/turning off the light>. | 寝って / 寝ずに / 寝ないで
+= 2
+<何も[言わずに~言う]/誰にも[会わずに~会う]/本を[買わずに~買う]/ここで[待たずに~待つ]>帰った。 | (I) went home without <saying anything/meeting anyone/buying the book/waiting here>. | <1:言うずに/会うずに/買うずに/待つずに> / <1:言いずに/会いずに/買いずに/待ちずに> / <1:言あずに/会あずに/買あずに/待てずに>
+<勉強/練習/掃除/予約>[せずに~する]<行った/来た>。 | (I) <2:went/came> without <1:studying/practicing/cleaning/making a reservation>. | しずに / すずに / さずに
+= 3
+<そんなこと/あの人の名前/彼の話>は[知らん]。 | (Rough) I don't know <about that/that person's name/his story>. | 知りん / 知るん / 知れん
+<先生/田中さん/お母さん>は[相変わらず]元気ですね。 | <The teacher/Tanaka/Your mother> is as lively as ever. | 相変わりず / 相変わるず / 相変わらん
+= +
+<辞書/スマホ>を[使わずに]<読める/書ける>[ように]なりたい。 | (I) want to become able to <2:read/write> without using <1:a dictionary/my phone>. | 使いずに…ように / 使わずに…ことに / 使うずに…ようと
+<朝/昨日>から何も[食べずに]<働いて/勉強して>[いる]。 | (I've) been <2:working/studying> without eating anything since <1:morning/yesterday>. | 食べらずに…いる / 食べずに…ある / 食べるずに…いて
+@ timing
+= 1
+<音楽を[聞きながら~聞く]/テレビを[見ながら~見る]/お茶を[飲みながら~飲む]/友達と[話しながら~話す]><勉強する/歩く/ご飯を食べる>。 | (I) <2:study/walk/eat> while <1:listening to music/watching TV/drinking tea/talking with a friend>. | <1:聞くながら/見るながら/飲むながら/話すながら> / <1:聞いてながら/見てながら/飲んでながら/話してながら> / <1:聞けながら/見れながら/飲めながら/話せながら>
+<歌い/泣き/本を読み/電話し>[ながら]歩いている<人/子供>がいる。 | There's a <2:person/child> walking along <1:singing/crying/reading a book/on the phone>. | うちに / とたん / 間に
+= 2
+<家を出た/ドアを開けた/電気を消した/駅に着いた>[とたん]、<雨が降り出した/電話が鳴った/子供が泣き出した>。 | The moment (I) <left the house/opened the door/turned off the light/got to the station>, <it started to rain/the phone rang/the child burst into tears>. | うちに / ながら / 間に
+<熱い/暖かい/冷たい>[うちに]<飲んで/食べて>ください。 | Please <2:drink/eat> it while it's <1:hot/warm/cold>. | とたん / ながら / 間を
+<忘れない/雨が降らない/暗くならない/母が帰ってこない>[うちに]<書いておこう/帰ろう>。 | Let's <2:write it down/go home> before <1:(we) forget/it rains/it gets dark/Mom comes back>. | とたん / ながら / 間を
+= 3
+<夏休み/授業/会議/旅行>の[間]、ずっと<眠かった/寝ていた>。 | (I) was <2:sleepy/asleep> all through <1:summer vacation/the class/the meeting/the trip>. | 間に / うちを / とたん
+<寝ている/留守の/出かけている/電話している>[間に]、<荷物が届いた/雨がやんだ/友達が来た>。 | While (I) was <asleep/away/out/on the phone>, <a package came/the rain stopped/a friend came>. | 間を / とたん / ながら
+= 4
+<去年/先週/今朝>、<本を[読み始めた~読む]/手紙を[書き始めた~書く]>。 | (I) started <2:reading the book/writing the letter> <1:last year/last week/this morning>. | <2:読む始めた/書く始めた> / <2:読んで始めた/書いて始めた> / <2:読め始めた/書け始めた>
+<本を[読み終わった~読む]/手紙を[書き終わった~書く]/ご飯を[食べ終わった~食べる]>から、<寝る/出かける>。 | (I've) finished <reading the book/writing the letter/eating>, so (I'm) going to <bed/go out>. | <1:読む終わった/書く終わった/食べる終わった> / <1:読んで終わった/書いて終わった/食べて終わった> / <1:読め終わった/書け終わった/食べれ終わった>
+<雨/雪>が[降り続けている~降る]。 | It keeps on <raining/snowing>. | 降る続けている / 降って続けている / 降れ続けている
+= +
+<音楽を聞き/テレビを見>[ながら]<宿題をする/ご飯を食べる>[べきではない]。 | (You) shouldn't <2:do homework/eat> while <1:listening to music/watching TV>. | とたん…べきではない / ながら…はずではない / うちに…べきだ
+<雨/雪>が[降り出した]から、<洗濯物を取り込まなければ/早く帰らなければ>[ならない]。 | It's started to <rain/snow>, so (I) have to <bring in the washing/go home early>. | 降る出した…ならない / 降って出した…なる / 降り出した…なる
+@ mama
+= 1
+<窓/ドア>を[開けたまま~開ける]<寝た/出かけた>。 | (I) <2:went to sleep/went out> with the <1:window/door> open. | 開けるまま / 開けてまま / 開けたのまま
+<電気/テレビ>を[つけたまま~つける]<寝た/出かけた>。 | (I) <2:went to sleep/went out> with the <1:light/TV> on. | つけるまま / つけてまま / つけたのまま
+この<町/駅/部屋/寺>は[昔のまま]だ。 | This <town/station/room/temple> is just as it was long ago. | 昔まま / 昔だまま / 昔なまま
+= 2
+<荷物/机の上/その箱/お皿>は[そのまま]にしておいて。 | Leave the <bags/things on the desk/box/plates> as they are. | それまま / そのままま / そうまま
+[このまま]<ずっとここにいたい/帰りたくない/待っていよう/寝ていたい>。 | <(I) want to stay here forever/(I) don't want to go home/Let's keep waiting/(I) want to keep sleeping>, just like this. | これまま / こうまま / このなまま
+[このまま]<雨が続く/何もしない>と、<大変だ/間に合わない>。 | If <the rain keeps up/(we) do nothing> like this, <it'll be bad/(we) won't make it>. | これまま / こうまま / このなまま
+= 3
+<電気/テレビ>を[つけっぱなし~つける]で<寝た/出かけた>。 | (I) carelessly left the <1:light/TV> on and <2:went to sleep/went out>. | つけるっぱなし / つけたっぱなし / つけてっぱなし
+<窓/ドア>を[開けっぱなし~開ける]にしないで。 | Don't leave the <window/door> hanging open. | 開けるっぱなし / 開けたっぱなし / 開けてっぱなし
+<一日中/朝から/三時間も>[立ちっぱなし~立つ]で疲れた。 | (I'm) tired from standing <all day/since morning/for three hours>. | 立つっぱなし / 立ってっぱなし / 立たっぱなし
+= +
+<電気をつけた/窓を開けた>[まま]<寝た/出かけた>ので、母に[叱られた]。 | (I) <2:went to sleep/went out> with the <1:light on/window open>, so (I) got scolded by my mother. | まで…叱られた / まま…叱らせた / のまま…叱った
+@ formal-dearu
+= 1
+<言葉/祭り/料理>は文化[である]。 | <Language/A festival/Cooking> is culture. | でいる / がある / にある
+<彼/彼の父/その男>は<医者/先生/社長/有名な音楽家>[であった]。 | <He/His father/That man> was <a doctor/a teacher/a company president/a famous musician>. | でいた / だあった / にあった
+<これ/それ>は<簡単な問題/人の仕事/冗談/本物>[ではない]。 | <This/That> is not <a simple problem/a job for people/a joke/the real thing>. | でいない / にはない / だはない
+= 2
+<雨が[降り~降る]、風も強かった/雪が[降り~降る]、寒くなった>。 | It <rained and the wind was strong too/snowed and it got cold>. | 降る / 降りる / 降れ
+<日本は島国/この町は古い都/ここは観光の町>[であり]、<寺が多い/山が多い>。 | <Japan is an island country/This town is an old capital/This is a tourist town>, and it has many <temples/mountains>. | でいり / でなり / だあり
+<原因/意味/答え>は[分からず~分かる]、<調査が続いている/住民が困っている>。 | The <cause/meaning/answer> isn't known, and <the investigation goes on/the residents are troubled>. | 分かりず / 分かるず / 分かれず
+= 3
+<問題/大切なの/必要なの>は<時間/お金/才能>[ではなく]、<努力/人>である。 | <The problem/What matters/What's needed> is not <time/money/talent> but <effort/people>. | ではないで / であり / ではなければ
+<犯人/社長/先生>は<彼/弟/田中さん>[ではなく]、<あの男/妹>だ。 | The <culprit/president/teacher> is not <him/my brother/Tanaka> but <that man/my sister>. | ではないで / であって / ではなければ
+= +
+<この町/この寺>は歴史が<長く/古く>、<毎年/今も>多くの観光客[が][訪れる]。 | <This town/This temple> has a long history, and many tourists visit it <every year/even now>. | を…訪れる / が…訪れられる / に…訪れて
+<事故/問題>の原因は<雪/人の間違い>[ではないか]と[言われている]。 | It is said that the cause of the <accident/problem> may be <the snow/human error>. | ではなく…言われている / ではないか…言っている / であり…言わせている
+@ even-sae
+= 1
+忙しくて、<食事をする/寝る/電話する/新聞を読む>時間[さえ]ない。 | (I'm) so busy (I) don't even have time to <eat/sleep/make a call/read the paper>. | だけ / ばかり / おろか
+<そんなこと/その漢字/この歌>は、子供で[さえ]知っている。 | Even a child knows <that/that kanji/this song>. | だけ / ばかり / はおろか
+<彼/弟>は<自分の名前/ひらがな/住所>[すら]書けなかった。 | <He/My brother> couldn't even write <his own name/hiragana/the address>. | だけ / ばかり / おろか
+= 2
+<お金/時間/水/薬>さえ[あれば]、<大丈夫だ/何とかなる>。 | As long as there's <money/time/water/medicine>, <it's all right/(we'll) manage>. | あると / あって / あるが
+<この薬を[飲みさえすれば]/毎日[練習しさえすれば]/早く[寝さえすれば]>、<元気になる/大丈夫だ>。 | If (you) just <take this medicine/practice every day/go to bed early>, (you'll) <get well/be fine>. | <1:飲むさえすれば/練習するさえすれば/寝るさえすれば> / <1:飲みさえしたり/練習しさえしたり/寝さえしたり> / <1:飲みさえするが/練習しさえするが/寝さえするが>
+<住所/名前/電話番号/場所>さえ[分かれば]、<行ける/連絡できる>のに。 | If (I) only knew the <address/name/phone number/place>, (I) could <go/get in touch>. | 分かると / 分かって / 分かるが
+= 3
+<漢字/英語の本/新聞>[はおろか]、<ひらがな/自分の名前>も読めない。 | (He) can't even read <2:hiragana/his own name>, let alone <1:kanji/English books/the paper>. | さえ / でも / ばかり
+<旅行/運動/仕事>[はおろか]、<散歩/食事>もできない。 | (I) can't even <2:take a walk/have a meal>, let alone <1:travel/exercise/work>. | さえ / でも / ばかり
+<家/車/新しい服>[はおろか]、<傘/靴/昼ご飯>さえ買えない。 | (I) can't even buy <2:an umbrella/shoes/lunch>, let alone <1:a house/a car/new clothes>. | すら / でも / ばかり
+= +
+<彼/先生>の<名前/顔>[さえ][忘れて]しまった。 | (I) even forgot <his/the teacher's> <name/face>. | だけ…忘れると / はおろか…忘れて / ばかり…忘れ
+@ garu-signs
+= 1
+<子供/妹/弟>が<犬/猫/お化け/夜道>を[怖がっている~怖い]。 | <The child/My sister/My brother> is afraid of <2:dogs/cats/ghosts/roads at night>. | 怖いがっている / 怖くがっている / 怖っている
+<妹/息子/友達>は<新しい靴/犬/車/スマホ>を[欲しがっている]。 | <My sister/My son/My friend> wants <new shoes/a dog/a car/a smartphone>. | 欲しいがっている / 欲しくがっている / 欲しいています
+<弟/子供/彼女>は<日本に[行きたがる]/ここに[来たがる]/一人で[寝たがる]>。 | <My brother/The child/She> wants to <go to Japan/come here/sleep alone>. | <2:行きたいがる/来たいがる/寝たいがる> / <2:行くたがる/来るたがる/寝るたがる> / <2:行きがる/来がる/寝がる>
+= 2
+<母/妹/弟/うちの猫>は[寒がり~寒い]で、冬が苦手だ。 | <My mother/My sister/My brother/Our cat> gets cold easily and doesn't do well in winter. | 寒いがり / 寒くがり / 寒さがり
+<妹/弟/彼>は[怖がり~怖い]で、一人で<寝られない/外に出られない>。 | <My sister/My brother/He> scares easily and can't <sleep/go outside> alone. | 怖いがり / 怖くがり / 怖さがり
+= 3
+<彼女/母/子供>は[<悲しげな~悲しい/楽しげな~楽しい/寂しげな~寂しい>]目をしていた。 | <She/My mother/The child> had a <sad/cheerful/lonely> look in (her) eyes. | <2:悲しいげな/楽しいげな/寂しいげな> / <2:悲しくげな/楽しくげな/寂しくげな> / <2:悲しげい/楽しげい/寂しげい>
+<子供たち/二人/学生たち>が[楽しげに~楽しい]<話している/歌っている/遊んでいる>。 | The <children/two of them/students> are happily <talking/singing/playing>. | 楽しいげに / 楽しくげに / 楽しげく
+<風/公園/町/山>が[春めいてきた]。 | The <wind/park/town/mountain> has started to feel like spring. | 春めきてきた / 春めってきた / 春めくてきた
+= +
+<息子/妹>が[欲しがっていた]<靴/本/辞書>を<買って>[あげた]。 | (I) bought <my son/my sister> the <shoes/book/dictionary> (they) had been wanting. | 欲しくがっていた…くれた / 欲しがってあった…あげた / 欲しいがっていた…もらった
+@ gatai-kaneru
+= 1
+<彼の話/その話/このニュース>は[信じがたい~信じる]。 | <His story/That story/This news> is hard to believe. | 信じるがたい / 信じてがたい / 信じかねない
+<その嘘/あの言葉/彼の失敗>は[許しがたい~許す]。 | (I) find <that lie/those words/his mistake> hard to forgive. | 許すがたい / 許してがたい / 許しかねない
+<あの夏/日本の生活/あの旅行/先生の言葉>は[忘れがたい~忘れる]。 | <That summer/Life in Japan/That trip/The teacher's words>: hard to forget. | 忘れるがたい / 忘れてがたい / 忘れられがたい
+= 2
+<その件/その問題/商品の値段/事故の原因>については、[お答えしかねます]。 | I'm afraid I can't answer about <that matter/that problem/the price of the product/the cause of the accident>. | お答えしかねません / お答えするかねます / お答えしてかねます
+<私/私たち>では[<判断し/決め/分かり>かねます]。 | <I'm/We're> not in a position to <judge/decide/know>. | <2:判断する/決める/分かる>かねます / <2:判断して/決めて/分かって>かねます / <2:判断し/決め/分かり>かねません
+= 3
+<そんな運転では/眠いまま運転すると/よく見ないと>、事故を[起こしかねない~起こす]。 | <Driving like that/Driving while sleepy/If you don't look carefully>, you could well cause an accident. | 起こしかねる / 起こすかねない / 起こしがたい
+<寝不足が続くと/無理をすると/薬を飲まないと>、病気に[なりかねない~なる]。 | If (you) <keep going without sleep/overdo it/don't take your medicine>, (you) could well get sick. | なりかねる / なるかねない / なりがたい
+<彼/弟/あの人>なら、<嘘を[つきかねない]/そんなことも[言いかねない]/約束を[忘れかねない]>。 | <He/My brother/That person> could well <tell a lie/say something like that/forget the promise>. | <2:つきかねる/言いかねる/忘れかねる> / <2:つくかねない/言うかねない/忘れるかねない> / <2:つきがたい/言いがたい/忘れがたい>
+= +
+@ gachi-tsutsu
+= 1
+<冬/休みの日/忙しい時>は<運動不足/寝不足>に[なりがち~なる]だ。 | <In winter/On days off/When you're busy>, it's easy to end up short on <exercise/sleep>. | なるがち / なってがち / なりつつ
+<最近/この頃>、<約束を[忘れがち~忘れる]/朝ご飯を[食べすぎがち~食べすぎる]/会社に[遅れがち~遅れる]>です。 | <Lately/These days> (I) tend to <forget appointments/eat too much breakfast/be late for work>. | <2:忘れるがち/食べすぎるがち/遅れるがち> / <2:忘れてがち/食べすぎてがち/遅れてがち> / <2:忘れつつ/食べすぎつつ/遅れつつ>
+<子供の頃/去年/昔>は[病気がち]だった。 | (I) was often sick <as a child/last year/long ago>. | 病気のがち / 病気だがち / 病気つつ
+= 2
+体に悪いと[知りつつ~知る]、<ビールを飲んでしまう/やめられない/夜遅くまで働く>。 | Even though (I) know it's bad for me, (I) <end up drinking beer/can't stop/work till late at night>. | 知るつつ / 知ってつつ / 知りがち
+<景色を[楽しみつつ~楽しむ]/先生の言葉を[考えつつ~考える]/歌を[歌いつつ~歌う]>、山道を歩いた。 | (I) walked the mountain path while <enjoying the scenery/thinking about the teacher's words/singing a song>. | <1:楽しむつつ/考えるつつ/歌うつつ> / <1:楽しんでつつ/考えてつつ/歌ってつつ> / <1:楽しみがち/考えがち/歌いがち>
+<一人で暮らす人/在宅勤務の人/車を持たない人>が[増えつつある~増える]。 | The number of <people living alone/people working from home/people without cars> is increasing. | 増えるつつある / 増えてつつある / 増えがちある
+= 3
+<彼/部長/あの先生>は<物事を大げさに言う/人の話を聞かない/何でも一人で決める/食べすぎる>[きらいがある]。 | <He/The manager/That teacher> has a tendency to <exaggerate/not listen to people/decide everything alone/overeat>. | のきらいがある / きらいがいる / きらいにある
+<最近/この頃>の<学生/若い人>は<本を読まない/新聞を読まない>[きらいがある]。 | <2:Students/Young people> <1:lately/these days> have a tendency not to read <3:books/the paper>. | のきらいがある / きらいがいる / きらいにある
+= +
+<朝/冬>は<遅れ/休み>[がち]だから、もっと<早く寝る/早く起きる>[べきだ]。 | (I) tend to be <2:late/off> in the <1:morning/winter>, so (I) should <3:go to bed/get up> earlier. | つつ…べきだ / がち…まいだ / きらい…べきだ
