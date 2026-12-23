@@ -208,6 +208,7 @@ table.t{border-collapse:collapse;width:100%;font-size:15px}
 .ex li:first-child{border-top:1px solid var(--line)}
 .jp{font-size:1.3em;line-height:2.05}
 .en{color:var(--soft);font-size:.95em}
+.veiled{filter:blur(6px);user-select:none}
 .hide-en .en{filter:blur(5px);cursor:pointer;user-select:none;transition:filter var(--fast)}.hide-en .en.show{filter:none}
 .say{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--ai);cursor:pointer;display:grid;place-items:center;transition:color var(--fast),scale .15s ease-out}
 .say:active{scale:.94}.say svg{width:21px;height:21px}.say.on{color:var(--shu)}

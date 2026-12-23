@@ -2334,21 +2334,28 @@ function charsHtml(s) {
 const mnemonic = t => esc(t || '').replace(/&lt;(\/?)(radical|kanji|vocabulary|reading|meaning|ja)&gt;/g, (_, sl, tag) => sl ? '</span>' : `<span class="${tag}">`);
 const typeName = o => ({ radical: 'Radical', kanji: 'Kanji', vocabulary: 'Vocabulary', kana_vocabulary: 'Vocabulary' }[o]);
 const hasReading = s => s.object === 'kanji' || s.object === 'vocabulary';
-function itemInfo(s) {
+// Each part is marked with the answer it gives away (data-tells), so a review can hide the half you weren't asked for.
+// hide = 'meaning' | 'reading' blurs those parts and makes them unclickable. WaniKani's reading mnemonics retell the meaning, so they count as both.
+function itemInfo(s, hide) {
+  if (hide) {
+    const t = document.createElement('template'); t.innerHTML = itemInfo(s);
+    t.content.querySelectorAll(`[data-tells~="${hide}"]${hide === 'reading' ? ',.mn .reading,.mn .ja' : ''}`).forEach(el => { el.classList.add('veiled'); el.inert = true; });
+    return t.innerHTML;
+  }
   const d = s.data;
   const comps = (d.component_subject_ids || []).map(id => WK.subjects.get(id)).filter(Boolean);
   const audio = (d.pronunciation_audios || []).find(a => a.content_type === 'audio/mpeg');
   return `<div class="info card">
-    <h3>Meaning</h3><p>${esc(d.meanings.map(m => m.meaning).join(', '))}</p>
-    ${d.readings ? `<h3>Reading</h3><p class="jp" style="font-size:19px">${(() => { const multi = d.readings.length > 1 && d.readings.some(r => !r.accepted_answer || !r.primary);
+    <h3>Meaning</h3><p data-tells="meaning">${esc(d.meanings.map(m => m.meaning).join(', '))}</p>
+    ${d.readings ? `<h3>Reading</h3><p class="jp" data-tells="reading" style="font-size:19px">${(() => { const multi = d.readings.length > 1 && d.readings.some(r => !r.accepted_answer || !r.primary);
       return d.readings.slice().sort((x, y) => (y.accepted_answer ? 2 : 0) + (y.primary ? 1 : 0) - (x.accepted_answer ? 2 : 0) - (x.primary ? 1 : 0)).map(r => multi && r.primary && r.accepted_answer ? `<span class="rd want">${esc(r.reading)}</span>` : `<span class="rd${r.accepted_answer ? '' : ' faint'}"${r.primary ? ' style="font-weight:700"' : ''}>${esc(r.reading)}</span>`).join('、 ')
         + (multi ? `<br><span class="small trx">${s.object === 'kanji' ? `Answer with the highlighted ${esc((d.readings.find(r => r.primary) || {}).type || '')} reading` : 'Answer with the highlighted reading'}${d.readings.filter(r => r.accepted_answer).length > 1 ? ' (the other accepted readings are also fine)' : ''}.${d.readings.some(r => !r.accepted_answer) ? ' Faded readings are not accepted in reviews.' : ''}</span>` : '')
         + (s.object === 'kanji' ? `<br><span class="small mute">${['onyomi', 'kunyomi', 'nanori'].map(t => { const rs = d.readings.filter(r => r.type === t); return rs.length ? t + ': ' + rs.map(r => esc(r.reading)).join('、') : ''; }).filter(Boolean).join(' · ')}</span>` : ''); })()}${audio && /^https:\/\//.test(audio.url) ? ` <button class="say" data-audio="${esc(audio.url)}" aria-label="Play recording">${icon.say}</button>` : ''}</p>` : ''}
-    ${s.object !== 'kanji' && S.pitch !== false ? `<p class="paline">${(d.readings || [{ reading: '', primary: true }]).filter(r => r.primary).map(r => pa(d.characters, r.reading)).join(' ')}</p>` : ''}
-    ${comps.length ? `<h3>Made of</h3><p>${comps.map(c => `<span class="pill">${esc(c.data.characters || '')} ${esc(c.data.meanings[0].meaning)}</span>`).join(' ')}</p>` : ''}
-    <h3>Meaning mnemonic</h3><p class="mn">${mnemonic(d.meaning_mnemonic)}</p>${d.meaning_hint ? `<p class="mn small mute">${mnemonic(d.meaning_hint)}</p>` : ''}
-    ${d.reading_mnemonic ? `<h3>Reading mnemonic</h3><p class="mn">${mnemonic(d.reading_mnemonic)}</p>${d.reading_hint ? `<p class="mn small mute">${mnemonic(d.reading_hint)}</p>` : ''}` : ''}
-    ${(d.context_sentences || []).length ? `<h3>Example sentences</h3><ul class="ex">${d.context_sentences.slice(0, 3).map(c => `<li><button class="say" data-say="${esc(c.ja)}" aria-label="Listen">${icon.say}</button><div><div class="jp" style="font-size:18px;line-height:1.7">${esc(c.ja)}</div><div class="en">${esc(c.en)}</div></div></li>`).join('')}</ul>` : ''}
+    ${s.object !== 'kanji' && S.pitch !== false ? `<p class="paline" data-tells="reading">${(d.readings || [{ reading: '', primary: true }]).filter(r => r.primary).map(r => pa(d.characters, r.reading)).join(' ')}</p>` : ''}
+    ${comps.length ? `<h3>Made of</h3><p data-tells="meaning">${comps.map(c => `<span class="pill">${esc(c.data.characters || '')} ${esc(c.data.meanings[0].meaning)}</span>`).join(' ')}</p>` : ''}
+    <h3>Meaning mnemonic</h3><p class="mn" data-tells="meaning">${mnemonic(d.meaning_mnemonic)}</p>${d.meaning_hint ? `<p class="mn small mute" data-tells="meaning">${mnemonic(d.meaning_hint)}</p>` : ''}
+    ${d.reading_mnemonic ? `<h3>Reading mnemonic</h3><p class="mn" data-tells="meaning reading">${mnemonic(d.reading_mnemonic)}</p>${d.reading_hint ? `<p class="mn small mute" data-tells="meaning reading">${mnemonic(d.reading_hint)}</p>` : ''}` : ''}
+    ${(d.context_sentences || []).length ? `<h3>Example sentences</h3><ul class="ex">${d.context_sentences.slice(0, 3).map(c => `<li><button class="say" data-tells="reading" data-say="${esc(c.ja)}" aria-label="Listen">${icon.say}</button><div><div class="jp" style="font-size:18px;line-height:1.7">${esc(c.ja)}</div><div class="en" data-tells="meaning">${esc(c.en)}</div></div></li>`).join('')}</ul>` : ''}
   </div>`;
 }
 // WaniKani recordings: one at a time, so pressing play twice never overlaps. Resolves false if it couldn't play.
@@ -2481,7 +2488,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     const inp = $('#ans'), { it, kind } = cur;
     if (kind === 'reading') inp.value = Kana.toKana(inp.value, true);
     const r = WK.check(it.s, kind, inp.value);
-    if (r.empty || r.invalid || r.other || r.retry) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.retry) toast(r.retry); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Use kana for readings.'); return; }
+    if (r.empty || r.invalid || r.other || r.retry) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.retry) toast(r.retry); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Readings can only have kana and ー. Fix it and try again.'); return; }
     state = 'shown'; inp.readOnly = true; askedQ++; markStudied(); pace('wk'); it.seen = true; $('#go').setAttribute('aria-label', 'Next');
     last = { it, kind, ok: r.ok };
     savePartial();
@@ -2499,7 +2506,12 @@ function srsSession({ title, items, onItemDone, endText }) {
     $('#next').onclick = () => render();
     // focus goes back to the answer box, so Enter still means Next
     const refocus = () => inp.focus({ preventScroll: true });
-    $('#info').onclick = () => { $('#more').innerHTML = itemInfo(it.s); refocus(); };
+    // after a right answer the other half stays blurred; the same button then becomes "Show all info"
+    let hide = r.ok && hasReading(it.s) ? (kind === 'meaning' ? 'reading' : 'meaning') : '';
+    $('#info').onclick = () => {
+      $('#more').innerHTML = itemInfo(it.s, hide);
+      $('#info').textContent = hide ? 'Show all info' : 'Item info'; hide = ''; keyHints(); refocus();
+    };
     if ($('#playrd')) $('#playrd').onclick = e => { playAudio(it.s, e.currentTarget); refocus(); };
     if (!r.ok) {
       $('#more').innerHTML = itemInfo(it.s);
