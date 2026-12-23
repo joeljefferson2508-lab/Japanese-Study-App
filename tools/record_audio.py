@@ -41,6 +41,10 @@ def sentences():
     drills = (DATA / 'drills.js').read_text(encoding='utf-8')
     for d in json.loads(drills[drills.index('window.DRILLS'):].split('=', 1)[1].strip().rstrip(';')).values():
         found += [plain(re.sub(r'[\[\]]', '', e[0])) for e in d['e']]
+    # the drills (data/extra-drills.js): particle sentences, with the particle in [brackets], and the counter charts
+    extra = (DATA / 'extra-drills.js').read_text(encoding='utf-8')
+    found += [plain(re.sub(r'[\[\]]', '', m)) for m in re.findall(r"'([^'\n]*\[[はがをにでとや]\][^'\n]*)'", extra)]
+    found += [r.split('/')[0] for line in re.findall(r"'((?:[ぁ-ん/]+ ){9,}[ぁ-ん/]+)'", extra) for r in line.split(' ')]
     return list(dict.fromkeys(found))
 
 async def main():
