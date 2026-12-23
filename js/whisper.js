@@ -1,10 +1,17 @@
 // Built-in speech checker (Whisper, on this device): records from the microphone until you stop talking,
 // then turns it into Japanese text in js/whisper-worker.js. Free, private and offline once set up.
-// The desktop app sets it up by itself; in a browser it's set up from Settings › Offline downloads.
+// The Windows app has it built in, a home-screen app saves it by itself (js/offline.js), and in a browser tab
+// it's turned on in Settings › Speech checker.
 (function () {
   var MODELS = { base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small' };
   var worker = null, seq = 0, waiting = {};
+  var bundle = (window.jhubDesktop && window.jhubDesktop.bundle) || '';
+  // A phone short of memory can close the whole app while the model loads or runs. 'whisper.busy' counts tries that
+  // never finished; after two in a row the checker stays off until it's turned on again in Settings.
+  var tries = function () { return +localStorage.getItem('whisper.busy') || 0; };
+  var began = function () { localStorage.setItem('whisper.busy', tries() + 1); }, ended = function () { localStorage.removeItem('whisper.busy'); };
   function call(msg, onProgress) {
+    msg.bundle = Whisper.builtIn() ? bundle : '';
     if (!worker) {
       worker = new Worker('js/whisper-worker.js', { type: 'module' });
       worker.onmessage = function (e) {
@@ -23,17 +30,23 @@
     supported: function () { return typeof Worker !== 'undefined' && 'caches' in window && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !!(window.AudioContext || window.webkitAudioContext); },
     size: function () { return localStorage.getItem('whisper.size') || 'base'; },
     model: function () { return MODELS[Whisper.size()] || MODELS.base; },
-    installed: function () { return !Whisper.failed && localStorage.getItem('whisper.ok') === Whisper.model(); },
+    builtIn: function () { return !!bundle && Whisper.size() === 'base'; },
+    off: function () { return localStorage.getItem('whisper.off') === '1'; },
+    installed: function () { return !Whisper.failed && !Whisper.off() && tries() < 2 && (Whisper.builtIn() || localStorage.getItem('whisper.ok') === Whisper.model()); },
     installing: null,
     // Download the model (once) and check it loads. onProgress(loadedBytes, totalBytes)
     install: function (onProgress) {
       if (Whisper.installing) return Whisper.installing;
-      var m = Whisper.model();
-      Whisper.installing = call({ type: 'load', model: m }, onProgress).then(function () { localStorage.setItem('whisper.ok', m); Whisper.failed = false; })
+      var m = Whisper.model(), loading = false;
+      // the download can stop at any time without harm; only loading the finished model counts as a try
+      Whisper.installing = call({ type: 'load', model: m }, function (l, n) { if (n && l >= n && !loading) { loading = true; began(); } if (onProgress) onProgress(l, n); })
+        .then(function () { ended(); localStorage.setItem('whisper.ok', m); Whisper.failed = false; }, function (e) { if (loading) ended(); throw e; })
         .finally(function () { Whisper.installing = null; });
       return Whisper.installing;
     },
     setSize: function (s) { localStorage.setItem('whisper.size', s); if (worker) { worker.terminate(); worker = null; } },
+    // Turn the checker on or off in Settings. Turning it on gives it a fresh start after a failure.
+    setOff: function (off) { if (off) localStorage.setItem('whisper.off', '1'); else { localStorage.removeItem('whisper.off'); ended(); Whisper.failed = false; } },
     remove: function () { localStorage.removeItem('whisper.ok'); if (worker) { worker.terminate(); worker = null; } return caches.delete('transformers-cache'); },
     rec: null,
     // Same promise shape as the browser's checker in app.js: resolves to a list of what was heard,
@@ -57,7 +70,7 @@
             var pad = Math.ceil(0.4 * rate / 4096), keep = chunks.slice(Math.max(0, first - pad), last + pad + 1);
             var n = keep.reduce(function (a, c) { return a + c.length; }, 0), all = new Float32Array(n), o = 0;
             keep.forEach(function (c) { all.set(c, o); o += c.length; });
-            Whisper.resample(all, rate).then(function (pcm) { return call({ type: 'run', model: Whisper.model(), audio: pcm, targets: targets || null }); })
+            Whisper.resample(all, rate).then(function (pcm) { began(); return call({ type: 'run', model: Whisper.model(), audio: pcm, targets: targets || null }).finally(ended); })
               .then(function (d) { if (!d.text) return rej(new Error('no-speech')); var alts = [d.text]; if (d.check) alts.check = d.check; res(alts); })
               .catch(function (e) { rej(new Error('local: ' + e.message)); });
           };
@@ -84,10 +97,10 @@
       var s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start();
       return oc.startRendering().then(function (r) { return r.getChannelData(0); });
     },
-    // The desktop app sets the checker up by itself, quietly, the first time it opens
-    boot: function () {
-      if (!window.jhubDesktop || !Whisper.supported() || Whisper.installed() || localStorage.getItem('whisper.off') === '1') return;
-      setTimeout(function () { if (navigator.onLine !== false) Whisper.install().catch(function () {}); }, 8000);
+    // Download and check it without being asked (js/offline.js), unless it was turned off or this device can't run it
+    auto: function (onProgress) {
+      if (!Whisper.supported() || Whisper.installed() || Whisper.off() || Whisper.failed || tries() >= 2) return Promise.resolve();
+      return Whisper.install(onProgress);
     }
   };
   window.Whisper = Whisper;

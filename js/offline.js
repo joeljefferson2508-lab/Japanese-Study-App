@@ -1,135 +1,218 @@
-// Offline downloads: save every recorded sentence on this device so listening works with no connection.
-// Files go in their own cache (jhub-audio), which sw.js serves first and keeps across app updates.
-// In the Windows desktop app (window.jhubDesktop, from desktop/preload.js) new audio downloads by itself.
+// Everything the app needs, on the device, without anyone pressing a download button.
+//   Windows app: recordings, speech checker, fonts and stroke order are built into the installer
+//     (tools/desktop_bundle.js) and read from window.jhubDesktop.bundle. Only recordings newer than the
+//     installed version are fetched, in the background.
+//   Home-screen app: the same things are saved by themselves the first time it's open with a connection.
+//   Browser tab: nothing big is saved unless asked for in Settings.
+// Recordings go in the cache jhub-audio, which sw.js serves first and keeps across app updates.
 (function () {
   var JA = function () { return document.documentElement.lang === 'ja'; };
   var t = function (en, ja) { return JA() ? ja : en; };
   var get = function (k, d) { var v = localStorage.getItem(k); return v == null ? d : v; };
-  var desktop = !!window.jhubDesktop;
+  var desktop = !!window.jhubDesktop, bundle = (desktop && window.jhubDesktop.bundle) || '';
+  var installedApp = desktop || navigator.standalone === true || !!(window.matchMedia && ['standalone', 'fullscreen', 'minimal-ui'].some(function (m) { return matchMedia('(display-mode: ' + m + ')').matches; }));
+  var STROKES = 'data/strokes.json?v=1';
+  var own = null, pack = null;
+  var n = function (x) { return Number(x).toLocaleString('en-US'); };
+  // the service worker answers with a web page when it has nothing: that isn't the file that was asked for
+  var good = function (r) { if (!r.ok || /text\/html/.test(r.headers.get('Content-Type') || '')) throw new Error('no data'); return r; };
+
   var Offline = {
     CACHE: 'jhub-audio',
     desktop: desktop,
-    running: null,
+    bundled: !!bundle,
+    state: null, // what's happening now: {step:'audio'|'rest'|'speech', done, total} or {wait:'net'|'wifi'} or {failed:n}
     ok: function () { return 'caches' in window; },
-    auto: function () { return get('off.auto', desktop ? '1' : '') === '1'; },
+    auto: function () { return get('off.auto', installedApp ? '1' : '') === '1'; },
     setAuto: function (on) { localStorage.setItem('off.auto', on ? '1' : '0'); },
-    index: function () { return fetch('audio/index.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : { files: {} }; }); },
+
+    // ---- files, from the installed app when it has them ----
+    // Recordings built into the desktop app: {hash: 1}
+    builtIn: function () {
+      if (!own) own = bundle ? fetch(bundle + 'web/audio/index.json').then(good).then(function (r) { return r.json(); }).then(function (j) { return j.files || {}; }).catch(function () { return {}; }) : Promise.resolve({});
+      return own;
+    },
+    audioUrl: function (h) { return Offline.builtIn().then(function (f) { return (f[h] ? bundle + 'web/' : '') + 'audio/' + h + '.mp3'; }); },
+    // A data file: the newest, or the built-in copy with no connection
+    data: function (path) {
+      return fetch(path).then(good).catch(function (e) { if (!bundle) throw e; return fetch(bundle + 'web/' + path).then(good); });
+    },
+    // One character's strokes. With no connection a phone uses the saved file that has all of them.
+    strokes: function (ch, path) {
+      var json = function (r) { return r.json(); };
+      if (bundle) return fetch(bundle + 'web/' + path).then(good).catch(function () { return fetch(path).then(good); }).then(json);
+      return fetch(path).then(good).then(json).catch(function () {
+        if (!pack) pack = caches.open('jhub-data').then(function (c) { return c.match(new URL(STROKES, location.href).href); }).then(function (r) { if (!r) throw new Error('no data'); return r.json(); });
+        return pack.then(function (all) { var s = all[path.split('/').pop().replace('.json', '')]; if (!s) throw new Error('no data'); return s; }, function (e) { pack = null; throw e; });
+      });
+    },
+
+    // ---- saving ----
     async status() {
-      var idx = await Offline.index().catch(function () { return null; });
-      var c = await caches.open(Offline.CACHE), keys = await c.keys();
-      var have = new Set(keys.map(function (k) { return new URL(k.url).pathname.split('/').pop(); }));
-      var all = idx ? Object.keys(idx.files || {}).map(function (h) { return h + '.mp3'; }) : [];
-      var est = await (navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().catch(function () { return null; }) : null);
-      return { total: all.length, missing: all.filter(function (f) { return !have.has(f); }), saved: have.size, offline: !idx, used: est && est.usage };
+      var idx = await fetch('audio/index.json', { cache: 'no-cache' }).then(good).then(function (r) { return r.json(); }).catch(function () { return null; });
+      var inApp = await Offline.builtIn(), c = await caches.open(Offline.CACHE), have = new Set(Object.keys(inApp));
+      (await c.keys()).forEach(function (k) { have.add(new URL(k.url).pathname.split('/').pop().replace('.mp3', '')); });
+      var all = idx ? Object.keys(idx.files || {}) : [];
+      return { total: all.length, missing: all.filter(function (h) { return !have.has(h); }), saved: have.size, offline: !idx };
     },
-    // Download every recorded sentence that isn't saved yet, a few at a time. onStep(done, total) reports progress.
-    async download(onStep) {
-      if (Offline.running) return Offline.running;
-      Offline.stopFlag = false;
-      Offline.running = (async function () {
-        try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
-        var st = await Offline.status();
-        if (st.offline) throw new Error(t('No connection right now.', '今はインターネットに接続されていません。'));
-        var list = st.missing, done = 0, failed = 0, c = await caches.open(Offline.CACHE);
-        // the lesson data, pitch accents and audio list, so the newest copies are saved too
-        ['index.html', 'data/pitch.txt'].forEach(function (u) { fetch(u, { cache: 'no-cache' }).catch(function () {}); });
-        var next = 0;
-        async function worker() {
-          while (next < list.length && !Offline.stopFlag) {
-            var f = list[next++];
-            try { var r = await fetch('audio/' + f, { cache: 'no-cache' }); if (r.ok) await c.put(new URL('audio/' + f, location.href).href, r); else failed++; } catch (e) { failed++; }
-            done++; if (onStep) onStep(done, list.length);
-          }
+    async saveAudio() {
+      var st = await Offline.status(), next = 0, done = 0, failed = 0;
+      if (st.offline) throw new Error('offline');
+      var c = await caches.open(Offline.CACHE), base = st.total - st.missing.length;
+      async function worker() {
+        while (next < st.missing.length && !Offline.stopped) {
+          var u = new URL('audio/' + st.missing[next++] + '.mp3', location.href).href;
+          try { var r = await fetch(u, { cache: 'no-cache' }); if (r.ok) { if (!(await c.match(u))) await c.put(u, r); } else failed++; } catch (e) { failed++; }
+          done++; set({ step: 'audio', done: base + done, total: st.total });
         }
-        await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
-        return { got: done - failed, failed: failed, stopped: Offline.stopFlag };
-      })();
-      try { return await Offline.running; } finally { Offline.running = null; }
+      }
+      await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+      return failed;
     },
-    stop: function () { Offline.stopFlag = true; },
-    clear: function () { return caches.delete(Offline.CACHE); },
-    mb: function (b) { return b == null ? '' : (b / 1048576).toFixed(b > 104857600 ? 0 : 1) + ' MB'; },
+    // Stroke order, and every part of the fonts in use (a page alone only fetches the characters it shows)
+    async saveRest() {
+      set({ step: 'rest' });
+      var failed = 0;
+      try {
+        var d = await caches.open('jhub-data'), key = new URL(STROKES, location.href).href;
+        if (!(await d.match(key))) { var sr = good(await fetch(STROKES)); if (!(await d.match(key))) await d.put(key, sr); }
+      } catch (e) { failed++; }
+      var css = [].map.call(document.querySelectorAll('link[id^="font-"]'), function (l) { return l.href; }), files = [];
+      for (var i = 0; i < css.length; i++) {
+        try { files = files.concat((await (await fetch(css[i])).text()).match(/https:\/\/fonts\.gstatic\.com\/[^)'"]+/g) || []); } catch (e) { failed++; }
+      }
+      var c = await caches.open('jhub-fonts'), next = 0;
+      async function worker() {
+        while (next < files.length && !Offline.stopped) {
+          var u = files[next++];
+          try { if (!(await c.match(u))) { var r = await fetch(u); if (r.ok) await c.put(u, r); else failed++; } } catch (e) { failed++; }
+        }
+      }
+      await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+      return failed;
+    },
+    // Save whatever isn't on this device yet. Safe to call at any time: it does nothing when all is there.
+    running: null,
+    save: function () {
+      if (Offline.running) return Offline.running;
+      Offline.stopped = false;
+      Offline.running = (async function () {
+        var failed = 0;
+        try {
+          if (navigator.onLine === false) return set({ wait: 'net' });
+          var net = navigator.connection;
+          if (!desktop && net && (net.saveData || net.type === 'cellular') && !Offline.asked) return set({ wait: 'wifi' });
+          try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+          failed += await Offline.saveAudio();
+          if (!bundle && !Offline.stopped) failed += await Offline.saveRest();
+          if (window.Whisper && !Offline.stopped) await Whisper.auto(function (l, all) { set({ step: 'speech', done: l, total: all }); }).catch(function () { if (navigator.onLine === false) failed++; });
+          if (bundle) await Offline.tidy();
+          set(failed ? { failed: failed } : null);
+        } catch (e) { set({ wait: 'net' }); }
+      })().finally(function () { Offline.running = null; paint(); });
+      return Offline.running;
+    },
+    // Copies downloaded before they were built into the desktop app
+    async tidy() {
+      var f = await Offline.builtIn(), c = await caches.open(Offline.CACHE), ks = await c.keys();
+      await Promise.all(ks.filter(function (k) { return f[new URL(k.url).pathname.split('/').pop().replace('.mp3', '')]; }).map(function (k) { return c.delete(k); }));
+      if (window.Whisper && Whisper.builtIn()) { await caches.delete('transformers-cache'); await caches.delete('jhub-models'); }
+    },
+    async clear() {
+      Offline.stopped = true; Offline.setAuto(false);
+      if (Offline.running) await Promise.race([Offline.running, new Promise(function (r) { setTimeout(r, 3000); })]);
+      await Promise.all([Offline.CACHE, 'jhub-data', 'jhub-models'].map(function (k) { return caches.delete(k); }));
+      if (window.Whisper) await Whisper.remove();
+      set(null);
+    },
+    mb: function (b) { return (b / 1048576).toFixed(b > 104857600 ? 0 : 1) + ' MB'; },
+
+    // ---- Settings ----
     card: function () {
       if (!Offline.ok()) return '';
-      return '<div class="card set" id="offcard"><h3>' + t('Offline downloads', 'オフライン用ダウンロード') + '</h3>' +
-        '<p class="small mute">' + t('Save every recorded sentence on this ' + (desktop ? 'computer' : 'device') + ', so lessons, stories and listening play with no connection.',
-          'すべての録音済みの例文を' + (desktop ? 'このパソコン' : 'この端末') + 'に保存し、接続がなくてもレッスン・物語・聴解の音声が再生できるようにします。') + '</p>' +
-        '<p class="small" id="offstat">' + t('Checking…', '確認中…') + '</p>' +
-        '<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn pri" id="offgo" type="button">' + t('Download everything', 'すべてダウンロード') + '</button>' +
-        '<button class="btn" id="offdel" type="button">' + t('Remove downloads', 'ダウンロードを削除') + '</button></div>' +
-        '<label class="check" style="margin-top:8px"><input type="checkbox" id="offauto"> ' + t('Download new audio automatically', '新しい音声を自動でダウンロード') + '</label>' +
-        Offline.speechHtml() +
-        (desktop ? '<p class="small faint" style="margin:6px 0 0">' + t('Desktop app ', 'デスクトップアプリ ') + String(window.jhubDesktop.version || '').replace(/[^\w.\-]/g, '') + '</p>' : '') +
-        '</div>';
-    },
-    speechHtml: function () {
-      if (!window.Whisper || !Whisper.supported()) return '';
-      var sz = Whisper.size();
-      return '<h4 style="margin:16px 0 4px">' + t('Built-in speech checker', '内蔵の発音チェッカー') + '</h4>' +
-        '<p class="small mute" style="margin:0 0 8px">' + t('Checks your speaking on this ' + (desktop ? 'computer' : 'device') + ' with the Whisper speech model: free, private, and it works offline. It\'s downloaded once.',
-          'Whisper音声モデルで、' + (desktop ? 'このパソコン' : 'この端末') + '上で発音をチェックします。無料・非公開で、オフラインでも使えます。ダウンロードは一度だけです。') + '</p>' +
-        '<div class="field"><label for="wsz">' + t('Accuracy', '精度') + '</label><select id="wsz">' +
-        '<option value="base"' + (sz === 'base' ? ' selected' : '') + '>' + t('Standard (about 150 MB, faster)', '標準(約150MB・速い)') + '</option>' +
-        '<option value="small"' + (sz === 'small' ? ' selected' : '') + '>' + t('Better (about 400 MB, slower)', '高精度(約400MB・遅め)') + '</option></select></div>' +
-        '<p class="small" id="wstat"></p>' +
-        '<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn pri" id="wgo" type="button">' + t('Set up speech checker', '発音チェッカーを準備') + '</button>' +
-        '<button class="btn" id="wdel" type="button">' + t('Remove', '削除') + '</button></div>';
-    },
-    bindSpeech: function (card) {
-      var W = window.Whisper, st = card.querySelector('#wstat'); if (!W || !st) return;
-      var go = card.querySelector('#wgo'), del = card.querySelector('#wdel'), sz = card.querySelector('#wsz');
-      var show = function () {
-        if (W.installing) return;
-        st.textContent = W.installed() ? t('Ready. Speaking practice uses it.', '準備完了。スピーキング練習で使われます。') : W.failed ? t('It couldn\'t run on this device.', 'この端末では動作しませんでした。') : t('Not set up yet.', 'まだ準備されていません。');
-        go.hidden = W.installed(); del.hidden = !W.installed() && !localStorage.getItem('whisper.ok');
-      };
-      var run = function () {
-        go.disabled = true; localStorage.removeItem('whisper.off');
-        st.textContent = t('Downloading the speech model…', '音声モデルをダウンロード中…');
-        W.install(function (l, n) { if (st.isConnected && n) st.textContent = t('Downloading the speech model: ', '音声モデルをダウンロード中：') + Offline.mb(l) + ' / ' + Offline.mb(n); })
-          .then(function () { if (st.isConnected) { go.disabled = false; show(); } })
-          .catch(function (e) { if (st.isConnected) { go.disabled = false; st.textContent = t('Couldn\'t set it up: ', '準備できませんでした：') + e.message; } });
-      };
-      go.onclick = run;
-      sz.onchange = function () { W.setSize(sz.value); show(); };
-      del.onclick = function () { localStorage.setItem('whisper.off', '1'); W.remove().then(show); };
-      if (W.installing) { go.disabled = true; st.textContent = t('Setting up in the background…', 'バックグラウンドで準備中…'); W.installing.then(show, show).then(function () { go.disabled = false; }); } else show();
+      var what = bundle ? t('The recorded sentences, speech checker, fonts and stroke order are built into the app, so lessons, stories and listening work with no connection. New recordings are added by themselves.',
+          '録音済みの例文、発音チェッカー、フォント、書き順はアプリに内蔵されているので、接続がなくてもレッスン・物語・聴解が使えます。新しい録音は自動で追加されます。')
+        : installedApp ? t('The recorded sentences, speech checker, fonts and stroke order are saved on this device by themselves, so lessons, stories and listening work with no connection.',
+          '録音済みの例文、発音チェッカー、フォント、書き順は自動でこの端末に保存されるので、接続がなくてもレッスン・物語・聴解が使えます。')
+        : t('Install Michi (on a phone, add it to your home screen) and it saves the recorded sentences, speech checker, fonts and stroke order by itself, so it works with no connection. You can save them in this browser too.',
+          'Michiをインストールすると(スマホではホーム画面に追加)、録音済みの例文、発音チェッカー、フォント、書き順が自動で保存され、オフラインで使えます。このブラウザに保存することもできます。');
+      return '<div class="card set" id="offcard"><h3>' + t('Works offline', 'オフラインでの利用') + '</h3><p class="small mute">' + what + '</p>' +
+        '<p class="small" id="offstat" role="status">' + t('Checking…', '確認中…') + '</p>' +
+        (bundle ? '' : '<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn" id="offgo" type="button" hidden></button><button class="btn" id="offdel" type="button" hidden>' + t('Free up space', '容量を空ける') + '</button></div>') +
+        speechHtml() +
+        (desktop ? '<p class="small faint" style="margin:6px 0 0">' + t('Desktop app ', 'デスクトップアプリ ') + String(window.jhubDesktop.version || '').replace(/[^\w.\-]/g, '') + '</p>' : '') + '</div>';
     },
     bind: function (root) {
       var card = root.querySelector('#offcard'); if (!card) return;
-      Offline.bindSpeech(card);
-      var stat = card.querySelector('#offstat'), go = card.querySelector('#offgo'), del = card.querySelector('#offdel'), au = card.querySelector('#offauto');
-      au.checked = Offline.auto(); au.onchange = function () { Offline.setAuto(au.checked); if (au.checked) start(); };
-      var show = function () {
-        return Offline.status().then(function (s) {
-          if (!stat.isConnected) return;
-          var size = s.used ? t(' Storage used: ', ' 使用中の容量：') + Offline.mb(s.used) + t('.', '。') : '';
-          if (s.offline) stat.textContent = t(s.saved + ' sentences saved. Connect to check for new ones.', s.saved + '文を保存済み。新しい音声を確認するには接続してください。') + size;
-          else if (!s.missing.length) stat.textContent = t('All ' + s.total + ' sentences are saved for offline.', s.total + '文すべてをオフライン用に保存済みです。') + size;
-          else stat.textContent = t((s.total - s.missing.length) + ' of ' + s.total + ' sentences saved.', s.total + '文中' + (s.total - s.missing.length) + '文を保存済み。') + size;
-          go.disabled = !s.offline && !s.missing.length && !Offline.running;
-        }).catch(function () { stat.textContent = ''; });
+      var go = card.querySelector('#offgo'), del = card.querySelector('#offdel');
+      if (go) go.onclick = function () { Offline.setAuto(true); Offline.asked = true; if (window.Whisper && !Whisper.off()) Whisper.setOff(false); Offline.save(); paint(); };
+      if (del) del.onclick = function () {
+        if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = t('Tap again to remove the saved files', 'もう一度押すと保存したファイルを削除'); return; }
+        delete del.dataset.sure; del.textContent = t('Free up space', '容量を空ける'); Offline.clear().then(paint);
       };
-      var start = function () {
-        if (Offline.running) { Offline.stop(); return; }
-        go.disabled = false; go.textContent = t('Stop', '停止');
-        Offline.download(function (d, n) { if (stat.isConnected) stat.textContent = t('Downloading ' + d + ' of ' + n + '…', n + '件中' + d + '件をダウンロード中…'); })
-          .then(function (r) { if (r.failed) stat.textContent = t(r.failed + ' files didn\'t download. Try again later.', r.failed + '件がダウンロードできませんでした。後でもう一度お試しください。'); })
-          .catch(function (e) { stat.textContent = e.message; })
-          .then(function () { if (!go.isConnected) return; go.textContent = t('Download everything', 'すべてダウンロード'); setTimeout(show, stat.textContent.indexOf('…') > 0 ? 0 : 2500); });
-      };
-      go.onclick = start;
-      del.onclick = function () {
-        if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = t('Tap again to remove', 'もう一度押すと削除'); return; }
-        Offline.stop(); Offline.clear().then(function () { delete del.dataset.sure; del.textContent = t('Remove downloads', 'ダウンロードを削除'); show(); });
-      };
-      if (Offline.running) { go.textContent = t('Stop', '停止'); stat.textContent = t('Downloading…', 'ダウンロード中…'); } else show();
+      bindSpeech(card); paint();
     },
-    // Called once at startup: with automatic downloads on, fetch any new audio quietly in the background.
+    // Called once at startup, and again whenever a connection comes back
     boot: function () {
-      if (!Offline.ok() || !Offline.auto()) return;
-      setTimeout(function () { if (navigator.onLine !== false) Offline.download().catch(function () {}); }, 15000);
+      if (!Offline.ok()) return;
+      var go = function () { if (Offline.auto()) Offline.save(); };
+      setTimeout(go, 6000);
+      window.addEventListener('online', function () { setTimeout(go, 3000); });
+      if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', function () { if (Offline.state && Offline.state.wait) setTimeout(go, 3000); });
     }
   };
+
+  function set(s) { Offline.state = s; paint(); }
+  var painting = 0;
+  function paint() {
+    var stat = document.getElementById('offstat'); if (!stat) return;
+    var go = document.getElementById('offgo'), del = document.getElementById('offdel'), s = Offline.state, mine = ++painting;
+    var say = function (text, canGo, label) { if (mine !== painting || !stat.isConnected) return; stat.textContent = text; if (go) { go.hidden = !canGo; go.textContent = label || t('Save everything here', 'すべてここに保存'); } };
+    paintSpeech();
+    if (del) del.hidden = !Offline.auto();
+    if (Offline.running && s && s.step === 'audio') return say(t('Saving recorded sentences: ' + n(s.done) + ' of ' + n(s.total), '録音を保存中：' + n(s.total) + '文中' + n(s.done) + '文'));
+    if (Offline.running && s && s.step === 'rest') return say(t('Saving fonts and stroke order…', 'フォントと書き順を保存中…'));
+    if (Offline.running && s && s.step === 'speech') return say(t('Saving the speech checker: ', '発音チェッカーを保存中：') + Offline.mb(s.done) + ' / ' + Offline.mb(s.total));
+    if (!Offline.running && !bundle && s && s.wait === 'wifi') return say(t('Waiting for Wi-Fi, to spare your mobile data.', 'モバイルデータ節約のため、Wi-Fi接続を待っています。'), true, t('Use mobile data now', '今すぐモバイルデータを使う'));
+    if (!Offline.running && !bundle && s && s.failed) return say(t('Some files didn\'t save. They\'ll be tried again next time you open the app.', '一部のファイルを保存できませんでした。次にアプリを開いたときに再試行します。'), true, t('Try now', '今すぐ再試行'));
+    Offline.status().then(function (x) {
+      var left = x.missing.length, have = x.total - left;
+      if (bundle) say(x.offline || !left ? t(n(x.saved) + ' recorded sentences ready.', n(x.saved) + '文の録音が使えます。') : t(n(have) + ' recorded sentences ready. Adding ' + n(left) + ' new ones in the background.', n(have) + '文の録音が使えます。新しい' + n(left) + '文を追加中です。'));
+      else if (x.offline) say(t(n(x.saved) + ' recorded sentences saved. The rest continue when you\'re connected.', n(x.saved) + '文の録音を保存済み。残りは接続時に続けます。'));
+      else if (!left && Offline.auto()) say(t('All ' + n(x.total) + ' recorded sentences are saved.', n(x.total) + '文の録音をすべて保存済みです。'));
+      else say(t(n(have) + ' of ' + n(x.total) + ' recorded sentences saved.', n(x.total) + '文中' + n(have) + '文を保存済み。'), !Offline.auto());
+    }).catch(function () { say(''); });
+  }
+
+  function speechHtml() {
+    if (!window.Whisper || !Whisper.supported()) return '';
+    var sz = Whisper.size();
+    return '<h4 style="margin:16px 0 4px">' + t('Speech checker', '発音チェッカー') + '</h4>' +
+      '<p class="small mute" style="margin:0 0 8px">' + t('Checks your speaking on this ' + (desktop ? 'computer' : 'device') + ' with the Whisper speech model. It\'s free and private, and works offline.',
+        'Whisper音声モデルで、' + (desktop ? 'このパソコン' : 'この端末') + '上で発音をチェックします。無料・非公開で、オフラインでも使えます。') + '</p>' +
+      '<label class="check"><input type="checkbox" id="won"> ' + t('Use the speech checker', '発音チェッカーを使う') + '</label>' +
+      '<div class="field"><label for="wsz">' + t('Accuracy', '精度') + '</label><select id="wsz">' +
+      '<option value="base"' + (sz === 'base' ? ' selected' : '') + '>' + t('Standard (faster)', '標準(速い)') + '</option>' +
+      '<option value="small"' + (sz === 'small' ? ' selected' : '') + '>' + t('Better (slower, an extra 400 MB)', '高精度(遅め・追加で約400MB)') + '</option></select></div>' +
+      '<p class="small" id="wstat" role="status"></p>';
+  }
+  var wmsg = '';
+  function paintSpeech() {
+    var W = window.Whisper, st = document.getElementById('wstat'), on = document.getElementById('won'); if (!W || !st) return;
+    on.checked = !W.off() && !!(W.installed() || W.installing || (Offline.auto() && !W.failed && !wmsg));
+    st.textContent = W.off() ? '' : W.installed() ? t('Ready. Speaking practice uses it.', '準備完了。スピーキング練習で使われます。') : wmsg || (W.failed ? t('It couldn\'t run on this device.', 'この端末では動作しませんでした。') : W.installing ? t('Getting ready…', '準備中…') : '');
+  }
+  function bindSpeech(card) {
+    var W = window.Whisper, on = card.querySelector('#won'), sz = card.querySelector('#wsz'); if (!on) return;
+    var ready = function () {
+      wmsg = '';
+      if (W.installed()) return paintSpeech();
+      W.install(function (l, all) { wmsg = all ? t('Saving: ', '保存中：') + Offline.mb(l) + ' / ' + Offline.mb(all) : ''; paintSpeech(); })
+        .then(function () { wmsg = ''; }, function (e) { wmsg = t('Couldn\'t get it ready: ', '準備できませんでした：') + e.message; }).then(paintSpeech);
+      paintSpeech();
+    };
+    on.onchange = function () { W.setOff(!on.checked); if (on.checked) ready(); else paintSpeech(); };
+    sz.onchange = function () { W.setSize(sz.value); if (!W.off()) ready(); };
+  }
   window.Offline = Offline;
 })();

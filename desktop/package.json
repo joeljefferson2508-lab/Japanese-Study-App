@@ -1,7 +1,7 @@
 {
   "name": "japanese-study-hub",
   "productName": "Michi",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Michi, Japanese study for Windows",
   "author": "joeljefferson2508-lab",
   "license": "UNLICENSED",
@@ -23,6 +23,7 @@
     "appId": "io.github.joeljefferson2508lab.japanesestudyhub",
     "productName": "Michi",
     "files": ["main.js", "preload.js", "offline.html", "package.json"],
+    "extraResources": [{ "from": "bundle.asar", "to": "bundle.asar" }],
     "directories": { "buildResources": "build", "output": "dist" },
     "win": { "target": "nsis", "icon": "build/icon.png", "artifactName": "Michi-Setup-${version}.${ext}" },
     "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Michi" },

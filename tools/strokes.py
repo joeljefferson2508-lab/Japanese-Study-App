@@ -19,4 +19,6 @@ for ch in sorted(chars):
     d = re.findall(r'<path[^>]*\sd="([^"]+)"', open(p, encoding='utf8').read())
     if not d: continue
     json.dump(d, open(os.path.join(out, '%05x.json' % ord(ch)), 'w'), separators=(',', ':')); n += 1
+# all of them in one file, which js/offline.js saves on phones. After a change, raise its ?v= in js/offline.js.
+json.dump({os.path.basename(f)[:-5]: json.load(open(f)) for f in sorted(glob.glob(os.path.join(out, '*.json')))}, open(out + '.json', 'w'), separators=(',', ':'))
 print(n, 'characters')

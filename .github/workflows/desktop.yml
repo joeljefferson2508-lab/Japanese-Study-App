@@ -1,14 +1,19 @@
 # Builds the Windows desktop app (desktop/) and publishes the installer to GitHub Releases.
-# Runs when desktop/ changes on main, or by hand from the Actions tab. Bump desktop/package.json
-# "version" for a new release; an existing version's release is updated in place.
+# The installer contains everything the app would otherwise download: recordings, speech checker, fonts and
+# stroke order (tools/desktop_bundle.js). Runs when desktop/ or the recordings change on main, or by hand from the
+# Actions tab (on another branch it builds and checks but doesn't publish). Bump desktop/package.json "version" for
+# a new release; an existing version's release is updated in place, so new installs always get the newest recordings.
 name: Windows desktop app
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['desktop/**', '.github/workflows/desktop.yml']
+    paths: ['desktop/**', '.github/workflows/desktop.yml', 'tools/desktop_bundle.js', 'audio/index.json']
 permissions:
   contents: write
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: windows-latest
@@ -17,25 +22,34 @@ jobs:
         working-directory: desktop
     steps:
       - uses: actions/checkout@v4
-        with:
-          sparse-checkout: desktop
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
+      - run: node ../tools/desktop_bundle.js
       - run: npx electron-builder --win nsis --publish never
+      # Install it like a person would, then try everything with no internet
+      - name: Install and check offline
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist/Michi-Setup-*.exe)[0].FullName
+          Start-Process $setup -ArgumentList '/S', '/currentuser', '/D=C:\MichiTest' -Wait
+          node ../tools/desktop_smoke.js C:\MichiTest\Michi.exe
+          if ($LASTEXITCODE) { exit 1 }
       # Release tag v<version>: electron-updater in the installed app looks here for updates
       - name: Publish to GitHub Releases
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           v=$(node -p "require('./package.json').version")
-          gh release view "v$v" >/dev/null 2>&1 || gh release create "v$v" --target "$GITHUB_SHA" --title "Michi for Windows $v" --notes "Download Michi-Setup-$v.exe below and run it. Windows may say it protected your PC because the installer isn't signed: choose More info, then Run anyway."
+          gh release view "v$v" >/dev/null 2>&1 || gh release create "v$v" --target "$GITHUB_SHA" --title "Michi for Windows $v" --notes "Download Michi-Setup-$v.exe below and run it. Everything is included, so it works with no connection after installing. Windows may say it protected your PC because the installer isn't signed: choose More info, then Run anyway."
           gh release upload "v$v" dist/*.exe dist/*.blockmap dist/latest.yml --clobber
       - uses: actions/upload-artifact@v4
         with:
           name: installer
           path: desktop/dist/*.exe
+          retention-days: 3
