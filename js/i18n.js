@@ -454,7 +454,7 @@
     'Finish lesson 1 to unlock listening practice.': 'レッスン1を終えると聴解練習が解放されます。',
     'understood by ear.': '聞き取れました。',
     // WaniKani sessions
-    'Quit': 'やめる', 'Wrap up': 'まとめに入る', 'Wrapping up': 'まとめ中', 'Undo (typo)': '取り消す(打ち間違い)', 'Item info': '詳細', 'Show all info': 'すべて表示',
+    'Unfinished session': '途中のセッション', 'Hide': '隠す', 'Quit': 'やめる', 'Wrap up': 'まとめに入る', 'Wrapping up': 'まとめ中', 'Undo (typo)': '取り消す(打ち間違い)', 'Item info': '詳細', 'Show all info': 'すべて表示',
     "That's a valid reading, but we want the other one.": '正しい読みですが、もう一つの読みを答えてください。',
     'We want the meaning, not the reading.': '読みではなく、意味を答えてください。',
     'We want the reading, not the meaning.': '意味ではなく、読みを答えてください。',
@@ -824,6 +824,7 @@
     [/^(\d+) \/ (\d+) done · (\d+)%$/, '$1 / $2 完了 · $3%'],
     [/^(Radical|Kanji|Vocabulary) (meaning|reading)$/, function (m, t, k) { return tr(t) + 'の' + (k === 'meaning' ? '意味' : '読み'); }],
     [/^Wrapped up\. The other item is still waiting for next time\.$/, 'まとめ完了。残りの1個は次回に回ります。'],
+    [/^(\d+) left$/, '残り$1'],
     [/^Wrapping up · (\d+) left$/, 'まとめ中 · 残り$1'],
     [/^Wrapping up: (\d+) items? left$/, 'まとめ中：残り$1個'],
     [/^Wrapped up\. The other (\d+) are still waiting for next time\.$/, 'まとめ完了。残りの$1個は次回に回ります。'],

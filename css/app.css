@@ -77,6 +77,14 @@ main{outline:none;padding:22px var(--gut) calc(96px + env(safe-area-inset-bottom
  .brand{display:flex;align-items:baseline;gap:10px;font:700 22px/1 var(--serif);color:var(--ink);padding:0 24px 26px}
  .brand span{font-size:36px;color:var(--shu)}}
 
+/* back to an unfinished WaniKani session: a strip above the tabs, beside them on a computer */
+.backbar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));z-index:19;display:flex;align-items:center;gap:8px;padding:8px 8px 8px var(--gut);background:var(--paper);border-top:1px solid var(--line-strong)}
+.backbar p{margin:0;flex:1;min-width:0}.backbar span{color:var(--soft);margin-left:6px}
+.backbar .btn{min-height:44px;margin:0}.backbar button{min-width:44px;padding:0;font-size:22px;line-height:1}
+.has-back main{padding-bottom:calc(164px + env(safe-area-inset-bottom))}
+.has-back :is(.pkbar,.bkbar){bottom:calc(124px + env(safe-area-inset-bottom))}.has-back .toast{bottom:calc(144px + env(safe-area-inset-bottom))}
+@media(min-width:900px){.backbar{left:200px;bottom:0;padding-right:var(--gut)}.has-back main{padding-bottom:130px}.has-back :is(.pkbar,.bkbar){bottom:64px}}
+
 /* type */
 h1,h2,.serif{font-family:var(--serif);font-weight:700;text-wrap:balance}
 h1{font-size:clamp(32px,5vw,46px);line-height:1.15;margin:2px 0 10px;letter-spacing:-.015em}

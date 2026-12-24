@@ -381,6 +381,7 @@ function go() {
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', drill: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', habit: 'home', chat: 'speak', greview: 'grammar', mined: 'grammar', write: 'grammar', draw: 'grammar', hw: 'grammar', 'hw-learn': 'grammar', 'hw-pick': 'grammar', 'hw-review': 'grammar', hwone: 'search' }[view] || view)));
   main.className = 'furi-' + S.furi + ' view-' + view;
   routes[view](arg);
+  backBar(view);
   PREFS.bar();
   window.scrollTo(0, 0);
 }
@@ -2663,7 +2664,42 @@ document.addEventListener('keydown', e => {
 // WaniKani's SRS rule: right moves up one stage; wrong drops by ceil(misses / 2), twice as far from Guru and above.
 const STG = ['Lesson', 'Apprentice 1', 'Apprentice 2', 'Apprentice 3', 'Apprentice 4', 'Guru 1', 'Guru 2', 'Master', 'Enlightened', 'Burned'];
 const srsNext = (stage, wrong) => !wrong ? Math.min(9, stage + 1) : Math.max(1, stage - Math.ceil(wrong / 2) * (stage >= 5 ? 2 : 1));
-function srsSession({ title, items, onItemDone, endText }) {
+
+// ----- a session you leave without Quit is kept, so you can go back to exactly where you were -----
+// LS 'srs.sessions': title -> { hash, at, ids still to do, done ids, counts, the card on screen }. This device only, for a day.
+const SESS_KEEP = 24 * 3600000;
+const sessPut = (title, x) => { const all = LS.get('srs.sessions', {}); if (x) all[title] = { ...x, at: Date.now() }; else delete all[title]; LS.set('srs.sessions', all); };
+// the items of a saved session that can still be done (some may have been done on WaniKani or another device since)
+function sessItems(title, x) {
+  const open = title === 'Reviews' ? WK.reviewQueue() : title === 'Lesson quiz' ? WK.lessonQueue() : [...WK.assignments.values()].filter(a => WK.visible(a)).map(a => ({ a, s: WK.subjects.get(a.data.subject_id) }));
+  const by = new Map(open.map(o => [o.a.id, o]));
+  return x.ids.map(id => by.get(id)).filter(Boolean);
+}
+// The saved session with this title, or null
+function sessGet(title) {
+  const x = LS.get('srs.sessions', {})[title];
+  if (!x || !WK.ready) return null;
+  if (Date.now() - x.at < SESS_KEEP && sessItems(title, x).length) return x;
+  sessPut(title, null); return null;
+}
+// The strip above the tabs that leads back to the session left last
+function backBar(view) {
+  const old = document.querySelector('.backbar'); if (old) old.remove();
+  let best = null;
+  if (!['review', 'lessons', 'extra'].includes(view)) for (const title of Object.keys(LS.get('srs.sessions', {}))) { const x = sessGet(title); if (x && !x.hidden && (!best || x.at > best.x.at)) best = { title, x }; }
+  document.body.classList.toggle('has-back', !!best);
+  if (!best) return;
+  const { title, x } = best, b = document.createElement('div');
+  b.className = 'backbar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Unfinished session');
+  b.innerHTML = `<p><b>${title === 'Lesson quiz' ? 'Lessons' : title}</b> <span>${sessItems(title, x).length} left</span></p><a class="btn pri" href="${x.hash}">Continue</a><button class="btn quiet" type="button" aria-label="Hide">×</button>`;
+  b.querySelector('button').onclick = () => { const all = LS.get('srs.sessions', {}); for (const k in all) all[k].hidden = true; LS.set('srs.sessions', all); backBar(view); };
+  document.querySelector('.app').append(b);
+}
+
+function srsSession({ title, items, onItemDone, endText, hash, saved }) {
+  const doneBefore = saved ? saved.done || [] : [];
+  // an item just finished may still be on its way to WaniKani, so it must not come round again
+  if (doneBefore.length) items = items.filter(x => !doneBefore.includes(x.a.id));
   const moves = title === 'Reviews'; // only real reviews change the SRS level
   const updSrs = it => {
     const el = $('#srsl'); if (!el) return;
@@ -2676,10 +2712,27 @@ function srsSession({ title, items, onItemDone, endText }) {
   const pkey = 'srs.partial.' + title, partial = LS.get(pkey, {});
   const savePartial = () => { const o = {}; for (const x of qItems) { const v = undoable && undoable.held && undoable.it === x ? undoable.before : x; if (x.seen && (v.needM || v.needR)) o[x.a.id] = { needM: v.needM, needR: v.needR, wm: v.wm, wr: v.wr }; } LS.set(pkey, o); };
   const qItems = items.map(({ a, s }) => ({ a, s, needM: true, needR: hasReading(s), wm: 0, wr: 0, ...(partial[a.id] ? { ...partial[a.id], seen: true } : {}) }));
-  const total = qItems.length;
+  const total = saved && saved.wrapUp ? saved.total : qItems.length + (saved ? saved.finished : 0);
   let finished = 0, correctQ = 0, askedQ = 0, active = [], waiting = S.order === 'level' ? qItems.slice().sort((x, y) => x.s.data.level - y.s.data.level) : shuffle(qItems);
   waiting.sort((x, y) => (y.seen ? 1 : 0) - (x.seen ? 1 : 0)); // finish half-answered items first
-  let cur = null, state = 'ask', last = null, wrapUp = false;
+  let cur = null, state = 'ask', last = null, wrapUp = false, missed = null, quit = false; // missed: the wrong answer on screen
+  if (saved) {
+    ({ finished, correctQ, askedQ, wrapUp } = saved);
+    const ids = new Set(saved.ids), on = new Set(saved.active);
+    active = qItems.filter(x => on.has(x.a.id));
+    // the rest in the order they were in, then anything that came due meanwhile; a wrapped-up session takes no more
+    const place = new Map(saved.ids.map((id, i) => [id, i]));
+    waiting = wrapUp ? [] : waiting.filter(x => !on.has(x.a.id));
+    if (S.order !== 'level') waiting.sort((x, y) => (ids.has(y.a.id) - ids.has(x.a.id)) || (ids.has(x.a.id) ? place.get(x.a.id) - place.get(y.a.id) : 0));
+    if (saved.plan) sessionStorage.setItem('planRun', '1');
+  }
+  const saveSess = () => {
+    if (quit || !cur) { sessPut(title, null); return; }
+    const inp = $('#ans'), asking = missed != null || state === 'ask' || (state === 'shown' && !!$('#fans'));
+    sessPut(title, { hash, ids: [...active, ...waiting].map(x => x.a.id), active: active.map(x => x.a.id), done: [...doneBefore, ...qItems.filter(x => !x.needM && !x.needR).map(x => x.a.id)],
+      total, finished, correctQ, askedQ, wrapUp, plan: !!sessionStorage.getItem('planRun'),
+      cur: asking ? { id: cur.it.a.id, kind: cur.kind, text: missed != null ? missed : state === 'ask' && inp ? inp.value : '', missed: missed != null } : null });
+  };
   // Flip cards can undo the last Wrong or Right. WaniKani can't take a review back, so an item that grade finished
   // is held here and only sent at the next grade, a few seconds into the end screen, or when you leave.
   let undoable = null, regrading = false, endTimer = 0;
@@ -2690,11 +2743,12 @@ function srsSession({ title, items, onItemDone, endText }) {
     const b = $('#undocard'); if (b) b.remove();
     return Promise.resolve(onItemDone(it)).catch(e => toast(e.message));
   };
-  const onHide = () => { if (document.visibilityState === 'hidden') release(); };
-  document.addEventListener('visibilitychange', onHide); addEventListener('pagehide', release);
+  const onHide = () => { if (document.visibilityState === 'hidden') onLeave(); };
+  const onLeave = () => { const sent = release(); saveSess(); return sent; };
+  document.addEventListener('visibilitychange', onHide); addEventListener('pagehide', onLeave);
   cleanup = () => {
-    document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', release);
-    const sent = release(); // the page you leave to counts what's left, so draw it again once that review is in
+    document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', onLeave);
+    const sent = onLeave(); // the page you leave to counts what's left, so draw it again once that review is in
     if (sent) sent.then(() => { if (/^#?(home|today)?$/.test(location.hash)) go(); });
   };
   const undoBtn = () => undoable ? '<button class="btn" id="undocard" type="button">Undo</button>' : '';
@@ -2719,8 +2773,9 @@ function srsSession({ title, items, onItemDone, endText }) {
     return { it, kind: kinds[Math.floor(Math.random() * kinds.length)] };
   };
   const render = card => {
-    cur = card || pick();
+    cur = card || pick(); missed = null;
     if (!cur) {
+      saveSess();
       main.innerHTML = `<div class="sess empty"><div class="stamp">済</div><h1>${esc(endText)}</h1>${wrapUp && finished < total ? `<p class="mute">Wrapped up. ${total - finished === 1 ? 'The other item is' : 'The other ' + (total - finished) + ' are'} still waiting for next time.</p>` : ''}<p>${finished} ${finished === 1 ? 'item' : 'items'}, ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}% of answers correct.</p><a class="btn${sessionStorage.getItem('planRun') ? '' : ' pri'}" href="#home">Back to dashboard</a>${undoBtn()}${nextPlanHtml()}</div>`;
       bindUndo(); keyHints();
       if (undoable && undoable.held) endTimer = setTimeout(() => { const end = main.firstChild; release().then(() => { if (main.firstChild === end) render(); }); }, 8000);
@@ -2729,6 +2784,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     const { it, kind } = cur, s = it.s;
     state = 'ask';
     const flip = S.wkAns === 'flip';
+    saveSess();
     main.innerHTML = `<div class="sess">
       <div class="row small"><a href="#home" id="quit">Quit</a><span class="sp"></span><span>${finished} / ${total} done · ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}%</span><span class="sp"></span><button class="btn" id="wrap" style="min-height:34px" ${wrapUp ? 'aria-pressed="true"' : ''}>${wrapUp ? 'Wrapping up' : 'Wrap up'}</button></div>
       <div class="prog" style="margin-top:8px"><i style="width:${finished / total * 100}%"></i></div>
@@ -2738,6 +2794,7 @@ function srsSession({ title, items, onItemDone, endText }) {
       <div class="ask ${kind}">${typeName(s.object)} ${kind === 'meaning' ? 'meaning' : 'reading'}</div>
       ${flip ? flipFront : `<form id="f" class="ansrow" autocomplete="off"><input class="ans${kind === 'reading' ? ' jpin' : ''}" id="ans" inputmode="text" enterkeyhint="go" placeholder="${kind === 'reading' ? '答え' : 'Your answer'}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Answer"><button class="btn pri go" id="go" aria-label="Submit"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`}
       <div class="row" style="margin-top:10px" id="after"></div><div id="more"></div></div>`;
+    $('#quit').onclick = () => { quit = true; };
     const inp = $('#ans');
     if (kind === 'reading' && inp) inp.oninput = () => kanaInput(inp);
     // Wrap up: stop pulling in new items and drop the ones not answered yet; finish only the started ones.
@@ -2745,7 +2802,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     $('#wrap').onclick = () => {
       if (wrapUp) return;
       wrapUp = true; waiting = []; active = active.filter(x => x.seen || x === cur.it);
-      $('#wrap').textContent = 'Wrapping up'; keyHints(); $('#wrap').setAttribute('aria-pressed', 'true'); refreshWrap();
+      $('#wrap').textContent = 'Wrapping up'; keyHints(); $('#wrap').setAttribute('aria-pressed', 'true'); refreshWrap(); saveSess();
     };
     if (flip) { $('#flip').onclick = flipCard; $('#after').innerHTML = undoBtn(); bindUndo(); keyHints(); return; }
     $('#f').onsubmit = e => { e.preventDefault(); state === 'ask' ? submit() : render(); };
@@ -2791,12 +2848,12 @@ function srsSession({ title, items, onItemDone, endText }) {
     $('#again').onclick = () => grade(false); $('#good').onclick = () => grade(true);
     keyHints(); refocus();
   };
-  const submit = () => {
+  const submit = again => { // again: the wrong answer you left on screen, shown once more
     const inp = $('#ans'), { it, kind } = cur;
     if (kind === 'reading') inp.value = Kana.toKana(inp.value, true);
     const r = WK.check(it.s, kind, inp.value);
     if (r.empty || r.invalid || r.other || r.retry) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); if (r.retry) toast(r.retry); if (r.other) toast(`That's a valid reading, but we want the other one.`); if (r.invalid) toast('Readings can only have kana and ー. Fix it and try again.'); return; }
-    state = 'shown'; inp.readOnly = true; askedQ++; markStudied(); pace('wk'); it.seen = true; $('#go').setAttribute('aria-label', 'Next');
+    state = 'shown'; inp.readOnly = true; askedQ++; if (!again) { markStudied(); pace('wk'); } it.seen = true; $('#go').setAttribute('aria-label', 'Next');
     last = { it, kind, ok: r.ok };
     savePartial();
     const markRight = () => {
@@ -2806,7 +2863,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     if (r.ok) {
       inp.classList.add('ok'); markRight();
       if (r.close) toast('Typo accepted. The spelling is: ' + it.s.data.meanings[0].meaning);
-    } else { inp.classList.add('bad'); if (kind === 'meaning') it.wm++; else it.wr++; }
+    } else { inp.classList.add('bad'); missed = inp.value; if (kind === 'meaning') it.wm++; else it.wr++; }
     $('#after').innerHTML = `${r.ok ? '' : '<button class="btn" id="mright" type="button">Mark as right</button><button class="btn" id="undo" type="button">Retry now</button><button class="btn" id="later" type="button">Retry later</button>'}${mainReading(it.s) ? `<button class="btn" id="playrd" type="button">${icon.say} Play reading</button>` : ''}<button class="btn" id="info" type="button">Item info</button><span class="sp"></span><button class="btn pri" id="next" type="button">Next</button>`;
     updSrs(it);
     $('#next').onclick = () => render();
@@ -2817,7 +2874,7 @@ function srsSession({ title, items, onItemDone, endText }) {
     if ($('#playrd')) $('#playrd').onclick = e => { playAudio(it.s, e.currentTarget); refocus(); };
     if (!r.ok) {
       $('#more').innerHTML = itemInfo(it.s);
-      const unwrong = () => { if (kind === 'meaning') it.wm--; else it.wr--; };
+      const unwrong = () => { missed = null; if (kind === 'meaning') it.wm--; else it.wr--; };
       // Mark as right: count it as correct, like an override
       $('#mright').onclick = () => { unwrong(); markRight(); inp.classList.replace('bad', 'ok'); ['mright', 'undo', 'later'].forEach(id => $('#' + id).remove()); complete(it); updSrs(it); refocus(); };
       // Retry now: forget this answer and type again
@@ -2826,51 +2883,66 @@ function srsSession({ title, items, onItemDone, endText }) {
       $('#later').onclick = () => { unwrong(); askedQ--; render(); };
     }
     keyHints();
-    complete(it);
+    complete(it); saveSess();
   };
-  render();
+  // back to the card you left, with what you had typed; a wrong answer can still be marked right or retried
+  const c = saved && saved.cur, at = c && active.find(x => x.a.id === c.id && (c.kind === 'meaning' ? x.needM : x.needR));
+  const redo = at && c.missed && S.wkAns !== 'flip';
+  if (redo) { if (c.kind === 'meaning') at.wm--; else at.wr--; askedQ--; } // submit() counts it again
+  render(at ? { it: at, kind: c.kind } : null);
+  const box = at && $('#ans');
+  if (box && c.text) { box.value = c.text; if (redo) submit(true); }
 }
 
+const sending = new Set(); // reviews on their way to WaniKani: still in the queue, but not to be asked again
 routes.review = () => {
   if (!WK.ready) { main.innerHTML = `<div class="card empty">Connect WaniKani in <a href="#settings">Settings</a> first.</div>`; return; }
-  const items = WK.reviewQueue();
+  const items = WK.reviewQueue().filter(x => !sending.has(x.a.id));
   if (!items.length) { main.innerHTML = `<div class="empty"><div class="stamp">済</div><h1>No reviews right now</h1><a class="btn pri" href="#home">Dashboard</a></div>`; return; }
-  srsSession({ title: 'Reviews', items, endText: 'Reviews done', onItemDone: it => WK.submitReview(it.a.id, it.wm, it.wr) });
+  srsSession({ title: 'Reviews', hash: '#review', saved: sessGet('Reviews'), items, endText: 'Reviews done', onItemDone: it => { sending.add(it.a.id); return WK.submitReview(it.a.id, it.wm, it.wr).finally(() => sending.delete(it.a.id)); } });
 };
 
 routes.extra = arg => {
   if (!WK.ready) { main.innerHTML = `<div class="card empty">Connect WaniKani in <a href="#settings">Settings</a> first.</div>`; return; }
+  const leech = items => srsSession({ title: 'Leech drill', hash: '#extra-leeches', saved: sessGet('Leech drill'), items, endText: 'Leech drill done', onItemDone: () => bump('leech') });
+  const extra = items => srsSession({ title: 'Extra study', hash: '#extra', saved: sessGet('Extra study'), items, endText: 'Extra study done', onItemDone: () => {} });
+  const left = sessGet(arg === 'leeches' ? 'Leech drill' : 'Extra study');
+  if (left) { (arg === 'leeches' ? leech : extra)(sessItems(arg === 'leeches' ? 'Leech drill' : 'Extra study', left)); return; }
   if (arg === 'leeches') {
     const le = WK.leeches(20).map(x => ({ a: x.a, s: x.s }));
     if (!le.length) { main.innerHTML = `<div class="card empty">No leeches right now. Nice.</div>`; return; }
     main.innerHTML = `<div class="sess"><h1>Leech drill</h1><p class="mute">The ${le.length} WaniKani items you miss most. Nothing is sent to WaniKani, so your SRS schedule is untouched.</p><button class="btn pri" id="go">Start</button></div>`;
-    $('#go').onclick = () => srsSession({ title: 'Leech drill', items: le, endText: 'Leech drill done', onItemDone: () => bump('leech') });
+    $('#go').onclick = () => leech(le);
     return;
   }
   const recent = [...WK.assignments.values()].filter(a => a.data.srs_stage >= 1 && a.data.srs_stage <= 4 && WK.visible(a)).map(a => ({ a, s: WK.subjects.get(a.data.subject_id) }));
   if (!recent.length) { main.innerHTML = `<div class="card empty">No apprentice items to practice yet.</div>`; return; }
   main.innerHTML = `<div class="sess"><h1>Extra study</h1><p class="mute">Practice up to 20 of your Apprentice items. Nothing is sent to WaniKani, so your SRS schedule is untouched.</p><button class="btn pri" id="go">Start</button></div>`;
-  $('#go').onclick = () => srsSession({ title: 'Extra study', items: sample(recent, 20), endText: 'Extra study done', onItemDone: () => {} });
+  $('#go').onclick = () => extra(sample(recent, 20));
 };
 
 routes.lessons = () => {
   if (!WK.ready) { main.innerHTML = `<div class="card empty">Connect WaniKani in <a href="#settings">Settings</a> first.</div>`; return; }
   const pick = JSON.parse(sessionStorage.getItem('lessonPick') || 'null'); sessionStorage.removeItem('lessonPick');
-  const batch = pick ? WK.lessonQueue().filter(x => pick.includes(x.s.id)) : WK.lessonQueue().slice(0, +S.batch);
+  if (pick) sessPut('Lesson quiz', null);
+  const left = sessGet('Lesson quiz');
+  const batch = left ? sessItems('Lesson quiz', left) : pick ? WK.lessonQueue().filter(x => pick.includes(x.s.id)) : WK.lessonQueue().slice(0, +S.batch);
   if (!batch.length) { main.innerHTML = `<div class="empty"><div class="stamp">済</div><h1>No lessons available</h1><a class="btn pri" href="#home">Dashboard</a></div>`; return; }
-  let i = 0;
+  let i = left && left.cards ? Math.min(left.i, batch.length - 1) : 0;
   const show = () => {
     const { s } = batch[i];
-    main.innerHTML = `<div class="sess"><div class="row small"><a href="#home">Quit</a>${i ? '' : ' · <a href="#lessons-pick">Pick lessons instead</a>'}<span class="sp"></span><span>${i + 1} / ${batch.length}</span></div>
+    sessPut('Lesson quiz', { hash: '#lessons', cards: true, i, ids: batch.map(x => x.a.id) });
+    main.innerHTML = `<div class="sess"><div class="row small"><a href="#home" id="quit">Quit</a>${i ? '' : ' · <a href="#lessons-pick">Pick lessons instead</a>'}<span class="sp"></span><span>${i + 1} / ${batch.length}</span></div>
       <div class="item ${s.object}">${charsHtml(s)}<div style="font-size:20px">${esc(s.data.meanings[0].meaning)}</div></div>
       ${itemInfo(s)}
       <div class="row" style="margin-top:14px"><button class="btn" id="prev" ${i ? '' : 'disabled'}>Back</button><span class="sp"></span><button class="btn pri" id="nxt">${i < batch.length - 1 ? 'Next' : 'Start quiz'}</button></div></div>`;
     if (S.autoplay && s.object === 'vocabulary') playAudio(s);
+    $('#quit').onclick = () => sessPut('Lesson quiz', null);
     $('#prev').onclick = () => { i--; show(); };
     $('#nxt').onclick = () => { if (i < batch.length - 1) { i++; show(); } else quiz(); };
   };
-  const quiz = () => srsSession({ title: 'Lesson quiz', items: batch, endText: 'Lessons learned', onItemDone: it => WK.startAssignment(it.a.id) });
-  show();
+  const quiz = saved => srsSession({ title: 'Lesson quiz', hash: '#lessons', saved, items: batch, endText: 'Lessons learned', onItemDone: it => WK.startAssignment(it.a.id) });
+  if (left && !left.cards) quiz(left); else show();
 };
 
 // ---------- display settings (theme, mode, fonts, language, text size, contrast, motion: js/prefs.js) ----------
