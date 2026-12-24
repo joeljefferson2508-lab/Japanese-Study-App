@@ -1,0 +1,706 @@
+// Sentence skeletons, filled in the app with words the learner knows. Built by tools/frames_build.js.
+// @ lesson, = point (as in tools/drills; = + for combined). Then: [kind:] Japanese | English | wrong options
+// Kinds: va (any action), vt (action with を), vm, vi, vo (slips), ev (happens by itself), r (done to someone), i, na.
+// Japanese slots: <class> a noun; <p:ops> the whole phrase; <o> its noun and particle (<on>, <op> apart); <v:ops> its verb;
+//   <i:ops>, <in> an い-adjective and its noun; <na>, <nn> a な-adjective and its noun. ops are js/conj.js forms joined by
+//   dots, plus stem (食べ) and nai (食べ from 食べない).
+// English slots: <class>, .the, .pl, .is/.isnt/.was/.wasnt, .this; <v>, .s, .ed, .ing, .en; events <e.s>, <e.ed>, <e.ing>,
+//   <e~will>; <i>, <i.n> (an old temple); <na>, <na.n>. [~] can be typed; wrong options "auto" come from js/conj.js.
+
+@ state-of-being
+= 1
+<job>[だ]。 | (He) is <job>. | だった / じゃない / じゃなかった
+<role>[だ]。 | It's <role>. | だった / じゃない / じゃなかった
+うん、<job>[だ]。 | Yeah, (she) is <job>. | じゃない / だった / じゃなかった
+<animal>[だ]。 | It's <animal>. | だった / じゃない / じゃなかった
+<thing>[だ]。 | It's <thing>. | じゃない / だった / じゃなかった
+= 2
+<job>[じゃない~]。 | (She) is not <job>. | だ / じゃなかった / だった
+ううん、<role>[じゃない~]。 | No, it isn't <role>. | だった / だ / じゃないだ
+ううん、<animal>[じゃない~]。 | No, it isn't <animal>. | だった / だ / じゃないだ
+ううん、<thing>[じゃない~]。 | No, it isn't <thing>. | だった / だ / じゃなかった
+= 3
+<job>[だった~]。 | (He) was <job>. | だ / じゃなかった / じゃないだった
+<role>[だった~]。 | It was <role>. | だ / じゃなかった / じゃないだった
+<job>[じゃなかった~]。 | (She) was not <job>. | じゃない / だった / じゃないだった
+<animal>[だった~]。 | It was <animal>. | だ / じゃない / じゃなかった
+ううん、<animal>[じゃなかった~]。 | No, it wasn't <animal>. | だった / だ / じゃないだった
+= +
+<job>[じゃない]。<job2>[だ]。 | (He) isn't <job>. (He) is <job2>. | だ…じゃない / じゃなかった…だった / じゃない…だった
+<animal>？ううん、<animal2>[だ]。 | <animal>? No, it's <animal2>. | じゃない / だった / じゃなかった
+@ particles-wa-mo-ga
+= 1
+<grown>[は]<job>だ。 | <grown> is <job>. | だ / じゃない / だった
+<grown>[は]<job>じゃない。 | <grown> is not <job>. | だ / だった / じゃなかった
+<grown>[は]<job>だった。 | <grown> was <job>. | だ / だった / じゃない
+= 2
+<grown>は<job>だ。<grown2>[も~]<job>だ。 | <grown> is <job>. <grown2> is <job> too. | だ / もは / だった
+<grown>[も~]<job>じゃない。 | <grown> isn't <job> either. | もは / だ / だった
+= 3
+誰[が~]<job>？ | Who is <job>? | は / も / だ
+誰が<job>？<grown>[が~]<job>だ。 | Who is <job>? <grown> is. | も / だ / がは
+= +
+<grown>[は]<job>だ。<grown2>[も]<job>だった。 | <grown> is <job>. <grown2> was <job> too. | も…は / が…だ / だ…は
+@ adjectives
+= 1
+na: <na>[な]<nn>だ。 | It's <na.n>. | だ / い / の
+na: <nn>は<na>[だ]。 | <nn.the.is> <na>. | な / い / なだ
+na: <nn>は<na>[じゃない]。 | <nn.the.isnt> <na>. | くない / なじゃない / ない
+= 2
+i: [<i>]<in>だ。 | It's <i.n>. | <i>な / <i>だ / <i>の
+i: <in>は[<i>]。 | <in.the.is> <i>. | <i>だ / <i>な / <i>だな
+= 3
+i: <in>は[<i:neg>~<i>]。 | <in.the.isnt> <i>. | auto
+i: <in>は[<i:past>~<i>]。 | <in.the.was> <i>. | auto
+i: <in>は[<i:neg.past>~<i>]。 | <in.the.wasnt> <i>. | auto
+= 4
+<who>は<sport>[が~]好きだ。 | <who> likes <sport>. | を / だ / な
+<food>[が~]好きだ。 | I like <food>. | を / だ / な
+<animal>[が~]好き？ | Do you like <animal.pl>? | を / だ / な
+<drink>[が~]好きじゃない。 | I don't like <drink>. | を / だ / な
+= +
+i: [<i>]<in>が好きだ。 | I like <i.pl>. | <i>な / <i>だ / <i>が
+na: <na>[な]<nn>が好き[だ]。 | I like <na.pl>. | だ…な / の…が / い…な
+@ verbs
+= 1
+vt: <who>は<o>[<v>]。 | <who> <v.s>. | <v>だ / <v:stem> / <v>な
+vm: <subj>は<o>[<v>]。 | <subj> <v.s>. | <v>だ / <v:nai> / <v>な
+= 2
+<place>に<who>が[いる]。 | <who> is at <place>. | ある / あるだ / だ
+<animal>が[いる]。 | There <animal.ex>. | ある / あるだ / だ
+<thing>が[ある]。 | There <thing.ex>. | いる / いるだ / だ
+<place>に<animal>が[いる]？ | Is there <animal> at <place>? | ある / だ / あるだ
+= 3
+va: 誰[が~]<o><v>？ | Who <v.s>? | は / を / だ
+ev: <en>[が~]<v>。 | <e.s>. | を / だ / な
+= +
+ia: [<i>]<in>が[ある]。 | There <i.ex>. | <i>な…ある / <i>…だ / <i>だ…ある
+va: <who>[は]<o>[<v>]。<who2>も<p>。 | <who> <v.s>. <who2> does too. | は…<v>だ / だ…<v> / な…<v>
+@ negative-verbs
+= 1
+va1: <who>は<o>[<v:neg>~<v>]。 | <who> doesn't <v>. | auto
+va1: <o>[<v:neg>~<v>]。 | I don't <v>. | auto
+= 2
+va5: <who>は<o>[<v:neg>~<v>]。 | <who> doesn't <v>. | auto
+va5: <o>[<v:neg>~<v>]。 | I don't <v>. | auto
+= 3
+vas: <who>は<o>[<v:neg>~<v>]。 | <who> doesn't <v>. | auto
+<thing>は[ない]。 | There is no <thing.0>. | あらない / あない / いない
+= +
+va: <who>は<o><v>。<who2>は[<v:neg>~<v>]。 | <who> <v.s>. <who2> doesn't. | auto
+ev: <en>は[<v:neg>~<v>]。 | <e~will not>. | auto
+i: <in>は[<i:neg>~<i>]。 | <in.the.isnt> <i>. | auto
+@ past-tense
+= 1
+va1: <who>は<o>[<v:past>~<v>]。 | <who> <v.ed>. | auto
+vas: <who>は<o>[<v:past>~<v>]。 | <who> <v.ed>. | auto
+va1: <past>、<o>[<v:past>~<v>]。 | I <v.ed> <past>. | auto
+= 2
+va5: <who>は<o>[<v:past>~<v>]。 | <who> <v.ed>. | auto
+va5: <past>、<o>[<v:past>~<v>]。 | I <v.ed> <past>. | auto
+= 3
+va: <who>は<o>[<v:neg.past>~<v>]。 | <who> didn't <v>. | auto
+va: <past>、<o>[<v:neg.past>~<v>]。 | I didn't <v> <past>. | auto
+= +
+ev: <en>が[<v:past>~<v>]。 | <e.ed>. | auto
+vo: <past>、<o>[<v:past>~<v>]。 | I <v.ed> <past>. | auto
+ia: <past>、<i><in>が[あった]。 | There was <i.n> <past>. | あた / あるだった / ある
+@ verb-particles
+= 1
+vt: <who>は<on>[を~]<v:past>。 | <who> <v.ed>. | に / で / へ
+vt: <past>、<on>[を~]<v:past>。 | I <v.ed> <past>. | に / で / へ
+vo: <on>[を~]<v:past>。 | I <v.ed>. | に / で / へ
+= 2
+<land>[に]行く。 | I'm going to <land>. | を / で / が
+<who>は<place>[に~]いる。 | <who> is at <place>. | を / で / へ
+<place>に<thing>[が]ある。 | There <thing.ex> at <place>. | を / で / へ
+<who>[に~]会った。 | I met <who>. | を / で / へ
+= 3
+<place>[で~]<who>を待った。 | I waited for <who> at <place>. | に / を / へ
+<veh>[で~]行く。 | I go by <veh.0>. | に / を / へ
+<land>[で~]<study>を勉強した。 | I studied <study> in <land>. | に / を / へ
+= 4
+<place>[へ]行く。 | I'm heading to <place>. | を / で / が
+<past>、<land>[へ]行った。 | I went to <land> <past>. | を / で / が
+= +
+<who>は<veh>[で]<place>[に]行った。 | <who> went to <place> by <veh.0>. | に…で / を…で / で…を
+<who>は<far>[で]<land>[に]行った。 | <who> went to <land> by <far.0>. | に…で / を…で / で…を
+<who>は<rail>[で]<dom>[に]行った。 | <who> went to <dom> by <rail.0>. | に…で / を…で / で…を
+<past>、<land>[で]<thing>[を]買った。 | I bought <thing> in <land> <past>. | に…を / を…で / で…に
+@ transitive
+= 1
+vt: <who>が<on>[を~]<v:past>。 | <who> <v.ed>. | に / で / へ
+vt: 誰が<on>[を~]<v:past>？ | Who <v.ed>? | に / で / へ
+= 2
+ev: <en>[が~]<v:past>。 | <e.ed>. | を / で / へ
+ev: <past>、<en>[が~]<v:past>。 | <e.ed> <past>. | を / で / へ
+= 3
+<room>[に~]入った。 | I went into <room>. | を / で / が
+<room>[を~]出た。 | I left <room>. | に / で / へ
+= +
+ev: <en>が[<v:neg.past>~<v>]。 | <e~did not>. | auto
+@ relative-clauses
+= 1
+vt: [<p:past>]<grown>は<job>だ。 | <grown>, who <v.ed>, is <job>. | <p:past>だ / <p:past>な / <p:past>の
+va: これから[<p>]人が多い。 | Many people <v>. | <p>な / <p>だ / <p>の
+[<past>買った]<thing>は高かった。 | <thing.the> I bought <past> <thing.wasx> expensive. | <past>買っただ / <past>買ったな / <past>買ったの
+= 2
+va: [<p:neg>]人もいる。 | There are also people who don't <v>. | <p:neg>だ / <p:neg>な / <p:neg>の
+va: [<p:neg.past>]人は誰？ | Who is the person who didn't <v>? | <p:neg.past>だ / <p:neg.past>な / <p:neg.past>の
+= 3
+[<job>だった]人に会った。 | I met a person who used to be <job>. | <job>だ / <job>だったな / <job>なかった
+[<job>じゃない]人もいる。 | There are also people who aren't <job.pl>. | <job>じゃないだ / <job>じゃないな / <job>だ
+= 4
+va: <who>は<past>、<o>[<v:past>]。 | <who> <v.ed> <past>. | <v>だ / <v:past>だ / <v:stem>だ
+= +
+<place>で[会った]人は<job>だった。 | The person I met at <place> was <job>. | 会っただ / 会ったな / 会ったの
+<past>[見た]<animal>は大きかった。 | <animal.the> I saw <past> was big. | 見ただ / 見たな / 見たの
+@ noun-particles
+= 1
+<animal>[と~]<animal2>がいる。 | There <animal.ex> and <animal2>. | は / を / だ
+<who>[と~]<who2>が来た。 | <who> and <who2> came. | は / を / だ
+<thing>[や]<thing2>を買った。 | I bought <thing>, <thing2>, and so on. | は / を / が
+= 2
+<who>[の~]<thing>だ。 | It's <who.poss> <thing.0>. | は / を / と
+<place>[の~]<job>に会った。 | I met <job> from <place>. | は / を / と
+<who>[の~]<thing>はどこ？ | Where <thing.isx> <who.poss> <thing.0>? | は / を / と
+= 3
+va: <p>[の]が好きだ。 | I like to <v>. | は / と / な
+i: <i>[の]を買った。 | I bought the <i> one. | は / と / な
+va: <p>[の]は楽しい。 | It's fun to <v>. | を / と / な
+= 4
+va: <past>、<p:past>[んだ]。 | (The thing is,) I <v.ed> <past>. | なんだ / のな / だの
+va: 今日は<p:neg>[んだ]。 | (The thing is,) I'm not going to <v> today. | なんだ / のな / だの
+<job>[なんだ]。 | (The thing is,) (he) is <job>. | んだ / だんだ / のだだ
+= +
+<who>[の]<thing>と<who2>[の]<thing2>がある。 | There is <who.poss> <thing.0> and <who2.poss> <thing2.0>. | を…は / と…を / は…が
+@ adverbs-endings
+= 1
+va: <who>は[早く]<p:past>。 | <who> <v.ed> early. | 早いに / 早に / 早いく
+= 2
+i: <in>が[<i:naru.past>~<i>]。 | <in.the> became <i>. | auto
+na: <nn>が[<na>に]なった。 | <nn.the> became <na>. | <na>く / <na> / <na>な
+<grown>は<job>[に~]なった。 | <grown> became <job>. | く / を / だ
+= 3
+i: <in>は<i>[ね]。 | <in.the.is> <i>, right? | を / だよ / に
+va: <fut>、<p>[よ]。 | I'm going to <v> <fut>, you know. | を / だよ / な
+= 4
+vt(食べる 飲む 読む 見る 聞く 書く 使う 勉強する 練習する 話す): 全然[<p:neg>]。 | I don't <v> at all. | <p> / <p:past> / <p:stem>
+i: <in>は全然[<i:neg>~<i>]。 | <in.the.isnt> <i> at all. | auto
+= +
+va: <hab>、<p>[よ]。 | I <v> <hab>, you know. | を / だよ / な
+@ polite-form
+= 1
+<grown>は<job>[です]。 | <grown> is <job>. | ます / だです / います
+i: <in>は<i>[です]。 | <in.the.is> <i>. | ます / だです / だ
+na: <na>な<nn>[です]。 | It's <na.n>. | ます / だです / います
+= 2
+va: <hab>、<o>[<v:pol>~<v>]。 | I <v> <hab>. | auto
+va: <who>は<o>[<v:pol>~<v>]。 | <who> <v.s>. | auto
+= 3
+va: <who>は<o>[<v:pol.neg>~<v>]。 | <who> doesn't <v>. | auto
+va: <past>、<o>[<v:pol.past>~<v>]。 | I <v.ed> <past>. | auto
+va: <past>、<o>[<v:pol.neg.past>~<v>]。 | I didn't <v> <past>. | auto
+= 4
+[<past>会った]人は<job>です。 | The person I met <past> is <job>. | <past>会いました / <past>会ったの / <past>会ったです
+va: [<p>]人が多いです。 | There are many people who <v>. | <p:pol>の / <p>です / <p>の
+= +
+ib: <i><in>[を]買い[ました]。 | I bought <i.n>. | が…ました / に…です / を…です
+ev: <en>が[<v:pol.past>~<v>]。 | <e.ed>. | auto
+@ kosoado
+= 1
+[これ]は<who>の<thing>です。 | <thing.this2> <who.poss> <thing.0>. | この / ここ / こんな
+[それ]は<thing>ですか。 | <thing.isthat>? | その / そこ / そんな
+= 2
+i: [この]<in>は<i>です。 | <in.thisis> <i>. | これ / ここ / こう
+[あの]<animal>を見た？ | Did you see that <animal.0> over there? | あれ / あそこ / ああ
+= 3
+[ここ]は<place>です。 | This place is <place>. | この / これの / こう
+<place>は[どこ]ですか。 | Where is <place>? | どの / どれ / どんな
+= 4
+i: [こんな]<in>は<i>ね。 | <in.likethis> <i>, right? | これ / こう / ここ
+[どんな]<food>が好きですか。 | What kind of <food> do you like? | どれ / どう / どこ
+= +
+[この]<thing>は[どこ]で買いましたか。 | Where did you buy this <thing.0>? | これ…どこ / この…どの / ここ…どれ
+@ questions
+= 1
+va: <fut>、<p:pol>[か]。 | Are you going to <v> <fut>? | は / を / だ
+<grown>は<job>です[か]。 | Is <grown> <job>? | は / を / だ
+= 2
+<place>に[誰か]いる。 | Someone is at <place>. | 誰も / 誰を / 誰の
+<land>で[何か]買った。 | I bought something in <land>. | 何も / 何が / 何の
+= 3
+<place>に[誰も]いない。 | There is no one at <place>. | 誰か / 誰を / 誰の
+<land>で[何も]買わなかった。 | I didn't buy anything in <land>. | 何が / 何の / 何と
+= 4
+va: <who>が<p>[かどうか]分かりません。 | I don't know whether <who> will <v>. | どうか / だかどう / をどうか
+ev: <e>[かどうか]分からない。 | I don't know whether <e~will>. | どうか / だかどう / をどうか
+= +
+va: [誰が]<p:past>[か]分からない。 | I don't know who <v.ed>. | 誰も…か / 誰か…か / 誰が…を
+@ te-form
+= 1
+va: <o>[<v:te>~<v>]、寝ました。 | I <v.ed> and went to bed. | auto
+va: <o>[<v:te>~<v>]、家に帰った。 | I <v.ed> and went home. | auto
+va: <who>は<o>[<v:te>~<v>]、それから出かけた。 | <who> <v.ed>, and then went out. | auto
+= 2
+i: この<in>は[<i:te>~<i>]、いいですね。 | <in.thisis> <i> and nice, right? | auto
+nap: ここは[<na>で]、いい<nn>です。 | This is a nice, <na> <nn.0>. | <na>くて / <na>なで / <na>て
+<grown>は[<job>で]、<grown2>は<job2>です。 | <grown> is <job>, and <grown2> is <job2>. | <job>くて / <job>なで / <job>に
+= 3
+ev: <e:past>[から]、出かけなかった。 | <e.ed>, so I didn't go out. | なから / けど / のに
+ev: <e>[ので]、家にいます。 | <e~will>, so I'm staying home. | なので / けど / のに
+ib: <in>が<i>[から]、買いません。 | <in.the.is> <i>, so I won't buy <in.it>. | だから / けど / なから
+= 4
+ev: <e:past>[けど]、出かけました。 | <e.ed>, but I went out. | だけど / から / ので
+vt(薬 お茶 コーヒー): <p:past>[のに]、眠いです。 | I'm sleepy even though I <v.ed>. | から / ので / だのに
+= 5
+vt: 昨日は<o>[<v:past>り]、<o2><v2:past>りした。 | Yesterday I did things like <v.ing> and <v2.ing>. | <v>り / <v:te>り / <v:stem>り
+va: 週末は<o>[<v:past>り]します。 | On weekends I do things like <v.ing>. | <v>り / <v:te>り / <v:stem>り
+= +
+va: <past>は<o>[<v:te>]、<o2>[<v2:past>]。 | <past> I <v.ed> and <v2.ed>. | <v:past>…<v2:past> / <v:te>…<v2:te> / <v>…<v2:past>
+@ te-iru
+= 1
+vst: <who>は<o>[<v:iru>~<v>]。 | <who> <v.s>. | <v:te>ある / <v:stem>いる / <v:te>おく
+vst: <o>[<v:iru.pol>~<v>]。 | I <v>. | <v:te>あります / <v:stem>います / <v:te>おきます
+vt: <who>は今、<o>[<v:iru>~<v>]。 | <who> is <v.ing> now. | <v:te>ある / <v:stem>いる / <v:te>おく
+vi: 今、<o>[<v:iru.pol>~<v>]。 | I'm <v.ing> now. | <v:te>あります / <v:stem>います / <v:te>おきます
+= 2
+vt(開ける 閉める 並べる 飾る 書く 付ける 消す 予約する 用意する 準備する 洗う 掃除する 切る 決める): <on>が[<v:te>ある]。 | (Someone has <v.en>, so it's all set.) | <v:te>おく / <v:stem>ある / <v>ある
+= 3
+vt: <fut>の前に、<o>[<v:te>おく]。 | I'll <v> ahead of time, before <fut.0>. | <v:te>ある / <v:stem>おく / <v>おく
+= 4
+vo: <o>[<v:shimau.past>~<v>]。 | Oh no, I <v.ed>. | <v:te>おいた / <v:te>あった / <v:past>しまった
+vt: もう<o>[<v:shimau.past>~<v>]。 | I already <v.ed> (all done). | <v:te>いた / <v:stem>しまった / <v:past>しまった
+= 5
+i: <in>が[<i:stem>くなってきた]。 | <in.the.is> getting <i>. | <i>くなってきた / <i>になってきた / <i:stem>くなってあった
+va: <o>[<v:te>きます]。 | I'll go <v> and come back. | <v:stem>てきます / <v:past>きます / <v>きます
+= +
+vo: <past>、<o>[<v:shimau.pol.past>~<v>]。 | I <v.ed> <past> (unfortunately). | auto
+va: <p:iru>[人]を見た[よ]。 | I saw someone <v.ing>, you know. | の人…だ / な人…よ / 人…を
+@ potential
+= 1
+va5: <who>は<o>[<v:pot>~<v>]。 | <who> can <v>. | auto
+<who>は<lang>が[{話|はな}せる~{話|はな}す]。 | <who> can speak <lang>. | {話|はな}される / {話|はな}しれる / {話|はな}すれる
+= 2
+va1s: <who>は<o>[<v:pot>~<v>]。 | <who> can <v>. | auto
+= 3
+va: 今日は<o>[<v:pot.neg>~<v>]。 | I can't <v> today. | auto
+va: <past>は<o>[<v:pot.neg.past>~<v>]。 | I couldn't <v> <past>. | auto
+va: やっと<o>[<v:pot.past>~<v>]。 | I was finally able to <v>. | auto
+= 4
+部屋から<nat>[が~]見える。 | You can see <nat> from the room. | を / で / に
+<place>から<nat>[が~]見えます。 | You can see <nat> from <place>. | を / で / に
+= +
+va: <o>[<v:pot>]人は誰ですか。 | Who is the person who can <v>? | <v:pot>な / <v:pot>だ / <v:stem>れる
+@ naru-suru
+= 1
+i: <in>が[<i:naru.pol.past>~<i>]。 | <in.the> became <i>. | auto
+<grown>は<job>[に~]なりました。 | <grown> became <job>. | を / く / だ
+= 2
+ir: <in>を[<i:stem>くした]。 | I made <in.the> <i>. | <i>にした / <i>くした / <i:stem>した
+<food>[に~]します。 | I'll have <food>. | を / が / で
+<drink>[に~]する。 | I'll go with <drink>. | を / が / で
+= 3
+vst: 来年から、[<p>ことになった]。 | It's been decided that I'll <v> from next year. | <p>になった / <p:te>ことになった / <p:stem>ことになった
+vst: 来年、[<p>ことにした]。 | I decided to <v> next year. | <p>にした / <p:te>ことにした / <p:stem>ことにした
+va: [<p>ことにした]。 | I decided to <v>. | <p>にした / <p:te>ことにした / <p:stem>ことにした
+va: <fut>、[<p>ことになった]。 | It's been decided that I'll <v> <fut>. | <p>になった / <p:te>ことになった / <p:stem>ことになった
+= 4
+va: やっと[<p:pot>ようになった]。 | I finally became able to <v>. | <p:pot>になった / <p:pot>くなった / <p:pot.te>ようになった
+va: [<p:past>ことがある]。 | I have <v.en> before. | <p:past>がある / <p:te>ことがある / <p:stem>ことがある
+= +
+va: 毎日[<p>ようにしている]。 | I make a point of <v.ing> every day. | <p:te>ようにしている / <p>にしている / <p:past>にしている
+@ conditionals
+= 1
+ev: [<e>と]、うれしい。 | I'm happy when <e.s>. | <e:past>と / <e:te>と / <e:stem>と
+va: <p>[と]、元気になる。 | When I <v>, I feel better. | ば / たら / に
+= 2
+ev: <en>が[<v:ba>~<v>]、行きます。 | If <e.s>, I'll go. | auto
+i: [<i:ba>~<i>]、買いません。 | If it's <i>, I won't buy it. | auto
+vt(読む 見る 聞く 調べる): <o>[<v:ba>~<v>]、分かります。 | If you <v>, you'll understand. | auto
+= 3
+va: <o>[<v:tara>~<v>]、電話して。 | Call me once you <v>. | auto
+ev: <en>が[<v:tara>~<v>]、帰ります。 | If <e.s>, I'll go home. | auto
+= 4
+<land>[なら]、<fut>行きます。 | If it's <land>, I'm going <fut>. | だなら / ば / なと
+<food>[なら]、あの店がいい。 | If it's <food>, that place is good. | だなら / ば / なと
+= +
+va: <p:pot>[ように]なっ[たら]、教えて。 | Tell me once you become able to <v>. | に…たら / ように…ば / ことに…と
+@ must-may
+= 1
+va: <fut>、<o>[<v:must>~<v>]。 | I have to <v> <fut>. | auto
+va: <who>は<o>[<v:must>~<v>]。 | <who> has to <v>. | auto
+= 2
+va: <o>[<v:may>~<v>]。 | You may <v>. | auto
+va: <o>[<v:te>もいい]ですか。 | May I <v>? | <v>もいい / <v:stem>もいい / <v:past>もいい
+= 3
+va: ここで<o>[<v:mustnt>~<v>]。 | You must not <v> here. | auto
+va: 今は<o>[<v:mustnt>~<v>]。 | You mustn't <v> now. | auto
+= 4
+va: 今日は<o>[<v:neednt>~<v>]。 | You don't have to <v> today. | auto
+ev: [<e:te>も]、行きます。 | Even if <e.s>, I'll go. | <e>も / <e:past>も / <e:stem>も
+= +
+va: <p:pot.neg>人は、<p:nai>[なくてもいい]。 | People who can't <v> don't have to. | ないもいい / なければいい / なくはいい
+@ desire-volitional
+= 1
+vst: <o>[<v:tai>~<v>]。 | I want to <v>. | auto
+va: <o>[<v:tai>~<v>]。 | I want to <v>. | auto
+va: 今日は<o>[<v:tai.neg>~<v>]。 | I don't want to <v> today. | auto
+va: <past>は<o>[<v:tai.past>~<v>]。 | I wanted to <v> <past>. | auto
+= 2
+<thing>[が~]ほしい。 | I want <thing>. | で / へ / に
+ib: <i><in>[が]ほしいです。 | I want <i.n>. | で / へ / に
+va: <who>に<o>[<v:te>ほしい]。 | I want <who> to <v>. | <v>ほしい / <v:stem>ほしい / <v:past>ほしい
+= 3
+va: <fut>、<o>[<v:vol>~<v>]。 | Let's <v> <fut>. | auto
+va: 一緒に<o>[<v:stem>ましょう]。 | Let's <v> together. | <v>ましょう / <v:te>ましょう / <v:nai>うましょう
+= 4
+va: <fut>、一緒に<o>[<v:pol.neg>か]。 | Would you like to <v> with me <fut>? | <v:pol.past>か / <v>んか / <v:te>か
+= +
+va: <o>[<v:tai>]けど、時間が[ない]。 | I want to <v>, but I don't have time. | <v>…いない / <v:tai>…いない / <v:te>…ない
+@ quoting
+= 1
+vst: <who>は<p:iru>[と~]言った。 | <who> said that they <v>. | を / に / か
+va: <who>は「<p:tai>」[と]言いました。 | <who> said, "I want to <v>." | を / に / か
+ev: <who>は<e>[と~]言った。 | <who> said that <e~would>. | を / に / か
+= 2
+va: <who>は<p>[と~]思います。 | I think <who> will <v>. | を / に / か
+ev: [<e>と]思う。 | I think <e~will>. | <e>だと / <e:te>と / <e>を
+<grown>は[<job>だと]思う。 | I think <grown> is <job>. | <job>と / <job>なと / <job>を
+i: この<in>は[<i>と]思います。 | I think <in.thisis> <i>. | <i>だと / <i>なと / <i>を
+= 3
+va: <fut>、<o>[<v:vol>と]思っています。 | I'm thinking of <v.ing> <fut>. | <v:tai>たと / <v:stem>と / <v:te>と
+= 4
+va: 「<p:tai>」[って]言ったよ。 | (He) said, "I want to <v>." | を / だって / のを
+= +
+va: <who>は<p:neg>[と]言った[けど]、来た。 | <who> said they wouldn't <v>, but came. | を…けど / と…から / か…ので
+@ to-iu
+= 1
+「<any>」[という]言葉を知っている？ | Do you know the word "<any.0>"? | をいう / というの / がいう
+「<any>」[という]字が書けますか。 | Can you write the word "<any.0>"? | をいう / というの / がいう
+= 2
+va: <who>が<p:past>[という]話を聞いた。 | I heard that <who> <v.ed>. | をいう / と / のと
+ev: <e>[という]ニュースを見た。 | I saw news that <e~will>. | をいう / と / のと
+= 3
+<study>[って]難しいね。 | <study> is hard, huh. | とを / をって / だっての
+<topic>[というのは]難しい。 | <topic> <topic.bex> a difficult thing. | をいうのは / というは / のいうは
+= +
+va: 田中[という]人が<p>[という]話を聞いた。 | I heard a story that someone called Tanaka will <v>. | をいう…という / という…がいう / というの…を
+@ trying
+= 1
+va: <o>[<v:miru>~<v>]。 | I'll try <v.ing>. | <v>みる / <v:stem>みる / <v:past>みる
+va: <land>で<o>[<v:miru.tai>~<v>]。 | I want to try <v.ing> in <land>. | <v:tai>みる / <v:stem>みたい / <v:vol>みたい
+va: 一度、<o>[<v:miru.past>~<v>]。 | I tried <v.ing> once. | <v:stem>みた / <v>みた / <v:vol>みた
+= 2
+va: <o>[<v:vol>とした]けど、だめだった。 | I tried to <v>, but it was no good. | <v>とした / <v:stem>とした / <v:te>とした
+= 3
+va: <who>は<o>[<v:vol>としない]。 | <who> won't even try to <v>. | <v:vol>しない / <v>としない / <v:neg>とする
+= +
+va: <p:te>[みたら]、楽しかった。 | When I tried <v.ing>, it was fun. | みるたら / みば / みてたら
+@ giving-receiving
+= 1
+<who>に<thing>を[あげた]。 | I gave <thing> to <who>. | くれた / くださった / あがった
+= 2
+<who>が私に<thing>を[くれた]。 | <who> gave me <thing>. | あげた / さしあげた / もらった
+va: <who>が[<p:te>くれた]。 | <who> <v.ed> for me. | <p:te>あげた / <p:stem>くれた / <p:te>もらった
+= 3
+<who>に<thing>を[もらった]。 | I got <thing> from <who>. | くれた / くださった / さしあげた
+va: <who>に[<p:te>もらった]。 | I had <who> <v> for me. | <p:te>くれた / <p:stem>もらった / <p:past>もらった
+= 4
+先生が<thing>を[くださいました]。 | The teacher (kindly) gave me <thing>. | いただきました / さしあげました / あげました
+先生に<thing>を[いただきました]。 | I (humbly) received <thing> from the teacher. | くださいました / さしあげられました / くれました
+= +
+va: <who>に<p:te>[もらい]たい。 | I want to have <who> <v> for me. | くれ / くださり / もらって
+@ requests-commands
+= 1
+<drink>[を~]ください。 | <drink>, please. | に / で / へ
+<thing>[を~]ください。 | <thing>, please. | に / で / へ
+va: <o>[<v:kudasai>~<v>]。 | Please <v>. | auto
+va: ここで<o>[<v:naidek>~<v>]。 | Please don't <v> here. | auto
+= 2
+va: ちょっと<o>[<v:te>]。 | <v> for a bit, would you? | <v:stem> / <v> / <v:past>
+= 3
+va: 早く<o>[<v:nasai>~<v>]。 | Hurry up and <v>. | auto
+= 4
+va: ここで<o>[<v:kin>~<v>]。 | Don't <v> here! | auto
+= +
+va: <p:te>[から]、<p2:te>[ください]。 | Please <v>, and after that <v2>. | ので…ください / から…くださる / に…ほしい
+@ numbers-counters
+= 1
+<place>に<job>が[三人]いる。 | There are three <job.pls> at <place>. | 三つ / 三本 / 三枚
+= 2
+<small>が[二匹]いる。 | There are two <small.pls>. | 二枚 / 二人 / 二本
+= 4
+<small>を[三匹]見た。 | I saw three <small.pls>. | 三匹を / 三匹が / 三匹に
+@ casual-speech
+= 1
+va: 今、<o>[<v:te>る]。 | I'm <v.ing> right now. | <v>てる / <v:stem>る / <v:past>る
+vo: <o>[<v:chau.past>~<v>]。 | Whoops, I <v.ed>. | auto
+= 3
+i: この<in>、<i>[じゃん]！ | Hey, <in.thisis> <i>! | だじゃん / っけ / なじゃん
+<grown>は<job>だ[っけ]？ | Was <grown> <job>, again? | じゃん / なじゃん / って
+= 4
+va: <fut>、<p>[ぞ]。 | I'm gonna <v> <fut>! | だぞ / なの / だぜ
+= +
+va: もう<o>[<v:te>る]と思った。 | I thought you were already <v.ing>. | <v>てる / <v:stem>る / <v:past>る
+@ receptive
+= 1
+r: <who>に[<v:rec.past>~<v>]。 | I was <v.en> by <who>. | auto
+r: <who>は<who2>に[<v:rec.past>~<v>]。 | <who> was <v.en> by <who2>. | auto
+= 2
+r: <who>[に~]<v:rec.past>。 | I was <v.en> by <who>. | を / が / で
+r: 昨日、<who>[に~]<v:rec.pol.past>。 | I was <v.en> by <who> yesterday. | を / が / へ
+= 3
+vt(食べる 飲む 見る 読む 使う 切る 売る 消す 閉める 開ける 押す): <who>に<o>[<v:rec.past>~<v>]。 | <who> <v.ed>, and it bothered me. | <v:cau.past> / <v:pol.past> / <v:tai.past>
+= +
+r(褒める 誘う 招待する 助ける 呼ぶ): <who>に[<v:rec>]と、うれしい。 | I'm happy when I'm <v.en> by <who>. | <v:cau> / <v:te> / <v:rec.past>
+@ causative
+= 1
+va: <who>は<who2>に<o>[<v:cau.past>~<v>]。 | <who> made <who2> <v>. | auto
+= 2
+va: <o>[<v:cau.kudasai>~<v>]。 | Please let me <v>. | auto
+va: <fut>、<o>[<v:cau.kudasai>~<v>]。 | Please let me <v> <fut>. | auto
+= 3
+vt: <who>に<o>[<v:cp.past>~<v>]。 | I was made to <v> by <who>. | <v:cau.past> / <v:past> / <v:tai.past>
+= 4
+vt: <who>は<who2>[に~]<p:cau.past>。 | <who> made <who2> <v>. | を / が / で
+= +
+vt: <who>に<p:cp.past>[から]、疲れた。 | I'm tired because <who> made me <v>. | けど / のに / なから
+@ keigo
+= 3
+vt(読む 書く 使う 買う 待つ 飲む): 先生は<o>[お<v:stem>になりました]。 | The teacher <v.ed> (respectful). | お<v>になりました / お<v:stem>しました / <v:stem>になりました
+= 1
+先生は<fut>、<land>に[いらっしゃいます]。 | The teacher is going to <land> <fut>. | おります / 参ります / ございます
+社長は<food>を[召し上がりました]。 | The company president ate <food>. | いただきました / 参りました / 拝見しました
+= 2
+<fut>、<land>に[参ります]。 | I will (humbly) go to <land> <fut>. | いらっしゃいます / おいでになります / なさいます
+先生の<thing>を[拝見しました]。 | I (humbly) looked at the teacher's <thing.0>. | ご覧になりました / 召し上がりました / なさいました
+= 4
+<place>はあちら[でございます]。 | <place> is over there. | にございます / がございます / をございます
+@ koto-mono-tokoro
+= 1
+va: 時々、[<p>ことがある]。 | Sometimes I <v>. | <p>のだ / <p>ところだ / <p>ものだ
+va: [<p>ことが好きだ]。 | I like <v.ing>. | <p>ところが好きだ / <p>が好きだ / <p>なことが好きだ
+= 2
+va(遊ぶ 泳ぐ 歌う 描く 読む 弾く 食べる 見る 走る 手伝う 登る 拾う 散歩する): 子供の頃、よく[<p:past>ものだ]。 | When I was a child, I would often <v>. | <p>ところだ / <p:past>ところだ / <p>ことだ
+= 3
+va: 今から[<p>ところ]です。 | I'm just about to <v>. | <p:past>ところ / <p:iru>ところ / <p:past>もの
+va: ちょうど今、[<p:past>ところ]です。 | I just now <v.ed>. | <p>ところ / <p:past>もの / <p:te>ところ
+= 4
+naq: <na>な[ところ]に行きたい。 | I want to go somewhere <na>. | こと / もの / わけ
+= +
+vt: [<p:iru>]ところに、<who>が来た。 | Just as I was <v.ing>, <who> came. | <p:iru>な / <p:iru>だ / <p:te>
+@ certainty
+= 1
+ev: <fut>、[<e>かもしれない]。 | <e~might> <fut>. | <e>だかもしれない / <e:te>かもしれない / <e>かもしれる
+va: <who>は[<p>かもしれません]。 | <who> might <v>. | <p>だかもしれません / <p:te>かもしれません / <p>なかもしれません
+<grown>は[<job>かもしれない]。 | <grown> might be <job>. | <job>だかもしれない / <job>なかもしれない / <job>のかもしれる
+= 2
+ev: <fut>、[<e>でしょう]。 | <e~will probably> <fut>. | <e>だでしょう / <e:te>でしょう / <e>なでしょう
+va: <who>も[<p>だろう]。 | <who> will probably <v> too. | <p>だだろう / <p:te>だろう / <p>なだろう
+= 3
+<grown>は[<job>に違いない]。 | <grown> must be <job>. | <job>だに違いない / <job>と違いない / <job>が違いない
+va: <who>が[<p:past>に違いない]。 | It must have been <who> who <v.ed>. | <p:past>だに違いない / <p:past>と違いない / <p:te>に違いない
+= +
+ev: <e>[かもしれない]から、早く帰ろう。 | <e~might>, so let's go home early. | だかもしれない / かもしれる / のかもしれる
+@ should-expected
+= 1
+vt(勉強する 練習する 読む 食べる 飲む 調べる 考える 覚える 書く 聞く 使う): もっと[<p>べきだ]。 | You should <v> more. | <p:past>べきだ / <p:stem>べきだ / <p:te>べきだ
+va: ここで[<p>べきではない]。 | You shouldn't <v> here. | <p:neg>べき / <p:stem>べきではない / <p:te>べきではない
+= 2
+va: <who>はもう[<p:past>はずだ]。 | <who> should have <v.en> already. | <p:past>べきだ / <p:past>だはずだ / <p:te>はずだ
+ev: もうすぐ[<e>はずです]。 | <e~should> soon. | <e>べきです / <e>だはずです / <e:te>はずです
+= 3
+vt(勉強する 練習する 書く 弾く 歌う 話す 描く): 毎日<p:iru>から、上手な[わけだ]。 | (He) <v.s> every day, so no wonder (he)'s good. | わけがない / わけではない / べきだ
+vt(食べる 飲む 読む 見る 聞く 書く 使う 話す): いつも[<p>わけではない]。 | It's not that I always <v>. | <p>わけだない / <p>だわけではない / <p:te>わけではない
+= +
+va: <p:pot>[はずなのに]、<p:nai>ない。 | (He) should be able to <v>, but doesn't. | べきなのに / はずだのに / わけでのに
+@ amounts
+= 1
+<who>は<food>[だけ]食べた。 | <who> ate only <food>. | しか / ほど / さ
+<food>[しか]食べない。 | I eat nothing but <food>. | だけ / ばかり / ほど
+<drink>[しか]ない。 | There is only <drink>. | だけ / ばかり / ほど
+= 2
+<who>は<food>[ばかり]食べている。 | <who> is always eating nothing but <food>. | しか / ほど / すぎ
+va: 今、[<p:past>ばかり]です。 | I just <v.ed>. | <p>ばかり / <p:te>ばかり / <p:stem>ばかり
+= 3
+i: この<in>は[<i:sugi>~<i>]。 | <in.thisis> too <i>. | auto
+vt(食べる 飲む 使う 買う 見る 勉強する 練習する 焼く 読む 歌う): <past>、<o>[<v:sugi.past>~<v>]。 | I overdid it <past>: <v.ing> too much. | auto
+= 4
+i: この<in>の[<i:stem>さ]にびっくりした。 | I was surprised at how <i> <in.thisisr>. | <i>さ / <i:stem>くさ / <i>なさ
+= +
+<food>[ばかり]食べ[すぎ]た。 | I ate too much of nothing but <food>. | しか…すぎ / ばかり…すぎる / だけ…しか
+@ seems-hearsay
+= 1
+i: その<in>は[<i:stem>そう]だ。 | <in.thatlooks> <i>. | <i>そう / <i>くそう / <i>らしいそう
+ev: もうすぐ[<e:stem>そうだ]。 | It looks like <e~will> soon. | <e:te>そうだ / <e:past>ようそうだ / <e:nai>そうだ
+= 2
+ev: <fut>、[<e>そうです]。 | I heard <e~will> <fut>. | <e:te>そうです / <e>だそうです / <e>なそうです
+va: <who>が[<p:past>そうだ]。 | I heard that <who> <v.ed>. | <p:te>そうだ / <p:past>なそうだ / <p:past>だそうだ
+<grown>は[<job>だそうです]。 | I heard that <grown> is <job>. | <job>そうです / <job>なそうです / <job>のそうです
+= 3
+va: <who>はもう[<p:past>ようです]。 | It seems <who> already <v.ed>. | <p:past>のようです / <p:past>だようです / <p:te>ようです
+<grown>は[<job>みたい]だ。 | <grown> is like <job>. | <job>なみたい / <job>だみたい / <job>のみたい
+= 4
+va: <who>は[<p:past>らしい]。 | Apparently <who> <v.ed>. | <p:past>のならしい / <p:past>ならしい / <p:past>だらしい
+ev: <fut>、[<e>らしいです]。 | Apparently <e~will> <fut>. | <e>ならしいです / <e>だらしいです / <e:te>らしいです
+= +
+@ comparison
+= 1
+<thing>は<thing2>[より]高い。 | <thing.the.is> more expensive than <thing2.the>. | の方 / まで / ほど
+<sport>より<sport2>[の方が]好きだ。 | I like <sport2> more than <sport>. | 方が / なの方が / がの方
+= 2
+<food>と<food2>と、[どちら]が好きですか。 | Which do you like better, <food> or <food2>? | 一番 / どんな / どの
+<sport>が[一番]好きです。 | I like <sport> the most. | どちら / もっと / より
+= 3
+va: 今日は<o>[<v:past>方がいい]。 | You'd better <v> today. | <v:te>方がいい / <v:past>よりいい / <v:past>の方がいい
+va: 今は<o>[<v:neg>方がいい]。 | You'd better not <v> now. | <v:neg.past>方がいい / <v:neg>の方がいい / <v:nai>なくて方がいい
+= 4
+vt(使う 作る 書く 読む 焼く 飲む 食べる 弾く 切る 撮る 数える 育てる 調べる 着る 直す 洗う 運転する): <on>の[<v:stem>方]を教えてください。 | Please teach me how to <v>. | <v>方 / <v:past>方 / <v:te>方
+= +
+va: <p>[より]、<p2>[方が]好きだ。 | I'd rather <v2> than <v>. | 方が…より / ほど…方が / より…の方が
+@ easy-hard
+= 1
+vt(使う 読む 書く 弾く 切る 運ぶ 洗う 覚える 食べる 飲む 直す 持つ): この<on>は[<v:yasui>~<v>]。 | <on.thisisr> easy to <v.first>. | <v>やすい / <v:te>やすい / <v:past>やすい
+= 2
+vt(使う 読む 書く 弾く 切る 運ぶ 洗う 覚える 食べる 飲む 直す 持つ): この<on>は[<v:nikui>~<v>]。 | <on.thisisr> hard to <v.first>. | <v>にくい / <v:te>にくい / <v:past>にくい
+= 3
+@ negatives-2
+= 1
+va: <who>は<o>[<v:naide>~<v>]帰った。 | <who> went home without <v.ing>. | auto
+va: <o>[<v:naide>~<v>]寝てしまった。 | I fell asleep without <v.ing>. | auto
+= 2
+va: <who>は<o>[<v:zuni>~<v>]出かけた。 | <who> went out without <v.ing>. | auto
+= +
+va: <p:nai>[ずに]寝て[しまった]。 | I ended up going to sleep without <v.ing>. | なくて…しまった / ずに…しまう / ず…おいた
+@ timing
+= 1
+vt(聞く 見る 飲む 食べる 歌う 弾く): <o>[<v:nagara>~<v>]話した。 | We talked while <v.ing>. | auto
+vt(聞く 見る 飲む 食べる 歌う 弾く): <o>[<v:nagara>~<v>]待ちました。 | I waited while <v.ing>. | auto
+= 2
+va: [<p:past>とたん]、電話が鳴った。 | The moment I <v.ed>, the phone rang. | <p>とたん / <p:te>とたん / <p:past>うち
+ev: [<e:nai>ないうちに]帰ろう。 | Let's go home before <e.s>. | <e:nai>ないとたん / <e:nai>なかったうちに / <e:past>うちに
+= 3
+vt: <who>が<p:iru>[間]、ずっと待っていた。 | I waited the whole time <who> was <v.ing>. | とたん / の間 / うち
+vt: <who>が<p:iru>[間に]、出かけた。 | I went out while <who> was <v.ing>. | とたんに / の間に / だ間に
+= 4
+vt: <o>[<v:hajime.past>~<v>]。 | I started <v.ing>. | auto
+vt(読む 書く 食べる 作る 洗う 運ぶ 飲む 数える 並べる 掃除する 洗濯する 描く 植える 建てる 直す): やっと<o>[<v:owaru.past>~<v>]。 | I finally finished <v.ing>. | auto
+= +
+vt(読む 書く 食べる 作る 洗う 運ぶ 数える 並べる 掃除する): <p:owaru.past>[ら]、<p2>[つもりだ]。 | Once I finish <v.ing>, I plan to <v2>. | れば…つもり / ら…つもりな / と…つもりだ
+@ mama
+= 1
+vt(開ける 付ける 着る 並べる): <o>[<v:past>まま]寝てしまった。 | I <v.ed> and fell asleep with it like that. | <v>まま / <v:te>まま / <v:past>のまま
+= 3
+vt(開ける 付ける): <o>[<v:stem>っぱなし]にするな。 | Don't <v> and just leave it that way. | <v>っぱなし / <v:past>っぱなし / <v:te>っぱなし
+@ formal-dearu
+= 1
+<grown>は<job>[である]。 | <grown> is <job> (written style). | でいる / がある / にある
+<topic>は大切[である]。 | <topic> <topic.bex> important (written style). | でいる / がある / にある
+= 2
+ev: <en>が[<v:stem>]、<who>は家に帰った。 | <e.ed>, and <who> went home (written style). | <v> / <v:stem>に / <v:past>て
+= 3
+<grown>は<job>[ではなく]、<job2>である。 | <grown> is not <job> but <job2>. | ではないで / であり / ではなければ
+@ even-sae
+= 1
+忙しくて、<drink>[さえ]飲めなかった。 | I was so busy I couldn't even drink <drink>. | だけ / ばかり / おろか
+<who>[さえ]知らなかった。 | Even <who> didn't know. | だけ / ばかり / おろか
+= 2
+<thing>さえ[あれば]、大丈夫だ。 | As long as I have <thing>, it's fine. | あると / あって / あるが
+vt(読む 見る 聞く 調べる): <p:stem>[さえ]すれば、分かる。 | If you just <v>, you'll understand. | だけ / ばかり / おろか
+= 3
+<food>[はおろか]、水もない。 | There isn't even water, let alone <food>. | さえ / でも / ばかり
+@ garu-signs
+= 1
+va: <who>は[<p:stem>たがっている]。 | <who> wants to <v>. | <p>たがっている / <p:te>がっている / <p:stem>たいがっている
+= +
+va: <p:stem>[たがる]人が多い。 | Many people want to <v>. | たいがる / たくがる / がたい
+@ gatai-kaneru
+= 3
+va(壊す 忘れる 遅れる 落とす 失う 間違える 辞める 寝坊する 失敗する 負ける 割る): <who>なら、[<p:stem>かねない]。 | <who> might well go and <v>. | <p:stem>かねる / <p>かねない / <p:stem>がたい
+@ gachi-tsutsu
+= 3
+vo(忘れる 寝坊する 間違える 遅れる): <who>は[<p>きらいがある]。 | <who> tends to <v> (a bad habit). | <p:stem>きらいがある / <p:te>きらいがある / <p>きらいがいる
+= 1
+vo: 忙しいと、[<p:stem>がち]だ。 | When you're busy, you tend to <v>. | <p>がち / <p:te>がち / <p:stem>つつ
+= 2
+ev(溶ける 変わる 増える 減る 上がる 下がる 沈む 治る 晴れる 消える): <en>が[<v:stem>つつある]。 | <e.ing> (little by little). | <v>つつある / <v:te>つつある / <v:stem>がちある
+@ mai-volitional
+= 1
+va5: 二度と<o>[<v>まい]。 | I will never <v> again. | <v:past>まい / <v:te>まい / <v:neg>まい
+= 2
+ev5: [<e:vol>が]<v>まいが、試合は行われる。 | Whether <e.s> or not, the match will be held. | <e>が / <e:stem>ようが / <e:past>が
+@ ya-inaya
+= 2
+vt(覚える 洗う 掃除する 直す): [<p>そばから]、だめになる。 | No sooner do I <v> than it all goes to waste. | <p:stem>そばから / <p:te>そばから / <p>そばに
+= 1
+va(聞く 見る 読む 閉める 消す 食べる 飲む 脱ぐ 着る 置く): <who>は[<p>や否や]、出かけた。 | No sooner did <who> <v> than they went out. | <p:past>や否や / <p:stem>や否や / <p:te>や否や
+= 3
+ev: [<e:stem>次第]、連絡します。 | I'll contact you as soon as <e.s>. | <e>次第 / <e:te>次第 / <e:past>次第
+@ other-advanced
+= 1
+va: [<p>と言ったからには]、<p>。 | Now that I've said I'd <v>, I'll <v>. | <p>と言ってからには / <p>と言うたからには / <p>と言ったまでには
+= 2
+i(軽い 安い 新しい 明るい 美しい 面白い 強い 早い 速い 丸い 白い 暖かい 楽しい 優しい 若い 広い 近い 赤い 青い 甘い): この<in>は[<i>上に]、いい。 | <in.thisis> <i>, and on top of that, nice. | <i:te>上に / <i:stem>さ上に / <i>上は
+va(買う 撮る 寄る 会う 見る 拾う): 散歩[がてら]、<p:past>。 | I <v.ed> while out for a walk. | あげく / 次第 / からには
+= 3
+vt(飲む 食べる): <p:past>[ものの]、まだ眠い。 | I <v.ed>, but I'm still sleepy. | あげくの / からには / 次第
+@ ki-expressions
+= 1
+va: <who>が[<p:past>ような気がする]。 | I have a feeling that <who> <v.ed>. | <p:past>ような気になる / <p:past>ような気をする / <p:past>ように気がする
+= 2
+<animal>に[気をつけて]ください。 | Please watch out for <animal.the>. | 気がついて / 気をついて / 気につけて
+<who>の<thing>に[気がついた]。 | I noticed <who.poss> <thing.0>. | 気をついた / 気がつけた / 気につけた
+= 3
+この<thing>が[気に入った]。 | I like this <thing.0> a lot. | 気が入った / 気を入った / 気に入れた
+@ double-particles
+= 1
+<place>[には]<job>がいる。 | At <place>, there is <job>. | をは / はに / がは
+<land>[では]<food>をよく食べる。 | In <land>, people often eat <food>. | をは / はで / がは
+= 2
+<who>[への]<thing>を買った。 | I bought <thing> for <who>. | にの / のへ / をの
+<who>[からの]手紙を読んだ。 | I read a letter from <who>. | のから / にの / をの
+= 3
+<place>[にも]行きました。 | I went to <place> too. | もに / をも / もへ
+@ mou-mada
+= 1
+va: [もう]<p:past>。 | I already <v.ed>. | まだ / あまり / 全然
+= 2
+va: まだ<o>[<v:te>いない]。 | I haven't <v.en> yet. | <v:neg.past> / <v:te>あった / <v:te>おいた
+va: [まだ]<p:iru>。 | I'm still <v.ing>. | あまり / 全然 / もっと
+= 3
+va: [もう]<p:neg>。 | I don't <v> anymore. | まだ / とても / もっと
+@ nante-nanka
+= 1
+<thing>や<thing2>[など]を買った。 | I bought things like <thing> and <thing2>. | ばかり / しか / さえ
+= 2
+<food>[なんか]食べたくない。 | I don't want to eat stuff like <food>. | しか / だけ / ほど
+= 3
+va: <who>が[<p>なんて]、びっくりした。 | I was surprised that <who> would <v>. | <p:te>なんて / <p:stem>なんて / <p>だなんて
+@ long-sentences
+= 1
+<who>[の]買った<thing>は高かった。 | <thing.the> <who> bought <thing.wasx> expensive. | を / は / に
+= 2
+va: [<past><p:past>人]は<job>だった。 | The person who <v.ed> <past> was <job>. | <past><p:past>の人 / <past><p:past>だ人 / 人<past><p:past>
+= +
+<past><place>[で]会った<job>[は]、田中さんの友達だ。 | <job.the> I met at <place> <past> is Tanaka's friend. | を…は / で…を / に…の
+@ native-news
+= 2
+vt(発表する 建てる 売る 始める 見つける 変える 開ける 植える): <on>が[<v:rec.past>~<v>]。 | They <v.ed> (news style, no "they"). | <v:stem>た / <v:cau.past> / <v>された
+= 1
+ev: ニュース[によると]、<e>そうだ。 | According to the news, <e~will>. | によって / によりと / による
+= 3
+ev: <en>が[<v:stem>]、多くの人が困った。 | <e.ed>, and many people were in trouble. | <v> / <v:stem>に / <v:past>て
+@ native-story
+= 1
+vo: <o>[<v:shimau.past>~<v>]のだった。 | And so, I had <v.en> (to my regret). | <v:te>しまう / <v:past>しまった / <v:stem>しまった
+= 2
+ev: [<e>たびに]、あの日を思い出す。 | Every time <e.s>, I remember that day. | <e:past>たびに / <e:stem>たびに / <e:te>たびに
+= 3
+va: <who>は<p:past>[のだった]。 | And so it was that <who> <v.ed>. | なのだった / をだった / がだった
+@ compound-verbs
+= 2
+vt(書く 読む 作る 考える 調べる 数える 焼く): <o>[<v:naosu.past>~<v>]。 | I <v.ed> again (redid it). | <v>直した / <v:te>直した / <v:past>直した
+@ darake-mamire
+= 1
+この<thing>は傷[だらけ]だ。 | <thing.thisis> covered in scratches. | のだらけ / なだらけ / まみれだらけ

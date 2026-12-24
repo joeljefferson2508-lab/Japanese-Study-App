@@ -103,7 +103,7 @@
         .filter(x => x.s && x.a && x.a.data.srs_stage >= 1 && x.a.data.srs_stage <= 8 && W.visible(x.a) && x.inc >= 3 && x.score >= 1)
         .sort((p, q) => q.score - p.score).slice(0, n);
     },
-    updateAssignment(a) { const s = { id: a.id, data: a.data }; W.assignments.set(a.id, s); putAll('assignments', [s]).catch(() => {}); },
+    updateAssignment(a) { const s = { id: a.id, data: a.data }; W.assignments.set(a.id, s); putAll('assignments', [s]).catch(() => {}); if (W.onItem) W.onItem(s); },
 
     // ---- derived data ----
     visible(a) { const s = W.subjects.get(a.data.subject_id); return s && !s.data.hidden_at && !a.data.hidden; },

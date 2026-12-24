@@ -1,0 +1,1247 @@
+// Words the sentence skeletons (frames.txt) can be filled with. Built by tools/frames_build.js into data/frames.js.
+// [n:class] nouns: word|reading|English. "a cat" also gives "the cat" and "cats"; "=my father" never changes;
+//   "*shoes" is plural. A word can sit in several classes. Kana words leave the reading empty.
+// [i] and [na] adjectives: word|reading|English: the nouns it goes with
+// [v] verbs: word|reading|group (1 = る-verb, 5 = う-verb, s = する, k = 来る)
+// [vt] things people do to something, [vm] going places, [vst] lasting states, [vi] other actions, [vo] slips nobody means to make,
+//   [ev] things that happen by themselves: "phrase = English" ("*" becomes my, your or their; events are subject/verb)
+// [r] things people do to someone: verb = English
+
+[n:who]
+田中さん|たなかさん|=Tanaka
+山田さん|やまださん|=Yamada
+友達|ともだち|=my friend
+友人|ゆうじん|=my friend
+先生|せんせい|=the teacher
+父|ちち|=my father
+母|はは|=my mother
+兄|あに|=my older brother
+姉|あね|=my older sister
+弟|おとうと|=my little brother
+妹|いもうと|=my little sister
+祖父|そふ|=my grandfather
+祖母|そぼ|=my grandmother
+息子|むすこ|=my son
+娘|むすめ|=my daughter
+妻|つま|=my wife
+夫|おっと|=my husband
+男の人|おとこのひと|=the man
+女の人|おんなのひと|=the woman
+男の子|おとこのこ|=the boy
+女の子|おんなのこ|=the girl
+子供|こども|=the child
+学生|がくせい|=the student
+大学生|だいがくせい|=the college student
+医者|いしゃ|=the doctor
+社長|しゃちょう|=the company president
+部長|ぶちょう|=the manager
+店員|てんいん|=the store clerk
+先輩|せんぱい|=my senior
+後輩|こうはい|=my junior
+王子|おうじ|=the prince
+王女|おうじょ|=the princess
+女王|じょおう|=the queen
+少年|しょうねん|=the boy
+少女|しょうじょ|=the girl
+外国人|がいこくじん|=the foreigner
+家族|かぞく|=my family
+隣の人|となりのひと|=the person next door
+[n:subj]
+彼|かれ|=he
+彼女|かのじょ|=she
+[n:job]
+先生|せんせい|a teacher
+学生|がくせい|a student
+大学生|だいがくせい|a college student
+医者|いしゃ|a doctor
+会社員|かいしゃいん|an office worker
+社長|しゃちょう|a company president
+作家|さっか|a writer
+画家|がか|a painter
+歌手|かしゅ|a singer
+選手|せんしゅ|an athlete
+音楽家|おんがくか|a musician
+外国人|がいこくじん|a foreigner
+日本人|にほんじん|a Japanese person
+天才|てんさい|a genius
+名人|めいじん|an expert
+友達|ともだち|a friend
+友人|ゆうじん|a friend
+店員|てんいん|a store clerk
+店長|てんちょう|a store manager
+駅員|えきいん|a station attendant
+有名人|ゆうめいじん|a celebrity
+警官|けいかん|a police officer
+市長|しちょう|a mayor
+校長|こうちょう|a principal
+弁護士|べんごし|a lawyer
+科学者|かがくしゃ|a scientist
+[n:place]
+学校|がっこう|=school
+大学|だいがく|=the university
+公園|こうえん|=the park
+駅|えき|=the station
+図書館|としょかん|=the library
+銀行|ぎんこう|=the bank
+病院|びょういん|=the hospital
+会社|かいしゃ|=the office
+店|みせ|=the store
+本屋|ほんや|=the bookstore
+花屋|はなや|=the flower shop
+肉屋|にくや|=the butcher shop
+魚屋|さかなや|=the fish shop
+寺|てら|=the temple
+神社|じんじゃ|=the shrine
+教会|きょうかい|=the church
+教室|きょうしつ|=the classroom
+工場|こうじょう|=the factory
+市場|いちば|=the market
+喫茶店|きっさてん|=the coffee shop
+食堂|しょくどう|=the cafeteria
+美術館|びじゅつかん|=the art museum
+映画館|えいがかん|=the movie theater
+空港|くうこう|=the airport
+郵便局|ゆうびんきょく|=the post office
+市役所|しやくしょ|=city hall
+体育館|たいいくかん|=the gym
+入り口|いりぐち|=the entrance
+出口|でぐち|=the exit
+川|かわ|=the river
+海|うみ|=the sea
+橋|はし|=the bridge
+港|みなと|=the harbor
+池|いけ|=the pond
+広場|ひろば|=the square
+駐車場|ちゅうしゃじょう|=the parking lot
+ホテル||=the hotel
+レストラン||=the restaurant
+[n:land]
+日本|にほん|=Japan
+東京|とうきょう|=Tokyo
+京都|きょうと|=Kyoto
+大阪|おおさか|=Osaka
+中国|ちゅうごく|=China
+北海道|ほっかいどう|=Hokkaido
+外国|がいこく|=a foreign country
+田舎|いなか|=the countryside
+アメリカ||=America
+イギリス||=Britain
+[n:food]
+肉|にく|=meat
+魚|さかな|=fish
+牛肉|ぎゅうにく|=beef
+鳥肉|とりにく|=chicken
+豚肉|ぶたにく|=pork
+野菜|やさい|*vegetables
+果物|くだもの|=fruit
+卵|たまご|*eggs
+寿司|すし|=sushi
+刺身|さしみ|=sashimi
+貝|かい|=shellfish
+豆|まめ|*beans
+玉ねぎ|たまねぎ|*onions
+お菓子|おかし|*sweets
+納豆|なっとう|=natto
+お弁当|おべんとう|*boxed lunches
+生魚|なまざかな|=raw fish
+パン||=bread
+りんご||*apples
+ケーキ||=cake
+カレー||=curry
+[n:drink]
+水|みず|=water
+お茶|おちゃ|=tea
+牛乳|ぎゅうにゅう|=milk
+お酒|おさけ|=alcohol
+お湯|おゆ|=hot water
+ビール||=beer
+コーヒー||=coffee
+[n:thing]
+本|ほん|a book
+車|くるま|a car
+花|はな|a flower
+時計|とけい|a watch
+靴|くつ|*shoes
+服|ふく|*clothes
+傘|かさ|an umbrella
+財布|さいふ|a wallet
+写真|しゃしん|a photo
+手紙|てがみ|a letter
+辞書|じしょ|a dictionary
+切手|きって|a stamp
+箱|はこ|a box
+鏡|かがみ|a mirror
+帽子|ぼうし|a hat
+絵|え|a picture
+地図|ちず|a map
+新聞|しんぶん|a newspaper
+雑誌|ざっし|a magazine
+漫画|まんが|a comic book
+机|つくえ|a desk
+毛布|もうふ|a blanket
+人形|にんぎょう|a doll
+絵本|えほん|a picture book
+鍵|かぎ|a key
+自転車|じてんしゃ|a bicycle
+皿|さら|a plate
+刀|かたな|a sword
+指輪|ゆびわ|a ring
+教科書|きょうかしょ|a textbook
+小説|しょうせつ|a novel
+切符|きっぷ|a ticket
+日記|にっき|a diary
+本棚|ほんだな|a bookshelf
+石|いし|a stone
+玉|たま|a ball
+お土産|おみやげ|a souvenir
+電池|でんち|a battery
+手袋|てぶくろ|*gloves
+ペン||a pen
+カード||a card
+シャツ||a shirt
+パソコン||a computer
+[n:animal]
+犬|いぬ|a dog
+猫|ねこ|a cat
+鳥|とり|a bird
+馬|うま|a horse
+牛|うし|a cow
+魚|さかな|a fish
+子犬|こいぬ|a puppy
+子猫|こねこ|a kitten
+虫|むし|a bug
+豚|ぶた|a pig
+羊|ひつじ|a sheep
+象|ぞう|an elephant
+熊|くま|a bear
+金魚|きんぎょ|a goldfish
+[n:veh]
+車|くるま|a car
+電車|でんしゃ|a train
+自転車|じてんしゃ|a bicycle
+地下鉄|ちかてつ|a subway
+バス||a bus
+タクシー||a taxi
+[n:past]
+昨日|きのう|=yesterday
+先週|せんしゅう|=last week
+先月|せんげつ|=last month
+去年|きょねん|=last year
+今朝|けさ|=this morning
+昨夜|さくや|=last night
+夕べ|ゆうべ|=last night
+[n:fut]
+明日|あした|=tomorrow
+来週|らいしゅう|=next week
+来月|らいげつ|=next month
+来年|らいねん|=next year
+今夜|こんや|=tonight
+今度|こんど|=next time
+土曜日|どようび|=on Saturday
+日曜日|にちようび|=on Sunday
+週末|しゅうまつ|=this weekend
+[n:hab]
+毎日|まいにち|=every day
+毎朝|まいあさ|=every morning
+毎週|まいしゅう|=every week
+毎年|まいとし|=every year
+毎月|まいつき|=every month
+毎晩|まいばん|=every night
+時々|ときどき|=sometimes
+[n:study]
+日本語|にほんご|=Japanese
+英語|えいご|=English
+中国語|ちゅうごくご|=Chinese
+漢字|かんじ|=kanji
+文学|ぶんがく|=literature
+数学|すうがく|=math
+歴史|れきし|=history
+音楽|おんがく|=music
+科学|かがく|=science
+化学|かがく|=chemistry
+法律|ほうりつ|=law
+経済|けいざい|=economics
+医学|いがく|=medicine
+美術|びじゅつ|=art
+文法|ぶんぽう|=grammar
+[n:lang]
+日本語|にほんご|=Japanese
+英語|えいご|=English
+中国語|ちゅうごくご|=Chinese
+[n:nat]
+山|やま|=the mountain
+川|かわ|=the river
+海|うみ|=the sea
+空|そら|=the sky
+月|つき|=the moon
+星|ほし|*the stars
+花|はな|*the flowers
+雪|ゆき|=the snow
+雲|くも|*the clouds
+森|もり|=the forest
+池|いけ|=the pond
+湖|みずうみ|=the lake
+島|しま|=the island
+火山|かざん|=the volcano
+青空|あおぞら|=the blue sky
+夕日|ゆうひ|=the setting sun
+花火|はなび|*the fireworks
+橋|はし|=the bridge
+城|しろ|=the castle
+[n:topic]
+仕事|しごと|=work
+家族|かぞく|=family
+勉強|べんきょう|=studying
+音楽|おんがく|=music
+文化|ぶんか|=culture
+歴史|れきし|=history
+平和|へいわ|=peace
+運動|うんどう|=exercise
+健康|けんこう|=health
+時間|じかん|=time
+お金|おかね|=money
+会話|かいわ|=conversation
+自由|じゆう|=freedom
+心|こころ|=the heart
+計画|けいかく|=planning
+生活|せいかつ|=daily life
+政治|せいじ|=politics
+自然|しぜん|=nature
+世界|せかい|=the world
+未来|みらい|=the future
+言葉|ことば|*words
+安全|あんぜん|=safety
+協力|きょうりょく|=cooperation
+教育|きょういく|=education
+愛|あい|=love
+経験|けいけん|=experience
+練習|れんしゅう|=practice
+発音|はつおん|=pronunciation
+約束|やくそく|*promises
+努力|どりょく|=effort
+習慣|しゅうかん|*habits
+科学|かがく|=science
+天気|てんき|=the weather
+水|みず|=water
+土|つち|=soil
+力|ちから|=strength
+字|じ|=handwriting
+[n:sport]
+野球|やきゅう|=baseball
+水泳|すいえい|=swimming
+柔道|じゅうどう|=judo
+相撲|すもう|=sumo
+音楽|おんがく|=music
+映画|えいが|*movies
+旅行|りょこう|=traveling
+料理|りょうり|=cooking
+読書|どくしょ|=reading
+花火|はなび|*fireworks
+漫画|まんが|=manga
+歌|うた|*songs
+散歩|さんぽ|*walks
+海|うみ|=the sea
+山|やま|*the mountains
+雪|ゆき|=snow
+夏|なつ|=summer
+冬|ふゆ|=winter
+春|はる|=spring
+秋|あき|=fall
+祭り|まつり|*festivals
+ゲーム||*video games
+テレビ||=TV
+[n:other]
+家|いえ|a house
+部屋|へや|a room
+町|まち|a town
+村|むら|a village
+国|くに|a country
+木|き|a tree
+人|ひと|a person
+手|て|*hands
+目|め|*eyes
+耳|みみ|*ears
+足|あし|*legs
+口|くち|a mouth
+声|こえ|a voice
+顔|かお|a face
+髪|かみ|=hair
+毛|け|=fur
+話|はなし|a story
+問題|もんだい|a problem
+道|みち|a road
+風|かぜ|a wind
+雨|あめ|=rain
+映画|えいが|a movie
+歌|うた|a song
+仕事|しごと|a job
+言葉|ことば|a word
+文|ぶん|a sentence
+試験|しけん|an exam
+宿題|しゅくだい|=homework
+会議|かいぎ|a meeting
+庭|にわ|a garden
+窓|まど|a window
+門|もん|a gate
+糸|いと|=thread
+竹|たけ|=bamboo
+番組|ばんぐみ|a TV show
+曲|きょく|a tune
+旅行|りょこう|a trip
+建物|たてもの|a building
+料理|りょうり|a dish
+荷物|にもつ|=luggage
+
+[i]
+大きい|おおきい|big: 犬 車 家 箱 川 町 魚 花 木 石 玉 国 目 口 声 寺 島 橋 公園 部屋 皿 熊
+小さい|ちいさい|small: 犬 車 家 箱 町 村 鳥 虫 石 島 部屋 手 声 字 花 店 池 国 子猫
+高い|たかい|expensive: 車 本 肉 魚 靴 服 時計 店 辞書 鏡 牛肉 刀 切符
+安い|やすい|cheap: 肉 魚 車 本 靴 服 店 米 切符 傘 パソコン
+新しい|あたらしい|new: 車 本 家 靴 服 時計 駅 映画 店 仕事 工場 橋 地図 机 パソコン 教科書
+古い|ふるい|old: 本 寺 家 町 車 写真 地図 橋 時計 映画 歌 靴 門 刀 新聞 城
+白い|しろい|white: 犬 車 花 鳥 雲 馬 シャツ 紙 猫 石 毛
+赤い|あかい|red: 車 花 傘 糸 靴 魚 門 鳥 箱 金魚
+青い|あおい|blue: 車 花 傘 鳥 目 空 海 シャツ 帽子
+黒い|くろい|black: 犬 猫 車 靴 髪 傘 服 雲 馬 鳥
+広い|ひろい|spacious: 部屋 家 公園 庭 道 教室 駅 海
+長い|ながい|long: 髪 川 道 橋 話 手紙 足 映画 試験 会議 文
+短い|みじかい|short: 髪 手紙 文 映画 話 足 会議 試験
+太い|ふとい|thick: 木 糸 竹 足 声
+細い|ほそい|thin: 道 糸 竹 足 木 指輪
+重い|おもい|heavy: 箱 石 荷物 辞書 本 机 玉
+軽い|かるい|light: 箱 荷物 靴 自転車 毛布
+強い|つよい|strong: 人 風 犬 選手 馬
+弱い|よわい|weak: 人 風 声 犬
+早い|はやい|early: 電車 バス 新幹線
+速い|はやい|fast: 車 馬 電車 船 自転車 飛行機
+遅い|おそい|slow: 電車 バス 船 車 パソコン
+暗い|くらい|dark: 部屋 道 家 森 教室 話
+明るい|あかるい|bright: 部屋 月 店 教室 子供 家
+美しい|うつくしい|beautiful: 花 山 海 空 絵 湖 城 月 声 言葉 鳥 庭 島
+面白い|おもしろい|interesting: 本 映画 話 人 漫画 小説 雑誌 番組 仕事 絵本
+楽しい|たのしい|fun: 旅行 仕事 歌 話 学校 映画 曲
+難しい|むずかしい|difficult: 本 問題 漢字 試験 仕事 言葉 曲
+易しい|やさしい|easy: 本 問題 漢字 試験 文 曲
+優しい|やさしい|kind: 人 先生 医者 店員 声
+悲しい|かなしい|sad: 話 映画 歌 曲 小説 目
+怖い|こわい|scary: 犬 話 映画 先生 人 顔 熊
+若い|わかい|young: 先生 医者 人 社長 作家 画家 選手
+寒い|さむい|cold: 部屋 国 家 教室 森
+暑い|あつい|hot: 部屋 国 教室 工場
+熱い|あつい|hot: お茶 お湯 コーヒー 料理 皿
+冷たい|つめたい|cold: 水 お茶 風 手 牛乳 ビール
+暖かい|あたたかい|warm: 部屋 国 服 家 毛布 手袋
+温かい|あたたかい|warm: お茶 料理 牛乳 ご飯
+甘い|あまい|sweet: 果物 お菓子 お茶 ケーキ りんご コーヒー
+辛い|からい|spicy: 料理 カレー
+苦い|にがい|bitter: 薬 お茶 コーヒー
+近い|ちかい|close: 駅 学校 店 病院 銀行 空港
+遠い|とおい|far: 駅 学校 国 店 空港 村
+深い|ふかい|deep: 川 池 海 森 湖 雪
+浅い|あさい|shallow: 川 池 海
+正しい|ただしい|correct: 発音 字 漢字 文法 言葉
+丸い|まるい|round: 石 皿 顔 鏡 箱 机
+厚い|あつい|thick: 本 辞書 雲 毛布 肉
+薄い|うすい|thin: 本 雑誌 毛布 紙 服 肉
+危ない|あぶない|dangerous: 道 橋 仕事 川 熊
+[na]
+静か|しずか|quiet: 部屋 町 村 公園 図書館 寺 森 人 湖 教室
+元気|げんき|energetic: 子供 犬 人 子犬 馬 声
+有名|ゆうめい|famous: 先生 寺 店 作家 画家 歌手 人 選手 絵 城 歌 本
+親切|しんせつ|kind: 人 先生 医者 店員 駅員 警官
+大切|たいせつ|important: 本 手紙 写真 人 時計 仕事 言葉 話
+大事|だいじ|important: 話 仕事 会議 手紙 試験 問題
+大変|たいへん|tough: 仕事 問題 旅行 試験
+簡単|かんたん|simple: 問題 料理 仕事 試験 言葉 曲
+便利|べんり|convenient: 駅 店 車 辞書 町 本 カード パソコン
+不便|ふべん|inconvenient: 町 村 駅 
+安全|あんぜん|safe: 町 国 道 車 橋
+危険|きけん|dangerous: 道 仕事 川 山 橋
+自由|じゆう|free: 国 人
+丁寧|ていねい|polite: 言葉 手紙 店員 人
+特別|とくべつ|special: 料理 人 部屋 服 写真
+立派|りっぱ|splendid: 家 寺 門 建物 城 刀 橋
+自然|しぜん|natural: 言葉 文 声 発音
+正直|しょうじき|honest: 人 子供
+変|へん|strange: 人 話 声 顔 名前 映画
+重要|じゅうよう|important: 問題 会議 仕事 文 
+複雑|ふくざつ|complicated: 問題 話 仕事 文 機械
+幸せ|しあわせ|happy: 人 家族 国
+平和|へいわ|peaceful: 国 町 村 世界
+豊か|ゆたか|rich: 国 森 海 土
+新鮮|しんせん|fresh: 魚 野菜 果物 牛乳 卵
+きれい||pretty: 花 部屋 声 海 人 庭 空 服 字
+[n:other]
+紙|かみ|=paper
+薬|くすり|=medicine
+ご飯|ごはん|=rice
+名前|なまえ|a name
+機械|きかい|a machine
+
+[v]
+食べる|たべる|1
+飲む|のむ|5
+見る|みる|1
+読む|よむ|5
+書く|かく|5
+買う|かう|5
+売る|うる|5
+作る|つくる|5
+使う|つかう|5
+聞く|きく|5
+話す|はなす|5
+教える|おしえる|1
+習う|ならう|5
+学ぶ|まなぶ|5
+覚える|おぼえる|1
+調べる|しらべる|1
+考える|かんがえる|1
+開ける|あける|1
+閉める|しめる|1
+切る|きる|5
+洗う|あらう|5
+着る|きる|1
+脱ぐ|ぬぐ|5
+撮る|とる|5
+取る|とる|5
+持つ|もつ|5
+待つ|まつ|5
+呼ぶ|よぶ|5
+運ぶ|はこぶ|5
+送る|おくる|5
+返す|かえす|5
+貸す|かす|5
+借りる|かりる|1
+渡す|わたす|5
+渡る|わたる|5
+歌う|うたう|5
+弾く|ひく|5
+引く|ひく|5
+押す|おす|5
+消す|けす|5
+付ける|つける|1
+決める|きめる|1
+始める|はじめる|1
+続ける|つづける|1
+止める|とめる|1
+辞める|やめる|1
+変える|かえる|1
+直す|なおす|5
+出す|だす|5
+入れる|いれる|1
+上げる|あげる|1
+下げる|さげる|1
+曲げる|まげる|1
+投げる|なげる|1
+打つ|うつ|5
+拾う|ひろう|5
+集める|あつめる|1
+数える|かぞえる|1
+比べる|くらべる|1
+選ぶ|えらぶ|5
+育てる|そだてる|1
+植える|うえる|1
+飼う|かう|5
+焼く|やく|5
+温める|あたためる|1
+混ぜる|まぜる|1
+並べる|ならべる|1
+飾る|かざる|5
+磨く|みがく|5
+建てる|たてる|1
+描く|かく|5
+探す|さがす|5
+見せる|みせる|1
+見つける|みつける|1
+助ける|たすける|1
+手伝う|てつだう|5
+守る|まもる|5
+起こす|おこす|5
+運転する|うんてんする|s
+勉強する|べんきょうする|s
+練習する|れんしゅうする|s
+説明する|せつめいする|s
+準備する|じゅんびする|s
+予約する|よやくする|s
+注文する|ちゅうもんする|s
+掃除する|そうじする|s
+洗濯する|せんたくする|s
+料理する|りょうりする|s
+研究する|けんきゅうする|s
+紹介する|しょうかいする|s
+発表する|はっぴょうする|s
+計画する|けいかくする|s
+確認する|かくにんする|s
+用意する|よういする|s
+案内する|あんないする|s
+予習する|よしゅうする|s
+復習する|ふくしゅうする|s
+利用する|りようする|s
+行く|いく|5
+来る|くる|k
+帰る|かえる|5
+入る|はいる|5
+出る|でる|1
+着く|つく|5
+乗る|のる|5
+降りる|おりる|1
+登る|のぼる|5
+戻る|もどる|5
+寄る|よる|5
+住む|すむ|5
+泊まる|とまる|5
+集まる|あつまる|5
+座る|すわる|5
+通う|かよう|5
+近づく|ちかづく|5
+引っ越す|ひっこす|5
+寝る|ねる|1
+起きる|おきる|1
+休む|やすむ|5
+働く|はたらく|5
+歩く|あるく|5
+走る|はしる|5
+泳ぐ|およぐ|5
+遊ぶ|あそぶ|5
+立つ|たつ|5
+笑う|わらう|5
+泣く|なく|5
+急ぐ|いそぐ|5
+会う|あう|5
+出かける|でかける|1
+結婚する|けっこんする|s
+運動する|うんどうする|s
+電話する|でんわする|s
+散歩する|さんぽする|s
+旅行する|りょこうする|s
+食事する|しょくじする|s
+参加する|さんかする|s
+出発する|しゅっぱつする|s
+外出する|がいしゅつする|s
+入学する|にゅうがくする|s
+入院する|にゅういんする|s
+留学する|りゅうがくする|s
+見学する|けんがくする|s
+相談する|そうだんする|s
+質問する|しつもんする|s
+早起きする|はやおきする|s
+踊る|おどる|5
+謝る|あやまる|5
+頼む|たのむ|5
+答える|こたえる|1
+触る|さわる|5
+忘れる|わすれる|1
+落とす|おとす|5
+壊す|こわす|5
+割る|わる|5
+失う|うしなう|5
+間違える|まちがえる|1
+汚す|よごす|5
+遅れる|おくれる|1
+転ぶ|ころぶ|5
+落ちる|おちる|1
+負ける|まける|1
+寝坊する|ねぼうする|s
+失敗する|しっぱいする|s
+降る|ふる|5
+止む|やむ|5
+晴れる|はれる|1
+開く|あく|5
+閉まる|しまる|5
+始まる|はじまる|5
+終わる|おわる|5
+止まる|とまる|5
+消える|きえる|1
+付く|つく|5
+割れる|われる|1
+倒れる|たおれる|1
+増える|ふえる|1
+減る|へる|5
+上がる|あがる|5
+下がる|さがる|5
+鳴る|なる|5
+咲く|さく|5
+吹く|ふく|5
+売れる|うれる|1
+変わる|かわる|5
+治る|なおる|5
+直る|なおる|5
+届く|とどく|5
+決まる|きまる|5
+落ち着く|おちつく|5
+死ぬ|しぬ|5
+流れる|ながれる|1
+動く|うごく|5
+凍る|こおる|5
+溶ける|とける|1
+沈む|しずむ|5
+昇る|のぼる|5
+続く|つづく|5
+褒める|ほめる|1
+叱る|しかる|5
+誘う|さそう|5
+注意する|ちゅういする|s
+無視する|むしする|s
+招待する|しょうたいする|s
+追う|おう|5
+殴る|なぐる|5
+支える|ささえる|1
+
+[vt]
+薬を飲む = take medicine
+水を飲む = drink water
+お茶を飲む = drink tea
+牛乳を飲む = drink milk
+お酒を飲む = drink alcohol
+コーヒーを飲む = drink coffee
+肉を食べる = eat meat
+魚を食べる = eat fish
+野菜を食べる = eat vegetables
+果物を食べる = eat fruit
+朝ご飯を食べる = eat breakfast
+昼ご飯を食べる = eat lunch
+晩ご飯を食べる = eat dinner
+お弁当を食べる = eat a boxed lunch
+寿司を食べる = eat sushi
+本を読む = read a book
+新聞を読む = read the newspaper
+手紙を読む = read a letter
+漫画を読む = read manga
+小説を読む = read a novel
+雑誌を読む = read a magazine
+手紙を書く = write a letter
+字を書く = write characters
+漢字を書く = write kanji
+日記を書く = write in a diary
+作文を書く = write an essay
+名前を書く = write a name
+映画を見る = watch a movie
+テレビを見る = watch TV
+花火を見る = watch the fireworks
+空を見る = look at the sky
+月を見る = look at the moon
+山を見る = look at the mountain
+花を見る = look at the flowers
+写真を見る = look at photos
+地図を見る = look at a map
+絵を見る = look at a picture
+音楽を聞く = listen to music
+話を聞く = listen to a story
+ラジオを聞く = listen to the radio
+車を買う = buy a car
+本を買う = buy a book
+花を買う = buy flowers
+服を買う = buy clothes
+靴を買う = buy shoes
+米を買う = buy rice
+切手を買う = buy a stamp
+切符を買う = buy a ticket
+土地を買う = buy land
+お土産を買う = buy a souvenir
+家を売る = sell a house
+車を売る = sell a car
+料理を作る = make a dish
+朝ご飯を作る = make breakfast
+お弁当を作る = make a boxed lunch
+人形を作る = make a doll
+友達を作る = make friends
+計画を作る = make a plan
+辞書を使う = use a dictionary
+お金を使う = spend money
+機械を使う = use a machine
+日本語を話す = speak Japanese
+英語を話す = speak English
+日本語を教える = teach Japanese
+英語を教える = teach English
+道を教える = give directions
+数学を教える = teach math
+日本語を習う = learn Japanese
+字を習う = learn characters
+歴史を学ぶ = study history
+文学を学ぶ = study literature
+漢字を覚える = memorize kanji
+名前を覚える = remember a name
+言葉を覚える = learn words
+住所を調べる = look up an address
+意味を調べる = look up the meaning
+答えを考える = think of an answer
+名前を考える = think of a name
+窓を開ける = open the window
+箱を開ける = open the box
+門を開ける = open the gate
+店を開ける = open the store
+窓を閉める = close the window
+門を閉める = close the gate
+店を閉める = close the store
+肉を切る = cut the meat
+紙を切る = cut the paper
+木を切る = cut down a tree
+糸を切る = cut the thread
+髪を切る = cut * hair
+手を洗う = wash * hands
+顔を洗う = wash * face
+車を洗う = wash the car
+皿を洗う = wash the dishes
+足を洗う = wash * feet
+服を着る = put on clothes
+着物を着る = wear a kimono
+靴を脱ぐ = take off * shoes
+服を脱ぐ = take off * clothes
+写真を撮る = take a photo
+映画を撮る = make a film
+塩を取る = get the salt
+荷物を持つ = carry the luggage
+箱を持つ = hold the box
+傘を持つ = hold an umbrella
+バスを待つ = wait for the bus
+友達を待つ = wait for * friend
+電車を待つ = wait for the train
+医者を呼ぶ = call a doctor
+友達を呼ぶ = call * friend over
+タクシーを呼ぶ = call a taxi
+箱を運ぶ = carry the box
+荷物を運ぶ = carry the luggage
+石を運ぶ = carry stones
+手紙を送る = send a letter
+荷物を送る = send a package
+お金を送る = send money
+本を返す = return the book
+お金を返す = pay back the money
+傘を貸す = lend an umbrella
+お金を貸す = lend money
+本を借りる = borrow a book
+お金を借りる = borrow money
+橋を渡る = cross the bridge
+川を渡る = cross the river
+道を渡る = cross the road
+歌を歌う = sing a song
+ピアノを弾く = play the piano
+糸を引く = pull the thread
+ドアを引く = pull the door
+ドアを押す = push the door
+車を押す = push the car
+火を消す = put out the fire
+電気を消す = turn off the light
+字を消す = erase the letters
+電気を付ける = turn on the light
+名前を付ける = give a name
+日を決める = decide on a day
+時間を決める = decide on a time
+仕事を始める = start work
+勉強を始める = start studying
+練習を始める = start practicing
+仕事を続ける = keep working
+勉強を続ける = keep studying
+車を止める = stop the car
+仕事を辞める = quit * job
+会社を辞める = quit the company
+計画を変える = change the plan
+名前を変える = change * name
+髪型を変える = change * hairstyle
+車を直す = fix the car
+時計を直す = fix the clock
+字を直す = correct the characters
+手を出す = hold out * hand
+本を出す = take out the book
+手紙を出す = mail a letter
+宿題を出す = hand in the homework
+大声を出す = shout
+手を上げる = raise * hand
+音を下げる = turn down the sound
+頭を下げる = bow * head
+玉を投げる = throw a ball
+石を投げる = throw a stone
+玉を打つ = hit a ball
+石を拾う = pick up a stone
+貝を拾う = pick up shells
+切手を集める = collect stamps
+お金を集める = collect money
+石を集める = collect stones
+人を集める = gather people
+お金を数える = count the money
+星を数える = count the stars
+値段を比べる = compare prices
+服を選ぶ = choose clothes
+色を選ぶ = choose a color
+花を育てる = grow flowers
+野菜を育てる = grow vegetables
+木を植える = plant a tree
+肉を焼く = grill meat
+魚を焼く = grill fish
+お茶を温める = warm up the tea
+机を並べる = line up the desks
+皿を並べる = set out the plates
+花を飾る = put out flowers
+歯を磨く = brush * teeth
+家を建てる = build a house
+寺を建てる = build a temple
+絵を描く = draw a picture
+鍵を探す = look for the key
+仕事を探す = look for a job
+写真を見せる = show a photo
+答えを見つける = find the answer
+仕事を見つける = find a job
+人を助ける = help people
+仕事を手伝う = help with the work
+約束を守る = keep * promise
+家を守る = protect the house
+車を運転する = drive a car
+日本語を勉強する = study Japanese
+漢字を勉強する = study kanji
+数学を勉強する = study math
+歴史を勉強する = study history
+文法を勉強する = study grammar
+発音を練習する = practice pronunciation
+漢字を練習する = practice kanji
+意味を説明する = explain the meaning
+理由を説明する = explain the reason
+食事を準備する = prepare a meal
+部屋を予約する = reserve a room
+席を予約する = reserve a seat
+料理を注文する = order a dish
+お茶を注文する = order tea
+部屋を掃除する = clean the room
+教室を掃除する = clean the classroom
+服を洗濯する = wash the clothes
+魚を料理する = cook the fish
+科学を研究する = research science
+虫を研究する = research insects
+家族を紹介する = introduce * family
+友達を紹介する = introduce * friend
+計画を発表する = announce the plan
+旅行を計画する = plan a trip
+時間を確認する = check the time
+お茶を用意する = get tea ready
+町を案内する = show people around the town
+図書館を利用する = use the library
+工場を見学する = tour the factory
+授業を復習する = review the lesson
+[vm]
+学校に行く = go to school
+大学に行く = go to the university
+山に行く = go to the mountains
+海に行く = go to the sea
+病院に行く = go to the hospital
+図書館に行く = go to the library
+公園に行く = go to the park
+銀行に行く = go to the bank
+寺に行く = go to the temple
+東京に行く = go to Tokyo
+日本に行く = go to Japan
+外国に行く = go to a foreign country
+田舎に帰る = go back to * hometown
+国に帰る = go back to * country
+家に帰る = go home
+会社に戻る = go back to the office
+席に戻る = go back to * seat
+学校に戻る = go back to school
+電車に乗る = get on the train
+バスに乗る = get on the bus
+船に乗る = get on the ship
+馬に乗る = ride a horse
+自転車に乗る = ride a bicycle
+飛行機に乗る = get on the plane
+山に登る = climb a mountain
+木に登る = climb a tree
+部屋に入る = go into the room
+お風呂に入る = take a bath
+店に入る = go into the store
+大学に入る = get into college
+会社に入る = join a company
+駅に集まる = gather at the station
+広場に集まる = gather in the square
+本屋に寄る = stop by the bookstore
+店に寄る = stop by the store
+東京に引っ越す = move to Tokyo
+席に座る = sit in * seat
+大学に入学する = enter college
+[vi]
+バスを降りる = get off the bus
+電車を降りる = get off the train
+家を出る = leave the house
+部屋を出る = leave the room
+会議に出る = attend the meeting
+試合に出る = play in the match
+授業に出る = attend class
+友達に会う = meet * friend
+先生に会う = meet the teacher
+家族に会う = see * family
+友達に電話する = call * friend
+先生に相談する = ask the teacher for advice
+先生に質問する = ask the teacher a question
+友達と遊ぶ = play with * friend
+公園で遊ぶ = play in the park
+川で遊ぶ = play in the river
+外で遊ぶ = play outside
+海で泳ぐ = swim in the sea
+川で泳ぐ = swim in the river
+会社で働く = work at a company
+工場で働く = work at a factory
+銀行で働く = work at a bank
+外国で働く = work in a foreign country
+公園を歩く = walk in the park
+道を歩く = walk down the road
+公園を走る = run in the park
+公園を散歩する = take a walk in the park
+外国を旅行する = travel abroad
+外国に留学する = study abroad
+会議に参加する = take part in the meeting
+大会に参加する = take part in the tournament
+質問に答える = answer the question
+仕事を休む = take the day off work
+学校を休む = stay home from school
+寝る = sleep
+起きる = get up
+休む = rest
+歩く = walk
+走る = run
+泳ぐ = swim
+急ぐ = hurry
+働く = work
+遊ぶ = play
+踊る = dance
+笑う = laugh
+出かける = go out
+立つ = stand up
+座る = sit down
+運動する = exercise
+散歩する = take a walk
+旅行する = travel
+食事する = have a meal
+料理する = cook
+早起きする = get up early
+出発する = set off
+外出する = go out
+結婚する = get married
+[vst]
+町に住む = live in the town
+東京に住む = live in Tokyo
+外国に住む = live in a foreign country
+田舎に住む = live in the countryside
+学校に通う = attend school
+大学に通う = attend college
+犬を飼う = have a dog
+猫を飼う = have a cat
+鳥を飼う = have a bird
+[vo]
+宿題を忘れる = forget * homework
+名前を忘れる = forget the name
+傘を忘れる = forget * umbrella
+財布を忘れる = forget * wallet
+約束を忘れる = forget * promise
+言葉を忘れる = forget the word
+財布を落とす = drop * wallet
+お金を落とす = drop some money
+皿を落とす = drop a plate
+皿を割る = break a plate
+窓を割る = break the window
+鏡を割る = break the mirror
+時計を壊す = break the clock
+機械を壊す = break the machine
+お金を失う = lose money
+友達を失う = lose a friend
+道を間違える = take the wrong road
+答えを間違える = get the answer wrong
+服を汚す = get * clothes dirty
+学校に遅れる = get to school late
+会社に遅れる = get to work late
+電車に遅れる = miss the train
+試合に負ける = lose the match
+試験に落ちる = fail the exam
+試験に失敗する = fail the exam
+寝坊する = oversleep
+転ぶ = fall down
+[ev]
+雨が降る = it/rain
+雪が降る = it/snow
+電車が来る = the train/come
+バスが来る = the bus/come
+電車が止まる = the train/stop
+車が止まる = the car/stop
+時計が止まる = the clock/stop
+友達が来る = my friend/come
+先生が来る = the teacher/come
+客が来る = a guest/come
+父が帰る = my father/come home
+雨が止む = the rain/stop
+風が止む = the wind/stop
+空が晴れる = the sky/clear up
+窓が開く = the window/open
+門が開く = the gate/open
+店が開く = the store/open
+門が閉まる = the gate/close
+店が閉まる = the store/close
+授業が始まる = class/start
+試合が始まる = the match/start
+仕事が始まる = work/start
+会議が始まる = the meeting/start
+映画が始まる = the movie/start
+授業が終わる = class/end
+試合が終わる = the match/end
+仕事が終わる = work/end
+会議が終わる = the meeting/end
+電気が消える = the light/go out
+火が消える = the fire/go out
+電気が付く = the light/come on
+皿が割れる = the plate/break
+窓が割れる = the window/break
+木が倒れる = the tree/fall over
+人口が増える = the population/grow
+人口が減る = the population/shrink
+客が増える = the number of customers/grow
+客が減る = the number of customers/shrink
+仕事が増える = the workload/grow
+気温が上がる = the temperature/rise
+気温が下がる = the temperature/drop
+値段が上がる = the price/go up
+値段が下がる = the price/go down
+電話が鳴る = the phone/ring
+花が咲く = the flower/bloom
+風が吹く = the wind/blow
+本が売れる = the book/sell
+計画が変わる = the plan/change
+天気が変わる = the weather/change
+病気が治る = the illness/get better
+車が直る = the car/get fixed
+手紙が届く = the letter/arrive
+荷物が届く = the package/arrive
+月が出る = the moon/come out
+夕日が沈む = the evening sun/set
+船が着く = the ship/arrive
+電車が着く = the train/arrive
+電車が動く = the train/move
+機械が動く = the machine/work
+池が凍る = the pond/freeze
+雪が溶ける = the snow/melt
+話が続く = the story/continue
+[r]
+呼ぶ = call
+褒める = praise
+叱る = scold
+笑う = laugh at
+見る = see
+助ける = save
+起こす = wake up
+止める = stop
+誘う = invite
+注意する = warn
+招待する = invite
+追う = chase
+押す = push
+[n:obj]
+ラジオ||=radio
+ドア||=door
+ピアノ||=piano
+朝ご飯|あさごはん|=breakfast
+昼ご飯|ひるごはん|=lunch
+晩ご飯|ばんごはん|=dinner
+作文|さくぶん|=essay
+土地|とち|=land
+住所|じゅうしょ|=address
+意味|いみ|=meaning
+答え|こたえ|=answer
+着物|きもの|=kimono
+塩|しお|=salt
+年|とし|=age
+火|ひ|=fire
+電気|でんき|=light
+日|ひ|=day
+髪型|かみがた|=hairstyle
+大声|おおごえ|=loud voice
+音|おと|=sound
+頭|あたま|=head
+人口|じんこう|=population
+値段|ねだん|=price
+色|いろ|=color
+歯|は|=tooth
+理由|りゆう|=reason
+食事|しょくじ|=meal
+席|せき|=seat
+授業|じゅぎょう|=class
+お風呂|おふろ|=bath
+外|そと|=outside
+電話|でんわ|=phone
+試合|しあい|=match
+大会|たいかい|=tournament
+質問|しつもん|=question
+客|きゃく|=guest
+気温|きおん|=temperature
+病気|びょうき|=illness
+[n:role]
+中学生|ちゅうがくせい|a middle school student
+高校生|こうこうせい|a high school student
+小学生|しょうがくせい|an elementary school student
+大人|おとな|an adult
+子供|こども|a child
+王子|おうじ|a prince
+王女|おうじょ|a princess
+女王|じょおう|a queen
+作者|さくしゃ|=the author
+主人公|しゅじんこう|=the main character
+友達|ともだち|a friend
+先生|せんせい|a teacher
+天才|てんさい|a genius
+外国人|がいこくじん|a foreigner
+両親|りょうしん|*my parents
+[n:grown]
+田中さん|たなかさん|=Tanaka
+山田さん|やまださん|=Yamada
+友達|ともだち|=my friend
+友人|ゆうじん|=my friend
+父|ちち|=my father
+母|はは|=my mother
+兄|あに|=my older brother
+姉|あね|=my older sister
+祖父|そふ|=my grandfather
+祖母|そぼ|=my grandmother
+息子|むすこ|=my son
+娘|むすめ|=my daughter
+妻|つま|=my wife
+夫|おっと|=my husband
+男の人|おとこのひと|=the man
+女の人|おんなのひと|=the woman
+先輩|せんぱい|=my senior
+後輩|こうはい|=my junior
+隣の人|となりのひと|=the person next door
+彼|かれ|=he
+彼女|かのじょ|=she
+[n:far]
+船|ふね|a ship
+飛行機|ひこうき|a plane
+[n:rail]
+新幹線|しんかんせん|a bullet train
+電車|でんしゃ|a train
+車|くるま|a car
+[n:dom]
+東京|とうきょう|=Tokyo
+京都|きょうと|=Kyoto
+大阪|おおさか|=Osaka
+[n:small]
+犬|いぬ|a dog
+猫|ねこ|a cat
+子犬|こいぬ|a puppy
+子猫|こねこ|a kitten
+魚|さかな|a fish
+金魚|きんぎょ|a goldfish
+虫|むし|a bug
+[n:room]
+教室|きょうしつ|=the classroom
+店|みせ|=the store
+図書館|としょかん|=the library
+銀行|ぎんこう|=the bank
+喫茶店|きっさてん|=the coffee shop
+食堂|しょくどう|=the cafeteria
+美術館|びじゅつかん|=the art museum
+映画館|えいがかん|=the movie theater
+教会|きょうかい|=the church
+体育館|たいいくかん|=the gym
+会社|かいしゃ|=the office
+本屋|ほんや|=the bookstore
+病院|びょういん|=the hospital
+部屋|へや|=the room
+寺|てら|=the temple
+森|もり|=the forest
+ホテル||=the hotel
+レストラン||=the restaurant
+[n:other]
+米|こめ|=rice

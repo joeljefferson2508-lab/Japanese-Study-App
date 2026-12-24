@@ -163,7 +163,7 @@
     const [a, b] = PAIRS[tag], out = [];
     for (const t of D.twins[tag] || []) if (isOpen(t[6])) for (const [i, j] of [[0, 3], [3, 0]]) { const jp = unmark(t[i]); if (fits(jp)) out.push({ src: t[i], jp, en: t[i + 1], why: D.rules[t[i + 2]], rule: t[i + 2], lid: t[6], twin: fits(unmark(t[j])) ? [t[j], t[j + 1], D.rules[t[j + 2]]] : null }); }
     const have = new Set(out.map(x => plain(x.jp))), DR = window.DRILLS || {};
-    for (const lid in DR) if (isOpen(lid)) for (const [src, en, wrong, p] of DR[lid].e) {
+    for (const lid in DR) if (isOpen(lid)) for (const [src, en, wrong, p] of DR[lid].e.concat(window.mySentences ? window.mySentences(lid) : [])) {
       const m = src.match(/\[[^\]]+\]/g); if (!m || m.length !== 1) continue; const c = m[0].slice(1, -1), other = c === a ? b : c === b ? a : null;
       if (!other || !wrong.includes(other)) continue; const jp = unmark(src); if (have.has(plain(jp)) || !fits(jp)) continue; have.add(plain(jp));
       out.push({ src, jp, en, why: p >= 0 ? DR[lid].p[p][1] : '', rule: 'bank', lid, twin: null });

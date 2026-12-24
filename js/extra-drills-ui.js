@@ -102,7 +102,7 @@ window.ExtraDrills = function (app) {
   // ---------- conjugation ----------
   function conj(focus) {
     const sc = drillScope(-1), all = X.formsFor(sc.taught), d = load(), depth = d.depth || 'both';
-    const words = Conj.WORDS.filter(w => sc.known(w[0]));
+    const words = Conj.all().filter(w => sc.known(w[0]));
     const okW = f => words.filter(w => (w[1] === 'a') === f.isA && Conj.okWith(w, f.ops));
     const forms = all.filter(f => okW(f).length);
     main.innerHTML = `${crumb('#drill', 'Drills')}<h1>Conjugation</h1>`;

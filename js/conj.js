@@ -143,19 +143,24 @@
   }
   const kana = s => s.replace(/\{([^|}]+)\|([^}]+)\}/g, '$2');
   const dist = (a, b) => { const x = new Set(a), y = new Set(b); let d = 0; x.forEach(o => { if (!y.has(o)) d++; }); y.forEach(o => { if (!x.has(o)) d++; }); return d; };
-  const usable = (known, groups) => WORDS.filter(w => (groups ? groups.includes(w[1]) && (!groups.includes('t') || w[3]) : true) && known(w[0]));
+  // words the learner knows from WaniKani join the ones above; want(word markup) says how much a word needs practice
+  let mine = [], want = null;
+  const setMine = (list, f) => { const have = new Set(WORDS.map(w => plain(w[0]))); mine = list.filter(w => !have.has(plain(w[0]))); want = f; };
+  const all = () => WORDS.concat(mine);
+  const pickW = ws => { if (!want) return pick(ws); let best = ws[0], bs = -1; for (let k = 0; k < 8; k++) { const w = pick(ws), s = want(plain(w[0])) * Math.random(); if (s > bs) { bs = s; best = w; } } return best; };
+  const usable = (known, groups) => all().filter(w => (groups ? groups.includes(w[1]) && (!groups.includes('t') || w[3]) : true) && known(w[0]));
   // a question on one point of a lesson
   function point(lid, p, o) {
     const d = (POINTS[lid] || {})[p]; if (!d) return null;
-    for (let t = 0; t < 12; t++) { const ws = usable(o.known, d[1]); if (!ws.length) return null; const w = pick(ws), ops = pick(d[0]); if (!okWith(w, ops)) continue; const q = make(w, ops, o); if (q) return q; }
+    for (let t = 0; t < 12; t++) { const ws = usable(o.known, d[1]); if (!ws.length) return null; const w = pickW(ws), ops = pick(d[0]); if (!okWith(w, ops)) continue; const q = make(w, ops, o); if (q) return q; }
     return null;
   }
   // a question that stacks this lesson's form on forms from other finished lessons
   function mix(lid, o) {
     const has = isA => (isA ? ACHAINS : CHAINS).filter(c => c.length > 1 && c.every(x => o.taught(lessonOf(x, isA))) && c.some(x => lessonOf(x, isA) === lid) && new Set(c.map(x => lessonOf(x, isA))).size > 1);
     const vs = has(false), as = has(true); if (!vs.length && !as.length) return null;
-    for (let t = 0; t < 12; t++) { const isA = !vs.length || (as.length && Math.random() < 0.3); const ws = usable(o.known).filter(w => (w[1] === 'a') === isA); if (!ws.length) continue; const w = pick(ws), ops = pick(isA ? as : vs); if (!okWith(w, ops)) continue; const q = make(w, ops, o); if (q) return q; }
+    for (let t = 0; t < 12; t++) { const isA = !vs.length || (as.length && Math.random() < 0.3); const ws = usable(o.known).filter(w => (w[1] === 'a') === isA); if (!ws.length) continue; const w = pickW(ws), ops = pick(isA ? as : vs); if (!okWith(w, ops)) continue; const q = make(w, ops, o); if (q) return q; }
     return null;
   }
-  window.Conj = { build, point, mix, POINTS, CHAINS, ACHAINS, WORDS, OPS, okWith, make, label, lessonOf };
+  window.Conj = { slips, kana, build, point, mix, POINTS, CHAINS, ACHAINS, WORDS, all, setMine, OPS, okWith, make, label, lessonOf };
 })();

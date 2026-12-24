@@ -47,7 +47,13 @@ let toastT; function toast(msg) { let t = document.querySelector('.toast'); if (
 let knownKanji = new Set();
 // studyKanji: every kanji started on WaniKani (learning or learned). Lessons lean on these and pre-teach the rest.
 let studyKanji = new Set(), studyVocab = new Set(), charIndex = null;
-function refreshKnown() { knownKanji = WK.ready ? WK.known(+S.knownStage).kanji : new Set(); const kn = WK.ready ? WK.known(1) : { kanji: new Set(), vocab: new Set() }; studyKanji = kn.kanji; studyVocab = kn.vocab; charIndex = null; }
+function refreshKnown() { knownKanji = WK.ready ? WK.known(+S.knownStage).kanji : new Set(); const kn = WK.ready ? WK.known(1) : { kanji: new Set(), vocab: new Set() }; studyKanji = kn.kanji; studyVocab = kn.vocab; charIndex = null; myStale(); }
+// A word or kanji you just learned on WaniKani counts right away, not only after the next sync
+WK.onItem = a => {
+  const x = WK.subjects.get(a.data.subject_id), c = x && x.data.characters; if (!c || x.object === 'radical' || !(a.data.srs_stage >= 1)) return;
+  const set = x.object === 'kanji' ? studyKanji : studyVocab; if (x.object === 'kanji' && a.data.srs_stage >= +S.knownStage) knownKanji.add(c);
+  if (!set.has(c)) { set.add(c); myStale(); }
+};
 const wkOn = () => WK.ready && studyKanji.size > 0;
 function subjectByChars(ch) {
   if (!charIndex) { charIndex = new Map(); for (const x of WK.subjects.values()) { const c = x.data.characters; if (!c || x.data.hidden_at || x.object === 'radical') continue; const prev = charIndex.get(c); if (!prev || (prev.object === 'kanji' && x.object !== 'kanji')) charIndex.set(c, x); } }
@@ -57,7 +63,7 @@ const isKanji = c => /[一-龯]/.test(c);
 // a word is new if it isn't a WaniKani vocab you've started and it has a kanji you haven't started
 // Words this app has taught you (new-word box of a finished lesson, or answered right in a quick drill) count as known too.
 let taught = new Set(LS.get('taught', []));
-const teach = words => { words.forEach(w => taught.add(w)); LS.set('taught', [...taught]); };
+const teach = words => { const at = LS.get('taughtat', {}), now = Math.floor(Date.now() / 3600000); words.forEach(w => { if (!taught.has(w)) at[w] = now; taught.add(w); }); LS.set('taughtat', at); LS.set('taught', [...taught]); myStale(); };
 const taughtKanji = () => new Set([...taught].join(''));
 const isNewWord = b => wkOn() && !studyVocab.has(b) && !taught.has(b) && [...b].some(c => isKanji(c) && !studyKanji.has(c));
 // Word-level check (data/sentwords.js): a word is known if you've started it as WaniKani vocab or the app taught it.
@@ -91,8 +97,8 @@ function kanaWords(unitId, before) {
   for (const id of ids) for (const [b, m] of KV[id] || []) if (!taught.has(b) && !seen.has(b)) { seen.add(b); out.push({ b, r: '', m, kana: true }); }
   return out;
 }
-// every sentence a lesson shows or asks about: examples, reading, quiz questions and options
-const lessonSentences = l => { const out = []; const walk = o => { if (typeof o === 'string') { if (o.includes('{')) out.push(o); } else if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') for (const k in o) if (!['points', 'core', 'why', 'table', 'title', 'short'].includes(k)) walk(o[k]); }; walk([l.ex, l.read, l.quiz, l.drill, l.ex2, drillSents(l).map(x => x[0])]); return out; };
+// every written sentence a lesson shows or asks about (not the ones made from your words): examples, reading, quiz questions and options
+const lessonSentences = l => { const out = []; const walk = o => { if (typeof o === 'string') { if (o.includes('{')) out.push(o); } else if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') for (const k in o) if (!['points', 'core', 'why', 'table', 'title', 'short'].includes(k)) walk(o[k]); }; walk([l.ex, l.read, l.quiz, l.drill, l.ex2, bankSents(l).map(x => x[0])]); return out; };
 function addWordsFrom(seen, list) { for (const jp of list) for (const [b, r] of sentWords(jp) || []) if (!seen.has(b) && !wordKnown(b)) seen.set(b, { b, r: r || b, ...wordMeaning(b) }); }
 function newWords(l) {
   const kw = kanaWords(l.id, lessonIdx(l.id));
@@ -195,7 +201,7 @@ function lessonJp(jp, lid) {
 const sentChunks = jp => { const ps = sentParts(jp), us = units(jp), out = []; for (const p of ps) { if (p.chunk && p.tag !== 's' || !out.length) out.push({ s: p.s, e: p.e }); else out[out.length - 1].e = p.e; } return out.map((c, k) => ({ k, html: us.filter(u => u.at >= c.s && u.at < c.e).map(u => ruby(u.m)).join(''), text: plain(jp).slice(c.s, c.e) })); };
 // "Build the sentence": tap the pieces in order
 function builderGame(box, list, { onDone } = {}) {
-  const items = sample(list.filter(([jp]) => { const p = sentParts(jp); if (!p) return false; const n = p.filter(x => x.chunk && x.tag !== 's').length; return n >= 3 && n <= 7; }), 5);
+  const items = pickNeed(list.filter(([jp]) => { const p = sentParts(jp); if (!p) return false; const n = p.filter(x => x.chunk && x.tag !== 's').length; return n >= 3 && n <= 7; }), 5);
   if (!items.length) { box.remove(); return; }
   let i = 0, right = 0;
   const chunksOf = sentChunks;
@@ -372,6 +378,7 @@ const exList = (list, lid) => `<ul class="ex ${S.hideEn ? 'hide-en' : ''}">${lis
 const routes = {};
 let cleanup = null;
 function go() {
+  if (myWords.size && Date.now() - myAt > 3600000) myStale(); // a new set of sentences from your words every hour
   if (cleanup) { cleanup(); cleanup = null; }
   TTS.stop();
   const h = (location.hash || '#home').slice(1);
@@ -427,7 +434,7 @@ function knownCard() {
   if (!WK.ready && !v.app.length) return '';
   const col = (label, n, wkn, learning, total, tab) => `<a class="kn" href="#known-${tab}"><span class="k">${label}</span><b>${n.toLocaleString()}</b><small>${learning ? learning + ' learning' : 'None learning now'}</small>${total ? `<div class="meter"><i style="width:${Math.min(100, wkn / total * 100)}%"></i></div><small>${Math.round(wkn / total * 100)}% of WaniKani's ${total.toLocaleString()}</small>` : ''}</a>`;
   return `<h2>What you know</h2><div class="card"><div class="known2">${col('Kanji', k.known.length, k.known.length, k.learning.length, k.total, 'kanji')}${col('Vocabulary', vk, v.known.length, v.learning.length, v.total, 'vocab')}</div>
-    <p class="small mute" style="margin:10px 0 0">Known means Guru or higher on WaniKani${v.app.length ? ', plus words taught in your lessons and stories' : ''}.</p></div>`;
+    <p class="small mute" style="margin:10px 0 0">Known means Guru or higher on WaniKani${v.app.length ? ', plus words taught in your lessons and stories' : ''}.</p>${(n => n ? `<p class="small mute" style="margin:4px 0 0">${n.toLocaleString()} of your words came up in sentences this week.</p>` : '')(usedLately(7))}</div>`;
 }
 let knownState = { f: 'known' };
 routes.known = tab => {
@@ -610,15 +617,7 @@ function dueCheckpoint() { const r = ckptRes(); const k = CKPTS.filter(ckptOpen)
 function ckptRow(i) {
   const k = i; if (!CKPTS.includes(k) || !k) return '';
   const r = ckptRes()[k], open = ckptOpen(k);
-  return `<li class="${r && r.passed ? 'done' : open ? 'next' : ''} ckpt"><a href="#checkpoint-${k}"><span class="num">試</span><span><b>Group ${CKPTS.indexOf(k) + 1} test: lessons 1–${k}</b><br><span class="small mute">${r ? `Best ${r.best}%${r.passed ? ', passed' : ', 80% to pass'}` : open ? 'Ready: grammar, vocabulary, reading, listening, writing and speaking' : `Unlocks after lesson ${k}`}</span></span></a></li>`;
-}
-// Known words to test: kana words taught so far, plus WaniKani vocabulary you've started
-function ckptWords(k) {
-  const out = new Map(), ids = new Set(L.slice(0, k).map(l => l.id));
-  STORIES.forEach(st => { if (lessonIdx(st.after) < k) ids.add('story:' + st.id); });
-  for (const id of ids) for (const [w, m] of (window.KANA_VOCAB || {})[id] || []) out.set(w, m.split(/[;(]/)[0].trim());
-  if (WK.ready) for (const w of studyVocab) { const v = subjectByChars(w); if (v && v.object !== 'kanji') out.set(w, v.data.meanings[0].meaning); }
-  return [...out].map(([w, m]) => ({ w, m }));
+  return `<li class="${r && r.passed ? 'done' : open ? 'next' : ''} ckpt"><a href="#checkpoint-${k}"><span class="num">試</span><span><b>Group ${CKPTS.indexOf(k) + 1} test: lessons 1–${k}</b><br><span class="small mute">${r ? `Best ${r.best}%${r.passed ? ', passed' : ', 80% to pass'}` : open ? 'Ready: grammar, reading, listening, writing and speaking' : `Unlocks after lesson ${k}`}</span></span></a></li>`;
 }
 function ckptQuiz(k) {
   const cov = L.slice(0, k), at = CKPTS[CKPTS.indexOf(k) - 1] || 0, recent = cov.slice(at), earlier = cov.slice(0, at);
@@ -627,16 +626,14 @@ function ckptQuiz(k) {
   for (const l of sample(earlier, 6)) set.add(() => mixQ(l, 1));
   const lines = preferKnown(shuffle(recent.concat(sample(earlier, 6))).flatMap(l => lessonSents(l).map(x => [x[0], x[1], l.id])), 12);
   const pool = cov.flatMap(l => l.ex);
-  const pick = sample(lines, 12), withL = (q, x) => ({ ...q, lid: x[2] });
-  const words = ckptWords(k), vq = sample(words, 6).map(({ w, m }) => { const o = shuffle([m, ...sample([...new Set(words.map(x => x.m).filter(x => x !== m))], 3)]); return { kind: 'vocab', q: 'What does this word mean?', jp: w, o, a: o.indexOf(m), plainOpts: true, noSay: false, mean: wordMeanings(w, m), word: true }; });
+  const pick = pickNeed(lines, 12), withL = (q, x) => ({ ...q, lid: x[2] });
   const writable = pick.filter(([jp]) => plain(jp).length <= 16);
   return shuffle([
     ...set.list,
-    ...vq,
     ...pick.slice(0, 4).map(x => withL(meaningQ(x, pool), x)),
     ...pick.slice(4, 8).map(x => withL({ ...meaningQ(x, pool, 'listen'), audioOnly: true }, x)),
     ...sample(writable.length >= 3 ? writable : pick, 3).map(x => withL(writeQ(x, L[lessonIdx(x[2])]), x)),
-    ...(S.speakQ !== false ? sample(speakable(lines), 3).map(x => ({ kind: 'speak', q: x[1], jp: x[0], retry: true, lid: x[2] })) : [])
+    ...(S.speakQ !== false ? pickNeed(speakable(lines), 3).map(x => ({ kind: 'speak', q: x[1], jp: x[0], retry: true, lid: x[2] })) : [])
   ]);
 }
 // ---------- question bank: drills for every grammar point (data/drills.js, js/conj.js) ----------
@@ -644,10 +641,84 @@ function ckptQuiz(k) {
 // questions put the lesson's grammar together with grammar from other finished lessons. Lesson practice, lesson
 // tests, group tests, mixed practice and grammar reviews all draw from here, and what was asked lately waits its turn.
 const DR = window.DRILLS || {};
-const drill = lid => DR[lid] || { p: [], e: [] };
+// a lesson's questions: the written ones, then the ones made from your words (mySents)
+const drills = new Map();
+const drill = lid => { let d = drills.get(lid); if (!d) { const b = DR[lid] || { p: [], e: [] }, l = L[lessonIdx(lid)]; d = { p: b.p, e: l ? b.e.concat(mySents(l)) : b.e, n: b.e.length }; drills.set(lid, d); } return d; };
 const unmarkQ = s => s.replace(/[[\]]/g, '');
 const drillSents = l => drill(l.id).e.map(e => [unmarkQ(e[0]), e[1]]);
+const bankSents = l => (DR[l.id] || { e: [] }).e.map(e => [unmarkQ(e[0]), e[1]]);
+const writtenSents = l => l.ex.concat(l.read.lines, bankSents(l));
 const lessonSents = l => l.ex.concat(l.read.lines, drillSents(l)); // examples, reading and practice sentences
+// ---------- sentences from your own words (js/mywords.js, data/frames.js) ----------
+// Skeletons for each grammar point are filled with words you know: WaniKani items from the moment you start them, words
+// the app taught, or without WaniKani the words of your finished lessons. New words come up most, and words learned long
+// ago or burned a little more than the ones in between, so everything keeps coming back. A new set is made whenever you
+// learn a word, and after an hour.
+const myWords = new Map(), myMeta = new Map(); // lesson id -> bank entries; plain sentence -> {ws: words, fr: skeleton, alts}
+let myVer = 0, myAt = 0, needs = new Map(), wkStat = null;
+function myStale() { if (!myWords.size && !needs.size && !wkStat) return; myWords.clear(); drills.clear(); needs.clear(); wkStat = null; myUses = null; myVer++; }
+// per word: days since you started it and its stage. A word with a kanji you've just started counts as new too.
+function wordStat(w) {
+  if (!wkStat) {
+    wkStat = { v: new Map(), k: new Map() };
+    if (WK.ready) for (const a of WK.assignments.values()) {
+      const x = a.data.srs_stage >= 1 && WK.subjects.get(a.data.subject_id), c = x && x.data.characters; if (!c || x.object === 'radical') continue;
+      wkStat[x.object === 'kanji' ? 'k' : 'v'].set(c, { days: a.data.started_at ? (Date.now() - Date.parse(a.data.started_at)) / 86400000 : 60, stage: a.data.srs_stage });
+    }
+    wkStat.t = LS.get('taughtat', {});
+  }
+  const v = wkStat.v.get(w), ks = [...w].map(c => wkStat.k.get(c)).filter(k => k && k.days <= 21), at = wkStat.t[w];
+  const s = v ? { ...v } : { days: at ? Date.now() / 86400000 - at / 24 : 60, stage: 0 };
+  ks.forEach(k => { s.days = Math.min(s.days, k.days); }); return s;
+}
+// how much a word needs to come up now
+function needOf(w) {
+  let n = needs.get(w); if (n != null) return n;
+  const u = (wuse || (wuse = LS.get('wuse', {})))[w]; n = MyWords.need({ ...wordStat(w), idle: u ? Math.max(0, Date.now() / 86400000 - u[0] / 24) : null });
+  needs.set(w, n); return n;
+}
+let wuse = null; // word -> [hour it was last in a sentence you answered, times]
+const wordsOf = jp => { const m = myMeta.get(plain(jp)); return m ? m.ws : (sentWords(jp) || []).map(x => x[0]); };
+function usedWords(ws) {
+  if (!ws || !ws.length) return; wuse = LS.get('wuse', {}); const h = Math.floor(Date.now() / 3600000);
+  ws.forEach(w => { wuse[w] = [h, ((wuse[w] || [])[1] || 0) + 1]; needs.delete(w); }); LS.set('wuse', wuse);
+}
+const usedLately = days => { const h = Date.now() / 3600000 - days * 24; return Object.values(LS.get('wuse', {})).filter(x => x[0] >= h).length; };
+// how much a sentence is worth asking now: the need of its neediest word, and more if it was made from your words
+const sentNeed = jp => { const ws = wordsOf(jp); let m = 0.4; for (const w of ws) m = Math.max(m, needOf(w)); return m * (myMeta.has(plain(jp)) ? 3 : 1); };
+// n items, needier sentences likelier, and not two from one skeleton while there are others
+function pickNeed(list, n, f = x => x[0]) {
+  const xs = list.map(x => [x, Math.pow(Math.random(), 1 / sentNeed(f(x)))]).sort((a, b) => b[1] - a[1]).map(x => x[0]), out = [], rest = [], fr = new Set();
+  for (const x of xs) { if (out.length >= n) break; const m = myMeta.get(plain(f(x))); if (m && fr.has(m.fr)) { rest.push(x); continue; } if (m) fr.add(m.fr); out.push(x); }
+  return shuffle(out.concat(rest.slice(0, n - out.length)));
+}
+// which lesson first teaches a kana word
+let kanaAt = null;
+function kanaMet(w, i) { if (!kanaAt) { kanaAt = new Map(); L.forEach((l, k) => (KV[l.id] || []).forEach(([b]) => { if (!kanaAt.has(b)) kanaAt.set(b, k); })); } const k = kanaAt.get(w); return taught.has(w) || (k != null && (k <= i || done.has(L[k].id))); }
+// is this word one the learner knows? i: the lesson being studied, whose words count too (-1: none)
+const myWord = (w, i) => !/[一-龯]/.test(w) ? kanaMet(w, i) || studyVocab.has(w) : wkOn() ? wordKnown(w) || (i >= 0 && metWord(w, i)) : taught.has(w) || metWord(w, i);
+function regMine(k, m) { myMeta.set(k, { ws: m.w, fr: m.f, alts: m.a || [] }); if (m.p && !SPARTS[k]) SPARTS[k] = m.p; if (!SW[k]) SW[k] = m.s; }
+function mySents(l) {
+  if (myWords.has(l.id)) return myWords.get(l.id);
+  const out = []; myWords.set(l.id, out); if (!window.MyWords) return out; if (myWords.size === 1) myAt = Date.now();
+  const i = lessonIdx(l.id), fin = done.has(l.id), allowed = new Set([...done, ...L.slice(0, i + 1).map(x => x.id)]), old = new Set(writtenSents(l).map(x => plain(x[0])));
+  const made = MyWords.make({ ok: f => f.l === l.id && f.n.every(id => allowed.has(id)), known: w => myWord(w, fin ? -1 : i), want: needOf, per: 5 });
+  for (const x of made) {
+    const jp = unmarkQ(x.src), k = plain(jp); if (old.has(k) || !Grammar.fits(jp, allowed)) continue;
+    regMine(k, { p: x.parts, w: [...new Set(x.words.map(w => w[0]))], s: x.words.filter(([w]) => /[一-龯]/.test(w)), f: x.n, a: x.alts });
+    out.push([x.src, x.en, x.bad, x.f.p, x.hint, 'my' + x.n]);
+  }
+  return out;
+}
+window.mySentences = lid => { const l = L[lessonIdx(lid)]; return l ? mySents(l) : []; };
+// verbs and adjectives you know, for the form questions. Only ones a person does, so every form makes sense.
+let formVer = -1;
+function formWords() {
+  if (formVer === myVer || !window.MyWords) return; formVer = myVer;
+  const en = w => { const v = WK.ready ? subjectByChars(w) : null, g = glossByWord.get(w); return v && v.object !== 'kanji' ? v.data.meanings[0].meaning.toLowerCase() : g ? g[2].split(/[;,(]/)[0].trim() : ''; };
+  const list = MyWords.formList().map(([w, r, g, obj]) => { const m = en(w); return m && [MyWords.mark(w, r), g, g === 'a' ? m : /^to /.test(m) ? m : 'to ' + m, obj]; }).filter(Boolean);
+  Conj.setMine(list, needOf);
+}
 // which lesson first uses a word, so form questions only use words you've met
 let wordAt = null;
 function metWord(w, i) {
@@ -655,37 +726,43 @@ function metWord(w, i) {
   const k = wordAt.get(plain(w).replace(/する$/, '')); return k != null && (k <= i || done.has(L[k].id));
 }
 // practice sentences by the grammar they use: lesson id -> [[lesson index, entry index]]
-let usesIdx = null;
+let usesIdx = null, myUses = null;
 function sentsUsing(lid) {
-  if (!usesIdx) { usesIdx = new Map(L.map(l => [l.id, []])); L.forEach((l, i) => drill(l.id).e.forEach((e, k) => { for (const n of Grammar.needs(e[0].replace(/[[\]]/g, ''))) if (n.id !== l.id) usesIdx.get(n.id).push([i, k]); })); }
-  return usesIdx.get(lid) || [];
+  if (!usesIdx) { usesIdx = new Map(L.map(l => [l.id, []])); L.forEach((l, i) => (DR[l.id] || { e: [] }).e.forEach((e, k) => { for (const n of Grammar.needs(e[0].replace(/[[\]]/g, ''))) if (n.id !== l.id) usesIdx.get(n.id).push([i, k]); })); }
+  // and the ones made from your words, in finished lessons
+  if (!myUses) { myUses = new Map(L.map(l => [l.id, []])); L.forEach((l, i) => { if (!done.has(l.id)) return; const d = drill(l.id); for (let k = d.n; k < d.e.length; k++) for (const id of MyWords.frames[+d.e[k][5].slice(2)].n) if (id !== l.id && myUses.has(id)) myUses.get(id).push([i, k]); }); }
+  return (usesIdx.get(lid) || []).concat(myUses.get(lid) || []);
 }
 // Lately asked questions go to the back of the line. Sentences made from one frame (e[5]) differ by a word or two, so
 // after one of them the others wait too, and the next question on the point reads differently.
 const GSEEN = 1200;
 const seenQ = () => LS.get('gseen', []);
 const noteQ = k => { const s = seenQ().filter(x => x !== k); s.push(k); LS.set('gseen', s.slice(-GSEEN)); };
-const eKey = (lid, k) => { const e = drill(lid).e[k]; return `${lid}:${hashQ(unmarkQ(e[0]))}`; };
+// a sentence made from your words goes by its skeleton, because the words change every time
+const isMine = e => String(e[5]).startsWith('my');
+const eKey = (lid, k) => { const e = drill(lid).e[k]; return isMine(e) ? `${lid}:${e[5]}` : `${lid}:${hashQ(unmarkQ(e[0]))}`; };
 const hashQ = s => { let h = 5381; for (const c of plain(s)) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
-// list: [[lesson id, entry index]]. Never seen before seen, then the frame seen longest ago, then the sentence itself.
+// list: [[lesson id, entry index]]. Never seen before seen, then the frame seen longest ago, then the sentence itself, then the
+// one whose words need it most.
 function freshest(list) {
   const at = new Map(seenQ().map((k, i) => [k, i + 1])), fam = new Map();
-  const xs = shuffle(list).map(([lid, k]) => { const f = drill(lid).e[k][5] || `${lid}:${k}`, n = at.get(eKey(lid, k)) || 0; fam.set(f, Math.max(fam.get(f) || 0, n)); return { lid, k, f, n }; });
-  xs.sort((a, b) => !!a.n - !!b.n || fam.get(a.f) - fam.get(b.f) || a.n - b.n);
+  const xs = shuffle(list).map(([lid, k]) => { const f = drill(lid).e[k][5] || `${lid}:${k}`, n = at.get(eKey(lid, k)) || 0; fam.set(f, Math.max(fam.get(f) || 0, n)); return { lid, k, f, n, w: sentNeed(unmarkQ(drill(lid).e[k][0])) * (0.4 + Math.random()) }; });
+  xs.sort((a, b) => !!a.n - !!b.n || fam.get(a.f) - fam.get(b.f) || a.n - b.n || b.w - a.w);
   return [xs[0].lid, xs[0].k];
 }
 const usesNote = (jp, lid) => { const ids = [...new Set([lid, ...Grammar.needs(jp).map(n => n.id)])].map(id => L[lessonIdx(id)]).filter(Boolean); return ids.length > 1 ? `<p class="small mute"><span>Combines:</span> ${ids.map(l => `<a href="#lesson-${l.id}">${ruby(l.title)}</a>`).join(', ')}</p>` : ''; };
 const BLANK = '（　）';
 // A practice sentence as a question. lv 0: pick the missing part or the meaning. 1: also type it, put the sentence
 // in order, or catch it by ear. 2: mostly produce it: type the part or write the whole sentence.
-function entryQ(l, k, lv, only) {
+// gram: grammar only, for reviews. No question then turns on what a word means: the English is always there.
+function entryQ(l, k, lv, gram) {
   const e = drill(l.id).e[k], [src, en, bad, p, hint] = e, jp = unmarkQ(src), ans = [...src.matchAll(/\[([^\]]+)\]/g)].map(m => m[1]), pt = p < 0 ? 'x' : p;
   const len = plain(jp).length, parts = sentParts(jp), chunks = parts ? parts.filter(x => x.chunk && x.tag !== 's').length : 0, typed = hint != null && ans.length === 1;
   const W = { choose: [6, 3, 1][lv], fill: typed ? [0, 5, 5][lv] : 0, order: chunks >= 3 && chunks <= 7 ? [0, 2, 2][lv] : 0, read: [2, 1, 0][lv], listen: [1, 2, 2][lv], write: len <= 20 && !/[ァ-ヴ]{4,}/.test(plain(jp)) ? [0, 0, 4][lv] : 0 };
-  let kind = only && W[only] ? only : null;
-  if (!kind) { let r = Math.random() * Object.values(W).reduce((a, b) => a + b, 0); for (const x in W) if ((r -= W[x]) < 0) { kind = x; break; } }
+  if (gram) W.read = W.listen = W.write = 0;
+  let kind = null; { let r = Math.random() * Object.values(W).reduce((a, b) => a + b, 0); for (const x in W) if ((r -= W[x]) < 0) { kind = x; break; } }
   const rule = p >= 0 ? `<p>${ruby(drill(l.id).p[p][1])}</p>` : usesNote(jp, l.id);
-  const base = { lid: l.id, pt, key: eKey(l.id, k) }, full = `<div class="row"><div class="jp sp">${ruby(jp)}</div>${sayBtn(jp)}</div>`;
+  const base = { lid: l.id, pt, key: eKey(l.id, k), ws: wordsOf(jp) }, full = `<div class="row"><div class="jp sp">${ruby(jp)}</div>${sayBtn(jp)}</div>`;
   const pool = drillSents(l).concat(l.ex);
   if (kind === 'read') return { ...meaningQ([jp, en], pool), ...base, why: rule, whyHtml: true };
   if (kind === 'listen') return { ...meaningQ([jp, en], pool, 'listen'), audioOnly: true, ...base, why: rule, whyHtml: true };
@@ -700,30 +777,33 @@ function entryQ(l, k, lv, only) {
 function formQ(c, l, pt, typed) {
   if (!c) return null;
   const base = { q: 'Change the word to this form:', word: c.word, wen: c.en, form: c.form, lid: l.id, pt, key: `${l.id}:f:${c.key}` };
-  const why = `<div class="row"><div class="jp sp">${ruby(c.word)} → ${ruby(c.ans)}</div>${sayBtn(c.ans)}</div>${pt !== 'x' ? `<p>${ruby(drill(l.id).p[pt][1])}</p>` : `<p class="small mute"><span>Combines:</span> ${[...new Set(c.ops.map(o => Conj.lessonOf(o, /い$/.test(c.word) && c.word.includes('|') && Conj.WORDS.some(w => w[0] === c.word && w[1] === 'a'))))].map(id => `<a href="#lesson-${id}">${ruby(L[lessonIdx(id)].title)}</a>`).join(', ')}</p>`}`;
+  const why = `<div class="row"><div class="jp sp">${ruby(c.word)} → ${ruby(c.ans)}</div>${sayBtn(c.ans)}</div>${pt !== 'x' ? `<p>${ruby(drill(l.id).p[pt][1])}</p>` : `<p class="small mute"><span>Combines:</span> ${[...new Set(c.ops.map(o => Conj.lessonOf(o, /い$/.test(c.word) && c.word.includes('|') && Conj.all().some(w => w[0] === c.word && w[1] === 'a'))))].map(id => `<a href="#lesson-${id}">${ruby(L[lessonIdx(id)].title)}</a>`).join(', ')}</p>`}`;
   if (typed) return { kind: 'fill', ...base, ok: c.ok, ans: c.ans, why, whyHtml: true };
   const o = shuffle([c.ans, ...c.wrong]); return { ...base, o, a: o.indexOf(c.ans), plainOpts: false, why, whyHtml: true };
 }
-const drillScope = upTo => ({ known: w => metWord(w, upTo), taught: id => done.has(id) || lessonIdx(id) <= upTo });
+const drillScope = upTo => (formWords(), { known: w => metWord(w, upTo) || myWord(plain(w), upTo), taught: id => done.has(id) || lessonIdx(id) <= upTo });
 // words you know first, when WaniKani is connected and the lesson is already behind you
 const readable = (l, ks) => { if (!wkOn() || !done.has(l.id)) return ks; const ok = ks.filter(k => !unknownIn(unmarkQ(drill(l.id).e[k][0])).length); return ok.length >= 3 ? ok : ks; };
+// about two in three questions use a sentence made from your words, when the lesson has some
+const MINE = 0.65;
+const mineFirst = list => { const m = list.filter(([lid, k]) => k >= drill(lid).n); return m.length && (m.length === list.length || Math.random() < MINE) ? m : list.filter(([lid, k]) => k < drill(lid).n); };
 // A question on one point of a lesson. upTo: index of the lesson being studied (it isn't in "done" yet).
-function pointQ(l, p, lv, upTo = -1) {
-  const d = drill(l.id); if (!d.p[p]) return mixQ(l, lv, upTo);
+function pointQ(l, p, lv, upTo = -1, gram = false) {
+  const d = drill(l.id); if (!d.p[p]) return mixQ(l, lv, upTo, gram);
   if (Math.random() < 0.3) { const c = Conj.point(l.id, p, { ...drillScope(Math.max(upTo, lessonIdx(l.id))), typed: false }); if (c) return formQ(c, l, p, lv > 0 && Math.random() < (lv > 1 ? 0.85 : 0.5)); }
-  const old = d.p[p][2]; if (old.length && Math.random() < 0.08) { const k = sample(old, 1)[0]; return { ...l.quiz[k], lid: l.id, pt: p, key: `${l.id}:q${k}` }; }
+  const old = d.p[p][2].filter(k => !gram || !/read|listen|write|vocab/.test(l.quiz[k].kind || '')); if (old.length && Math.random() < 0.08) { const k = sample(old, 1)[0]; return { ...l.quiz[k], lid: l.id, pt: p, key: `${l.id}:q${k}` }; }
   const ks = readable(l, d.e.map((e, k) => k).filter(k => d.e[k][3] === p));
-  return entryQ(l, freshest(ks.map(k => [l.id, k]))[1], lv);
+  return entryQ(l, freshest(mineFirst(ks.map(k => [l.id, k])))[1], lv, gram);
 }
 // A question that combines this lesson with other grammar already learned. The pool grows with every lesson finished.
-function mixQ(l, lv, upTo = -1) {
+function mixQ(l, lv, upTo = -1, gram = false) {
   const i = lessonIdx(l.id), sc = drillScope(Math.max(upTo, i)), r = Math.random();
   if (r < 0.2) { const c = Conj.mix(l.id, { ...sc, typed: false }); if (c) return formQ(c, l, 'x', lv > 0 && Math.random() < (lv > 1 ? 0.85 : 0.5)); }
   if (r > 0.88 && done.has(l.id)) { const v = variantQ(l); if (v) return { ...v, pt: 'x', key: `${l.id}:v:${v.jp}` }; }
   const own = readable(l, drill(l.id).e.map((e, k) => k).filter(k => drill(l.id).e[k][3] < 0)).map(k => [l.id, k]);
   const other = sentsUsing(l.id).filter(([j, k]) => j > i ? done.has(L[j].id) && (!wkOn() || !unknownIn(unmarkQ(drill(L[j].id).e[k][0])).length) : false);
-  const [from, k] = freshest(own.concat(other.map(([j, k]) => [L[j].id, k]))), j = lessonIdx(from);
-  const q = entryQ(L[j], k, lv); return { ...q, lid: l.id, pt: 'x', why: q.kind === 'write' ? q.why : (j === i ? q.why : usesNote(unmarkQ(drill(L[j].id).e[k][0]), l.id) + `<div class="row"><div class="jp sp">${ruby(unmarkQ(drill(L[j].id).e[k][0]))}</div>${sayBtn(unmarkQ(drill(L[j].id).e[k][0]))}</div>`) };
+  const [from, k] = freshest(mineFirst(own.concat(other.map(([j, k]) => [L[j].id, k])))), j = lessonIdx(from);
+  const q = entryQ(L[j], k, lv, gram); return { ...q, lid: l.id, pt: 'x', why: q.kind === 'write' ? q.why : (j === i ? q.why : usesNote(unmarkQ(drill(L[j].id).e[k][0]), l.id) + `<div class="row"><div class="jp sp">${ruby(unmarkQ(drill(L[j].id).e[k][0]))}</div>${sayBtn(unmarkQ(drill(L[j].id).e[k][0]))}</div>`) };
 }
 // Builds a set with no question twice
 function qSet() {
@@ -749,11 +829,11 @@ function lessonTest(l, i) {
   const s = qSet(), n = drill(l.id).p.length, exs = l.ex.concat(drillSents(l)), pool = exs;
   for (let r = 0; r < 2; r++) for (let p = 0; p < n; p++) s.add(() => pointQ(l, p, 1, i));
   for (let k = 0; k < 5; k++) s.add(() => mixQ(l, k < 2 ? 1 : 2, i));
-  const own = sample(exs, 40), tag = q => ({ ...q, lid: l.id, key: 't:' + plain(q.jp) + q.kind });
+  const own = pickNeed(exs, 40), tag = q => ({ ...q, lid: l.id, key: 't:' + plain(q.jp) + q.kind });
   let at = 0; const next = ok => { while (at < own.length && ok && !ok(own[at])) at++; return own[at++] || own[0]; };
   s.add(() => tag(meaningQ(next(), pool))); for (let k = 0; k < 2; k++) s.add(() => tag({ ...meaningQ(next(), pool, 'listen'), audioOnly: true }));
   for (let k = 0; k < 3; k++) s.add(() => tag(writeQ(next(([jp]) => plain(jp).length <= 18), l)));
-  if (S.speakQ !== false) sample(speakable(exs), 2).forEach(([jp, en]) => s.add(() => tag({ kind: 'speak', q: en, jp, retry: true })));
+  if (S.speakQ !== false) pickNeed(speakable(exs), 2).forEach(([jp, en]) => s.add(() => tag({ kind: 'speak', q: en, jp, retry: true })));
   return s.list;
 }
 // ---------- groups ----------
@@ -788,13 +868,13 @@ const gateLine = G => { const x = gateOf(G); return `<div class="meter"><i style
 const pointLevels = l => `<ul class="plv">${cardIds(l).map((id, k) => { const c = gsrs[id], s = c ? c.s : 0; return `<li><span class="sp">${k < drill(l.id).p.length ? ruby(drill(l.id).p[k][0]) : 'Combined with other grammar'}</span><span class="small mute">${s >= 9 ? 'Done' : s >= 7 ? 'Strong' : s >= SOLID ? 'Solid' : 'Learning'}</span><span class="dots" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${s >= n ? 'on' : ''}"></i>`).join('')}</span></li>`; }).join('')}</ul>`;
 
 routes.checkpoints = () => {
-  main.innerHTML = `<h1>Group tests</h1><p class="mute">Each group of lessons ends with a longer test of everything so far: grammar, vocabulary, reading, listening, writing and speaking. Score 80% to pass. Passing it is half of what opens the next group; the other half is keeping the group's lessons solid in reviews.</p><ol class="lessons">${CKPTS.map(k => ckptRow(k)).join('')}</ol>`;
+  main.innerHTML = `<h1>Group tests</h1><p class="mute">Each group of lessons ends with a longer test of everything so far: grammar, reading, listening, writing and speaking. Score 80% to pass. Passing it is half of what opens the next group; the other half is keeping the group's lessons solid in reviews.</p><ol class="lessons">${CKPTS.map(k => ckptRow(k)).join('')}</ol>`;
 };
 routes.checkpoint = arg => {
   const k = +arg; if (!CKPTS.includes(k)) return routes.checkpoints();
   if (!ckptOpen(k)) { const nl = nextLesson(); main.innerHTML = `<p class="small"><a href="#checkpoints">Group tests</a></p><h1>Group ${CKPTS.indexOf(k) + 1} test: lessons 1–${k}</h1><div class="card empty"><p>This test unlocks when lessons 1 to ${k} are done.</p>${nl ? `<a class="btn pri" href="#lesson-${nl.id}">Continue the course</a>` : ''}</div>`; return; }
   const r = ckptRes()[k];
-  main.innerHTML = `<p class="small"><a href="#checkpoints">Group tests</a></p><h1>Group ${CKPTS.indexOf(k) + 1} test: lessons 1–${k}</h1><p class="mute">Everything so far, mixed together: grammar, vocabulary, reading, listening, writing${S.speakQ !== false ? ' and speaking' : ''}. Score 80% to pass.${r ? ` Your best: ${r.best}%.` : ''} You can leave and come back; it picks up where you stopped.</p><div id="quiz"></div>`;
+  main.innerHTML = `<p class="small"><a href="#checkpoints">Group tests</a></p><h1>Group ${CKPTS.indexOf(k) + 1} test: lessons 1–${k}</h1><p class="mute">Everything so far, mixed together: grammar, reading, listening, writing${S.speakQ !== false ? ' and speaking' : ''}. Score 80% to pass.${r ? ` Your best: ${r.best}%.` : ''} You can leave and come back; it picks up where you stopped.</p><div id="quiz"></div>`;
   const key = 'quiz.ckpt.' + k, rq = resumable(key, () => ckptQuiz(k)), qs = rq.qs;
   const tally = LS.get(key + '.tally', {});
   runQuiz($('#quiz'), qs, (score, total = qs.length) => {
@@ -843,6 +923,7 @@ routes.lesson = id => {
     <h2>Examples</h2><p class="small mute">Tap a sentence to show its furigana, tap the English to reveal it, and press the speaker to hear it.${spotRanges(l.ex.map(x => x[0]).join(''), l.id).length ? ' <mark class="gp">Highlighted</mark>: this lesson\'s grammar.' : ''}${wkOn() ? ' Sentences that use only kanji you know on WaniKani come first.' : ''}</p>
     <div class="row" style="margin-bottom:8px"><button class="btn" id="partsbtn" aria-pressed="${S.parts ? 'true' : 'false'}">Sentence parts</button><span class="small mute parts-key" ${S.parts ? '' : 'hidden'}><span class="pt pt-n">word</span> <span class="pt pt-p">particle</span> <span class="pt pt-v">verb / adjective</span> <span class="pt pt-a">ending</span></span></div>
     <div class="${S.parts ? 'showparts' : ''}" id="exwrap">${exList(byKnown(l.ex), l.id)}</div>
+    ${(m => m.length >= 2 ? `<h2>With words you know</h2><p class="small mute">This lesson's grammar with words you've learned, new ones first. A fresh set appears whenever you learn a word, and the lesson's questions use them too.</p><div class="${S.parts ? 'showparts' : ''}" id="mywrap">${exList(m, l.id)}</div>` : '')(pickNeed(mySents(l).map(e => [unmarkQ(e[0]), e[1]]), 6))}
     <h2>Build it yourself</h2><p class="small mute">Put the pieces in order to make the Japanese for each English sentence.</p><div class="card" id="bg"></div>
     <h2>${wkOn() ? 'Your WaniKani sentences' : 'More example sentences'}</h2><div class="card" id="gen"></div>
     <h2>Reading: ${esc(l.read.title)}</h2>${l.read.note ? `<p class="small mute">${esc(l.read.note)}</p>` : ''}
@@ -851,8 +932,8 @@ routes.lesson = id => {
     <div id="finish"></div>`;
   if ($('#gen')) genBox(l, i);
   TTS.prefetch(l.ex.concat(l.read.lines).map(([jp]) => plain(jp)));
-  const pb = $('#partsbtn'); if (pb) pb.onclick = () => { S.parts = !S.parts; saveS(); pb.setAttribute('aria-pressed', S.parts); $('.parts-key').hidden = !S.parts; ['#exwrap', '#rdwrap'].forEach(x => $(x).classList.toggle('showparts', S.parts)); };
-  builderGame($('#bg'), preferKnown(l.ex.concat(l.read.lines), 5));
+  const pb = $('#partsbtn'); if (pb) pb.onclick = () => { S.parts = !S.parts; saveS(); pb.setAttribute('aria-pressed', S.parts); $('.parts-key').hidden = !S.parts; ['#exwrap', '#mywrap', '#rdwrap'].forEach(x => $(x) && $(x).classList.toggle('showparts', S.parts)); };
+  builderGame($('#bg'), preferKnown(l.ex.concat(l.read.lines, mySents(l).map(e => [unmarkQ(e[0]), e[1]])), 5));
   if ($('#diagram')) { try { DIAGRAMS[l.id]($('#diagram'), { ruby, esc, say: (t, b) => TTS.speak(t, b), sayBtn, plain }); } catch (e) { $('#diagram').closest('.card').previousElementSibling.remove(); $('#diagram').remove(); } }
   const dr = $('#nwdrill'); if (dr) dr.onclick = () => {
     const ws = nw.filter(w => w.m), extra = sample([...WK.subjects.values()].filter(x => x.object === 'vocabulary'), 12).map(x => x.data.meanings[0].meaning);
@@ -976,8 +1057,8 @@ function genBox(l, i) {
   if (ab) ab.onclick = async () => {
     ab.disabled = true; ab.textContent = 'Writing sentences…'; $('#genmsg', box).textContent = '';
     try {
-      const vocab = [...WK.assignments.values()].filter(a => a.data.srs_stage >= 1).sort((x, y) => y.data.srs_stage - x.data.srs_stage).map(a => WK.subjects.get(a.data.subject_id))
-        .filter(x => x && x.object.includes('vocabulary') && !x.data.hidden_at).slice(0, 900).map(x => x.data.characters + ': ' + ((x.data.readings || []).find(r => r.primary) || { reading: '' }).reading).concat([...taught]).join(', ');
+      const vocab = [...WK.assignments.values()].filter(a => a.data.srs_stage >= 1).map(a => WK.subjects.get(a.data.subject_id))
+        .filter(x => x && x.object.includes('vocabulary') && !x.data.hidden_at).sort((x, y) => needOf(y.data.characters) - needOf(x.data.characters)).slice(0, 900).map(x => x.data.characters + ': ' + ((x.data.readings || []).find(r => r.primary) || { reading: '' }).reading).concat([...taught]).join(', ');
       const allowed = new Set(L.slice(0, i + 1).map(x => x.id));
       const mod = await import('./ai.js');
       const out = await mod.generateSentences({ key, lesson: plain(l.title) + ' (' + l.short + ')', points: l.points.map(plain), examples: l.ex.slice(0, 6).map(([jp]) => plain(jp)), grammarSoFar: L.slice(0, i + 1).map(x => plain(x.title) + ' (' + plain(x.short) + ')').join('; '), notYet: [...new Set(Grammar.RULES.filter(r => lessonIdx(r[0]) > i).map(r => r[1]))].join('; '), kanji: [...new Set([...studyKanji, ...taughtKanji()])].join(''), vocab });
@@ -998,7 +1079,7 @@ let jpIdx = null;
 function enFor(jp, en) {
   if (!jpIdx) {
     jpIdx = new Map(); const add = ([j, e]) => { if (!e) return; const k = plain(j), x = jpIdx.get(k) || []; if (!x.includes(e)) x.push(e); jpIdx.set(k, x); };
-    L.forEach(l => lessonSents(l).forEach(add)); STORIES.forEach(st => storyLines(st).forEach(add));
+    L.forEach(l => writtenSents(l).forEach(add)); STORIES.forEach(st => storyLines(st).forEach(add));
   }
   return [en, ...(jpIdx.get(plain(jp)) || []).filter(x => x !== en)];
 }
@@ -1044,7 +1125,8 @@ function readingDict() {
   if (jpDict && jpDict.sig === sig) return jpDict.map;
   const map = new Map(), add = (b, r) => { const x = map.get(b) || []; if (!x.includes(r)) { x.push(r); map.set(b, x); } };
   const scan = jp => String(jp).replace(/\{([^|}]+)\|([^}]+)\}/g, (_, b, r) => { add(b, r); return ''; });
-  L.forEach(l => lessonSents(l).concat(genFor(l)).forEach(([jp]) => scan(jp)));
+  L.forEach(l => writtenSents(l).concat(genFor(l)).forEach(([jp]) => scan(jp)));
+  if (window.MyWords) MyWords.allWords().forEach((r, w) => scan(MyWords.mark(w, r)));
   STORIES.forEach(st => storyLines(st).forEach(([jp]) => scan(jp)));
   if (WK.ready) for (const x of WK.subjects.values()) { const w = wkRuby(x); if (w) w.rs.forEach(r => add(w.b, r)); }
   jpDict = { sig, map }; return map;
@@ -1055,9 +1137,9 @@ const enKey = s => String(s).toLowerCase().replace(/[‘’]/g, "'").replace(/[^
 function sameEnglish(en, jp) {
   if (!enIdx) {
     enIdx = new Map(); const add = ([j, e]) => { if (!e) return; const k = enKey(e), x = enIdx.get(k) || []; if (!x.includes(j)) x.push(j); enIdx.set(k, x); };
-    L.forEach(l => lessonSents(l).forEach(add)); STORIES.forEach(st => storyLines(st).forEach(add));
+    L.forEach(l => writtenSents(l).forEach(add)); STORIES.forEach(st => storyLines(st).forEach(add));
   }
-  return (enIdx.get(enKey(en)) || []).filter(x => x !== jp);
+  return [...new Set((enIdx.get(enKey(en)) || []).concat((myMeta.get(plain(jp)) || {}).alts || []))].filter(x => x !== jp);
 }
 // ---------- typed answers shown in kanji (js/kanjify.js) ----------
 // Romaji typing only makes kana, so an entered answer is shown with the kanji the learner meant: the model's spelling
@@ -1090,8 +1172,10 @@ async function aiGrade(q, answer) {
 
 // Quiz runner: multiple choice (reading, listening, grammar) and written answers.
 // Quizzes keep their place: progress is saved after every question, so leaving (Settings, another tab, closing the app) and coming back resumes it.
-const qSer = q => { const o = { ...q }; if (o.lesson) { o.lessonId = o.lesson.id; delete o.lesson; } return o; };
-const qDe = q => q.lessonId ? { ...q, lesson: L.find(l => l.id === q.lessonId) } : q;
+const qSer = q => { const o = { ...q }; if (o.lesson) { o.lessonId = o.lesson.id; delete o.lesson; } const k = plain(o.jp || ''), m = myMeta.get(k); if (m) o.my = { w: m.ws, f: m.fr, a: m.alts, p: SPARTS[k], s: SW[k] }; return o; };
+// a saved question made from your words brings its word list along, since the sentence isn't in the app's own data
+const qDe = q => { if (q.my) regMine(plain(q.jp), q.my); return deLesson(q); };
+const deLesson = q => q.lessonId ? { ...q, lesson: L.find(l => l.id === q.lessonId) } : q;
 function resumable(key, make) {
   const st = LS.get(key, null);
   if (st && Array.isArray(st.orig) && Array.isArray(st.queue) && st.i < st.queue.length) return { qs: st.orig.map(qDe), state: st };
@@ -1300,7 +1384,7 @@ routes.practice = arg => {
 function wkSentences() {
   if (!WK.ready) return [];
   // only sentences whose grammar you've finished in the grammar course; more unlock as you go
-  return WK.contextSentences(+S.knownStage).filter(x => Grammar.fits(x.jp, done) && !unknownIn(x.jp).length);
+  return WK.contextSentences(1).filter(x => Grammar.fits(x.jp, done) && !unknownIn(x.jp).length);
 }
 routes.reading = () => {
   const pool = unlocked();
@@ -1310,11 +1394,11 @@ routes.reading = () => {
     <h2>Lesson passages</h2>
     ${pool.length ? `<ol class="lessons">${pool.map(l => `<li class="done"><a href="#read-${l.id}"><span class="num">読</span><span><b>${esc(l.read.title)}</b><br><span class="small mute">After: ${esc(l.title)}</span></span><span class="small mute">${passagesRead.has(l.id) ? '✓ read' : l.read.lines.length + ' lines'}</span></a></li>`).join('')}</ol>` : `<div class="card">Finish lesson 1 to unlock your first passage.</div>`}
     <h2>From your WaniKani vocabulary</h2>
-    ${WK.ready ? `<div class="card"><p>${wkN} example sentences from words you've reached ${['', '', '', '', '', 'Guru', 'Master', 'Master', 'Enlightened', 'Burned'][S.knownStage] || 'Guru'} on. Only sentences that use grammar you've finished are shown, so more unlock as you complete lessons.</p><a class="btn pri" href="#read-wk" ${wkN ? '' : 'aria-disabled="true"'}>Read 10 sentences</a></div>` : `<div class="card"><p class="mute">Connect WaniKani in Settings to read sentences built around the vocabulary you've learned.</p></div>`}`;
+    ${WK.ready ? `<div class="card"><p>${wkN} example sentences from words you've started on WaniKani. Only sentences that use grammar you've finished are shown, so more unlock as you complete lessons.</p><a class="btn pri" href="#read-wk" ${wkN ? '' : 'aria-disabled="true"'}>Read 10 sentences</a></div>` : `<div class="card"><p class="mute">Connect WaniKani in Settings to read sentences built around the vocabulary you've learned.</p></div>`}`;
 };
 routes.read = id => {
   if (id === 'wk') {
-    const list = sample(wkSentences(), 10);
+    const list = pickNeed(wkSentences(), 10, x => x.jp);
     main.innerHTML = `<p class="small"><a href="#reading">Reading</a></p><h1>WaniKani sentences</h1><p class="mute">Each sentence comes from a vocabulary word you know. The word is shown on the right.</p>
       <ul class="ex ${S.hideEn ? 'hide-en' : ''}">${list.map(s => `<li><button class="say" data-say="${esc(s.jp)}" aria-label="Listen">${icon.say}</button><div><div class="row"><div class="jp sp">${esc(s.jp)}</div><span class="pill">${esc(s.word)}</span></div><div class="en">${esc(s.en)}</div></div>${mineBtn(s.jp, s.en)}</li>`).join('')}</ul>
       <div class="row" style="margin-top:14px"><button class="btn pri" id="rdone">I've read them</button><button class="btn" id="more10">10 more</button></div><div id="rnext"></div>`;
@@ -1333,7 +1417,7 @@ routes.read = id => {
 // ---------- listening ----------
 routes.listen = () => {
   const pool = unlocked();
-  const useWk = LS.get('listen.wk', false) && WK.ready;
+  const useWk = LS.get('listen.wk', true) && WK.ready;
   let sents = pool.flatMap(lessonSents);
   if (useWk) sents = sents.concat(sample(wkSentences(), 40).map(s => [s.jp, s.en]));
   main.innerHTML = `<h1>Listening</h1><p class="mute">Press play, listen, then ${S.meanQ === 'type' ? 'type' : 'pick'} what it means. The Japanese appears after you answer.${TTS.ok() ? '' : ' <b>This browser has no speech support.</b>'}</p>
@@ -1343,7 +1427,7 @@ routes.listen = () => {
   if (wkOn()) sents = sents.filter(x => !unknownIn(x[0]).length);
   if (sents.length < 4 && wkOn()) { $('#quiz').innerHTML = `<div class="card empty">Not enough sentences use only words you know yet. Finish more lessons here or learn more on WaniKani, and listening practice fills up.</div>`; return; }
   if (sents.length < 4) { $('#quiz').innerHTML = `<div class="card empty">Finish lesson 1 to unlock listening practice.</div>`; return; }
-  const rq = resumable('quiz.listen', () => sample(sents, 10).map(ex => ({ ...meaningQ(ex, sents, 'listen'), audioOnly: true }))), qs = rq.qs;
+  const rq = resumable('quiz.listen', () => pickNeed(sents, 10).map(ex => ({ ...meaningQ(ex, sents, 'listen'), audioOnly: true }))), qs = rq.qs;
   runQuiz($('#quiz'), qs, s => `<p><b>${s} / ${qs.length}</b> understood by ear.</p><button class="btn pri" data-act="again">Another round</button>`, () => go(), { saveKey: 'quiz.listen', state: rq.state });
 };
 
@@ -1613,17 +1697,18 @@ routes.speak = () => {
     btn.disabled = false;
   };
   if (sents.length < 3) { $('#quiz').innerHTML = `<div class="card empty">${pool.length ? 'Not enough sentences use only words you know yet. Finish more lessons or learn more on WaniKani.' : 'Finish lesson 1 to unlock speaking practice.'}</div>`; return; }
-  const rq = resumable('quiz.speak', () => sample(sents, 10).map(([jp, en]) => ({ kind: 'speak', q: en, jp, shadow: mode === 'shadow', retry: true }))), qs = rq.qs;
+  const rq = resumable('quiz.speak', () => pickNeed(sents, 10).map(([jp, en]) => ({ kind: 'speak', q: en, jp, shadow: mode === 'shadow', retry: true }))), qs = rq.qs;
   runQuiz($('#quiz'), qs, (s, total = qs.length) => `<p><b>${s} / ${total}</b> said clearly.</p><button class="btn pri" data-act="again">Another round</button>`, () => go(), { saveKey: 'quiz.speak', state: rq.state, noSkip: true });
 };
 
 // ---------- what to work on ----------
-const SKILL = { vocab: ['Vocabulary', '#checkpoints'], grammar: ['Grammar', '#practice'], read: ['Reading', '#reading'], listen: ['Listening', '#listen'], write: ['Writing', '#practice'], speak: ['Speaking', '#speak'] };
+const SKILL = { vocab: ['Vocabulary', '#drill'], grammar: ['Grammar', '#practice'], read: ['Reading', '#reading'], listen: ['Listening', '#listen'], write: ['Writing', '#practice'], speak: ['Speaking', '#speak'] };
 // Your pace: seconds per answer for each kind of practice (gaps over 3 minutes are breaks and ignored)
 function pace(k, ms) { const p = LS.get('pace', {}), now = Date.now(), last = (p._t || {})[k]; p._t = { ...(p._t || {}), [k]: now }; const gap = ms != null ? ms : last ? now - last : null; if (gap && gap > 1500 && gap < 180000) p[k] = (p[k] || []).concat(Math.round(gap / 1000)).slice(-30); LS.set('pace', p); }
 const secsPer = (k, dflt) => { const a = (LS.get('pace', {})[k] || []).slice().sort((x, y) => x - y); return a.length >= 5 ? a[Math.floor(a.length / 2)] : dflt; };
 function track(q, right) {
   const k = q.kind === 'fill' || q.kind === 'order' ? 'grammar' : q.kind || 'grammar'; if (!SKILL[k]) return; pace(k);
+  usedWords(q.ws || wordsOf(q.full || q.jp || ''));
   const sk = LS.get('skill', {}), s = sk[k] || (sk[k] = { log: [] });
   s.log = (s.log || []).concat(right ? 1 : 0).slice(-50); LS.set('skill', sk); bump(k);
   const lid = q.lid || (q.key && q.key.split(':')[0]) || q.lessonId || (q.lesson && q.lesson.id);
@@ -1641,8 +1726,7 @@ function focusItems() {
   const skills = Object.keys(SKILL).map(k => ({ k, a: acc((sk[k] || {}).log), n: ((sk[k] || {}).log || []).length })).filter(x => x.n >= 5).sort((p, q) => p.a - q.a);
   if (skills.length >= 2 && skills[0].a < 0.8) out.push({ t: `${SKILL[skills[0].k][0]} is your weakest skill`, d: `${Math.round(skills[0].a * 100)}% right lately, against ${Math.round(skills[skills.length - 1].a * 100)}% for ${SKILL[skills[skills.length - 1].k][0].toLowerCase()}.`, href: SKILL[skills[0].k][1], b: 'Practice ' + SKILL[skills[0].k][0].toLowerCase() });
   const ah = activeHabits(); if (ah.length) out.push({ t: `Habit to fix: ${HABITS[ah[0].tag][0]}`, d: `Came up ${ah[0].n} times in your answers.${ah.length > 1 ? ` ${ah.length - 1} more habit${ah.length > 2 ? 's' : ''} below.` : ''}`, href: '#habit-' + ah[0].tag, b: 'Drill it' });
-  const wl0 = gLeeches().filter(x => x.id.startsWith('v:')); if (wl0.length && !paused()) out.push({ t: `${wl0.length} word${wl0.length === 1 ? '' : 's'} from your lessons keep slipping`, d: 'Missed again and again in reviews: ' + wl0.slice(0, 4).map(x => x.id.slice(2) + ' (' + (vInfo(x.id.slice(2)) || {}).m + ')').join(', ') + '.', href: '#greview', b: 'Review now' });
-  const gl = gLeeches().filter(x => !x.id.startsWith('v:')); if (gl.length) { const ids = [...new Set(gl.filter(x => x.id.startsWith('g:')).map(x => x.id.split(':')[1]))]; out.push({ t: `${gl.length} grammar review card${gl.length === 1 ? '' : 's'} keep slipping`, d: ids.length ? 'Missed again and again in reviews: ' + ids.slice(0, 3).map(id => plain(L[lessonIdx(id)].title)).join(', ') + '. Rereading the lesson usually fixes it.' : 'Saved sentences you keep missing in reviews. Look at them again in My saved sentences.', href: ids.length ? '#lesson-' + ids[0] : '#mined', b: ids.length ? 'Reread the lesson' : 'See them' }); }
+  const gl = gLeeches(); if (gl.length) { const ids = [...new Set(gl.filter(x => x.id.startsWith('g:')).map(x => x.id.split(':')[1]))]; out.push({ t: `${gl.length} grammar review card${gl.length === 1 ? '' : 's'} keep slipping`, d: ids.length ? 'Missed again and again in reviews: ' + ids.slice(0, 3).map(id => plain(L[lessonIdx(id)].title)).join(', ') + '. Rereading the lesson usually fixes it.' : 'Saved sentences you keep missing in reviews. Look at them again in My saved sentences.', href: ids.length ? '#lesson-' + ids[0] : '#mined', b: ids.length ? 'Reread the lesson' : 'See them' }); }
   const wl = weakLessons();
   if (wl.length) out.push({ t: `Grammar to review: ${plain(wl[0].l.title)}`, d: `${Math.round(wl[0].a * 100)}% right in recent questions.${wl.length > 1 ? ` ${wl.length - 1} more lesson${wl.length > 2 ? 's' : ''} below 75%.` : ''}`, href: '#practice-weak', b: 'Practice weak grammar' });
   const dw = Drills.weakest(); if (dw) out.push({ t: `Drill to repeat: ${dw.t}`, d: `Still slipping: ${dw.names}`, href: '#drill-' + dw.id, b: 'Drill it' });
@@ -1721,55 +1805,36 @@ function seedCards() {
     if (old.length) { old.forEach(id => delete gsrs[id]); ch = true; }
   }
   for (const m of mined) if (!gsrs[m.id]) { gsrs[m.id] = { s: 0, due: srsNow() }; ch = true; }
-  // words the app taught you (lesson and story New words, quick drills) that WaniKani doesn't already review.
-  // A big first batch is spread out, 15 a day, so it doesn't arrive all at once.
-  const fresh = [...taught].filter(w => !gsrs['v:' + w] && cardOk('v:' + w));
-  fresh.forEach((w, i) => { const t = i < 15 ? gDue(1) : srsNow() + Math.floor(i / 15) * 86400000; gsrs['v:' + w] = { s: 1, due: t - t % 3600000 }; ch = true; });
   if (ch) saveG();
 }
 // Word cards: meaning from the app's kana word list, the dictionary, or WaniKani
 const KVM = new Map(); for (const list of Object.values(window.KANA_VOCAB || {})) for (const [w, m] of list) if (!KVM.has(w)) KVM.set(w, m);
 for (const [w, r, m] of (window.MEDIA_WORDS || { w: [] }).w) if (!glossByWord.has(w)) glossByWord.set(w, [w, r, m]); // words taught for Media checkpoints
-// How well a word is known, given its spellings: 'ok', 'rev' (taught here, still in its first reviews), 'wk' (on WaniKani, not Guru yet) or '' (new)
+// How well a word is known, given its spellings: 'ok', 'wk' (on WaniKani, not Guru yet) or '' (new)
 let guru = null;
 function wordState(forms) {
   if (!guru || Date.now() - guru.at > 3000) guru = { at: Date.now(), v: WK.ready ? WK.known(5).vocab : new Set() };
   if (forms.some(w => guru.v.has(w) || metWord(w, -1))) return 'ok';
   const t = forms.filter(w => taught.has(w));
-  if (t.length) return t.some(w => { const c = gsrs['v:' + w]; return !c || c.s >= 3 || !cardOk('v:' + w); }) ? 'ok' : 'rev';
+  if (t.length) return 'ok';
   return forms.some(w => studyVocab.has(w)) ? 'wk' : '';
 }
-function vInfo(w) {
-  const g = glossByWord.get(w);
-  const m = KVM.get(w) || (g && g[2]) || (WK.ready && /[一-龯]/.test(w) ? wordMeaning(w).m : '');
-  return m ? { w, r: g && g[1] ? g[1] : '', m } : null;
-}
-// WaniKani reviews this word itself (you've started it there), so the app doesn't
-const wkReviews = w => WK.ready && studyVocab.has(w);
 const dueCards = (now = srsNow()) => paused() ? [] : Object.entries(gsrs).filter(([id, c]) => c.s < 9 && c.due <= now && cardOk(id)).map(([id]) => id);
-const cardOk = id => id.startsWith('m:') ? mined.some(m => m.id === id) : id.startsWith('v:') ? (w => taught.has(w) && !wkReviews(w) && !!vInfo(w))(id.slice(2)) : id.startsWith('g:') && (([, lid, k]) => done.has(lid) && (k === 'x' || !!drill(lid).p[k]))(id.split(':'));
-// A word card: pick the meaning (stages 1-2), hear it and pick the meaning (3-4), then from the meaning pick the word (5+)
-function wordQ(id) {
-  const c = gsrs[id] || { s: 0 }, w = id.slice(2), v = vInfo(w), jp = v.r ? `{${w}|${v.r}}` : w;
-  const others = shuffle([...taught].filter(x => x !== w).map(vInfo).filter(x => x && x.m !== v.m)).concat(sample(GL.w, 12).map(([b, r, m]) => ({ w: b, r, m })).filter(x => x.w !== w && x.m !== v.m));
-  const why = `<span class="jp" lang="ja">${ruby(jp)}</span> ${sayBtn(w)} ${esc(v.m)}`;
-  if (c.s >= 5) { const o = shuffle([jp, ...[...new Map(others.map(x => [x.w, x.r ? `{${x.w}|${x.r}}` : x.w])).values()].slice(0, 3)]); return { kind: 'vocab', q: `Which word means “${v.m}”?`, o, a: o.indexOf(jp), plainOpts: false, why, whyHtml: true, cid: id }; }
-  const o = shuffle([v.m, ...[...new Set(others.map(x => x.m))].slice(0, 3)]);
-  return { kind: 'vocab', q: 'What does this word mean?', jp, o, a: o.indexOf(v.m), plainOpts: true, audioOnly: c.s >= 3, why, whyHtml: true, cid: id, mean: wordMeanings(w, v.m), word: true };
-}
+// (v: cards, from when lesson words were quizzed here, are left alone and never come up)
+const cardOk = id => id.startsWith('m:') ? mined.some(m => m.id === id) : id.startsWith('g:') && (([, lid, k]) => done.has(lid) && (k === 'x' || !!drill(lid).p[k]))(id.split(':'));
 // ---------- fresh versions of grammar questions ----------
 // Same kind of question, a different sentence each time: the lesson's grammar is blanked out of a sentence you can read
 // (lesson examples, stories you've opened, your WaniKani sentences, Claude sentences), and you pick the piece that fits.
 let vpoolCache = null;
 function variantSentences() {
-  if (vpoolCache && vpoolCache.sig === done.size + '|' + (WK.ready ? 1 : 0)) return vpoolCache.list;
+  if (vpoolCache && vpoolCache.sig === done.size + '|' + myVer + '|' + (WK.ready ? 1 : 0)) return vpoolCache.list;
   const seen = new Set(), list = [];
   const add = (jp, en) => { const k = plain(jp); if (!en || seen.has(k) || k.length > 40) return; seen.add(k); list.push([jp, en]); };
   unlocked().forEach(l => { lessonSents(l).concat(genFor(l)).forEach(([jp, en]) => add(jp, en)); });
   STORIES.filter(storyOpen).forEach(st => storyLines(st).forEach(([jp, en]) => add(jp, en)));
   wkSentences().forEach(x => add(x.jp, x.en));
   const ok = list.filter(([jp]) => Grammar.fits(jp, done) && !unknownIn(jp).length);
-  vpoolCache = { sig: done.size + '|' + (WK.ready ? 1 : 0), list: ok };
+  vpoolCache = { sig: done.size + '|' + myVer + '|' + (WK.ready ? 1 : 0), list: ok };
   return ok;
 }
 // Cut plain-text range [a, b) out of a marked-up sentence (whole {kanji|reading} groups only)
@@ -1822,7 +1887,6 @@ function variantQ(l) {
 // stage 5. Grammar points: a question from the bank that you haven't had lately.
 function cardQ(id) {
   const c = gsrs[id] || { s: 0 };
-  if (id.startsWith('v:')) return wordQ(id);
   if (id.startsWith('m:')) {
     const m = mined.find(x => x.id === id), pool = mined.map(x => [x.jp, x.en]).concat(unlocked().flatMap(l => l.ex));
     const r = Math.random();
@@ -1832,7 +1896,7 @@ function cardQ(id) {
   }
   // the further along the card, the more you produce yourself; one that keeps slipping goes back to picking
   const [, lid, k] = id.split(':'), l = L[lessonIdx(lid)], lv = isLeech(c) || c.s <= 2 ? 0 : c.s <= 4 ? 1 : 2;
-  const q = k === 'x' ? mixQ(l, lv) : pointQ(l, +k, lv); noteQ(q.key);
+  const q = k === 'x' ? mixQ(l, lv, -1, true) : pointQ(l, +k, lv, -1, true); noteQ(q.key);
   return { ...q, lid, cid: id };
 }
 // Due times are rounded down to the hour, like WaniKani, so reviews arrive in batches instead of one at a time.
@@ -1859,10 +1923,9 @@ routes.greview = () => {
   seedCards();
   const due = dueCards();
   const counts = [0, 0, 0, 0, 0]; Object.entries(gsrs).filter(([id]) => cardOk(id)).forEach(([, c]) => counts[c.s === 0 ? 0 : c.s <= 4 ? 1 : c.s <= 6 ? 2 : c.s <= 8 ? 3 : 4]++);
-  const nWords = Object.keys(gsrs).filter(id => id.startsWith('v:') && cardOk(id)).length;
-  main.innerHTML = `<h1>Grammar reviews</h1><p class="mute">Every grammar point you've learned comes back on a spaced schedule, like WaniKani, with a different question each time: on its own, and combined with other grammar you know. Your saved sentences and the words from lessons and stories are in here too.</p>
+  main.innerHTML = `<h1>Grammar reviews</h1><p class="mute">Every grammar point you've learned comes back on a spaced schedule, with a different question each time, in sentences built from words you know. The questions are only about grammar; words and kanji are quizzed in your WaniKani reviews. Sentences you saved are in here too.</p>
     <div class="stages card" style="margin-bottom:12px">${[['New'], ['Learning'], ['Solid'], ['Strong'], ['Done']].map(([n], k) => `<div><b>${counts[k]}</b><span>${n}</span></div>`).join('')}</div>
-    <div class="row small mute" style="margin-bottom:10px"><span class="sp">${paused() ? 'Reviews paused' : `${due.length} due now · ${gForecast()} more in the next 24 h`}${nWords ? ` · ${nWords} words in your deck` : ''}</span><a href="#mined">My saved sentences (${mined.length})</a></div><div id="quiz"></div>`;
+    <div class="row small mute" style="margin-bottom:10px"><span class="sp">${paused() ? 'Reviews paused' : `${due.length} due now · ${gForecast()} more in the next 24 h`}</span><a href="#mined">My saved sentences (${mined.length})</a></div><div id="quiz"></div>`;
   if (paused()) { $('#quiz').innerHTML = vacNote(); return; }
   if (!due.length && !LS.get('quiz.greview', null)) { $('#quiz').innerHTML = `<div class="card empty">${Object.keys(gsrs).length ? 'All caught up. Come back later.' : 'Finish a grammar lesson, or save a sentence, to get your first cards.'}</div>`; return; }
   const answered = new Map();
@@ -1899,7 +1962,7 @@ routes.write = () => {
   exs = exs.filter(([[jp]]) => plain(jp).length <= 18 && !/[ァ-ヴ]{3,}/.test(plain(jp)));
   main.innerHTML = `<h1>Writing</h1><p class="small"><a class="btn" href="#draw">筆 Handwriting practice: draw kana and kanji</a></p><p class="mute">Turn English into Japanese. Type in romaji and it becomes kana. Any correct phrasing counts: kana or kanji, polite or plain style, a different word order, and small typos are forgiven.</p><div id="quiz"></div>`;
   if (exs.length < 4) { $('#quiz').innerHTML = `<div class="card empty">Finish lesson 1 to unlock writing practice.</div>`; return; }
-  const rq = resumable('quiz.write', () => sample(exs, 8).map(([ex, l]) => ({ ...writeQ(ex, l), lid: l.id }))), qs = rq.qs;
+  const rq = resumable('quiz.write', () => pickNeed(exs, 8, x => x[0][0]).map(([ex, l]) => ({ ...writeQ(ex, l), lid: l.id }))), qs = rq.qs;
   runQuiz($('#quiz'), qs, (s, total = qs.length) => `<p><b>${s} / ${total}</b> written correctly.</p><button class="btn pri" data-act="again">Another round</button>`, () => go(), { saveKey: 'quiz.write', state: rq.state });
 };
 
@@ -2227,7 +2290,7 @@ function buildPlan() {
       if (k >= 1 && hwNew().length && !paused()) t.push({ id: 'hwles', icon: '筆', t: `Handwriting: learn ${Math.min(hwBatch(), hwNew().length)} new`, why: 'The next batch of your WaniKani kanji and words, in WaniKani order.', href: '#hw-learn', need: Math.min(hwBatch(), hwNew().length) });
     }
   }
-  const cp = dueCheckpoint(); if (cp) t.push({ id: 'ckpt', icon: '試', t: `Group ${CKPTS.indexOf(cp.k) + 1} test: lessons 1–${cp.k}`, why: 'Checks everything so far: grammar, vocabulary, reading, listening and speaking.', href: '#checkpoint-' + cp.k, need: 1, focus: true });
+  const cp = dueCheckpoint(); if (cp) t.push({ id: 'ckpt', icon: '試', t: `Group ${CKPTS.indexOf(cp.k) + 1} test: lessons 1–${cp.k}`, why: 'Checks everything so far: grammar, reading, listening and speaking.', href: '#checkpoint-' + cp.k, need: 1, focus: true });
   const gd = dueCards().length; if (gd) t.push({ id: 'greview', icon: '文', t: `Grammar reviews (${Math.min(gd, k > 1 ? 40 : 20)})`, why: 'Every point comes back with a new question before it fades.', href: '#greview', need: Math.min(gd, k > 1 ? 40 : 20) });
   const nl = nextLesson(), nlp = Math.min(lessonsPerDay(), L.filter(l => !done.has(l.id) && lessonOpen(l)).length + (daylog().lesson || 0)), wg = waitGroup(), gx = wg && gateOf(wg);
   if (nl && nlp) t.push({ id: 'lesson', icon: '課', t: nlp > 1 ? `New lessons (${nlp}), next: ${plain(nl.title)}` : `New lesson: ${plain(nl.title)}`, why: nl.short || '', href: '#lesson-' + nl.id, need: nlp });
@@ -2456,7 +2519,7 @@ routes.chat = () => {
     box.scrollTop = box.scrollHeight; const last = box.lastElementChild; if (last) last.scrollIntoView({ block: 'nearest' });
   };
   const known = () => {
-    const vocab = WK.ready ? [...WK.assignments.values()].filter(a => a.data.srs_stage >= 1).sort((x, y) => y.data.srs_stage - x.data.srs_stage).map(a => WK.subjects.get(a.data.subject_id)).filter(x => x && x.object.includes('vocabulary') && !x.data.hidden_at).slice(0, 700).map(x => x.data.characters).concat([...taught]).join('、') : 'basic beginner words only';
+    const vocab = WK.ready ? [...WK.assignments.values()].filter(a => a.data.srs_stage >= 1).map(a => WK.subjects.get(a.data.subject_id)).filter(x => x && x.object.includes('vocabulary') && !x.data.hidden_at).sort((x, y) => needOf(y.data.characters) - needOf(x.data.characters)).slice(0, 700).map(x => x.data.characters).concat([...taught]).join('、') : 'basic beginner words only';
     const hi = Math.max(...[...done].map(lessonIdx));
     return { grammar: L.filter(l => done.has(l.id)).map(l => plain(l.title) + ' (' + plain(l.short || '') + ')').join('; '), notYet: [...new Set(Grammar.RULES.filter(r => !done.has(r[0])).map(r => r[1]))].join('; ') + (hi < 11 ? '; polite です/ます' : ''), kanji: WK.ready ? [...new Set([...studyKanji, ...taughtKanji()])].join('') : '(none: write everything in kana except the most basic kanji)', vocab };
   };
