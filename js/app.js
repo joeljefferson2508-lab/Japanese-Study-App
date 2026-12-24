@@ -2617,6 +2617,7 @@ const KEY_ACTIONS = [
   ['next', 'Next', 'Space', ['#next', '#nx', '#hwnx', '#flip', '#good']],
   ['play', 'Play reading', 'P', ['#playrd', '#hear', '.why .say', '.q ~ .row .say', '.info [data-audio]']],
   ['info', 'Item info', 'I', ['#info']],
+  ['all', 'Show all info', 'A', ['#infoall']],
   ['wrap', 'Wrap up', 'W', ['#wrap']],
   ['quit', 'Quit', 'Q', ['.sess #quit']],
   ['wrong', 'Flip cards: Wrong', '1', ['#again']],
@@ -2810,12 +2811,16 @@ function srsSession({ title, items, onItemDone, endText, hash, saved }) {
   };
   // an item leaves the session once every half of it is right
   const complete = it => { savePartial(); if (!it.needM && !it.needR && active.includes(it)) { active = active.filter(x => x !== it); finished++; refreshWrap(); Promise.resolve(onItemDone(it)).catch(e => toast(e.message)); } };
-  // Item info; the half that wasn't asked stays blurred until the same button, now "Show all info", is pressed again
-  const infoButton = (s, hide, refocus) => {
-    $('#info').onclick = () => {
-      $('#more').innerHTML = itemInfo(s, hide);
-      $('#info').textContent = hide ? 'Show all info' : 'Item info'; hide = ''; keyHints(); refocus();
+  // Item info opens and closes with the same button. The half that wasn't asked stays blurred until "Show all info".
+  const infoButton = (s, hide, refocus, open = false) => {
+    const show = () => {
+      $('#more').innerHTML = !open ? '' : (hide ? '<div class="row" style="margin-top:12px"><button class="btn" id="infoall" type="button">Show all info</button></div>' : '') + itemInfo(s, hide);
+      $('#info').textContent = open ? 'Hide info' : 'Item info'; $('#info').setAttribute('aria-expanded', open);
+      if ($('#infoall')) $('#infoall').onclick = () => { hide = ''; show(); refocus(); };
+      keyHints();
     };
+    $('#info').onclick = () => { open = !open; show(); refocus(); };
+    show();
   };
   const otherHalf = (s, kind) => hasReading(s) ? (kind === 'meaning' ? 'reading' : 'meaning') : '';
   // ----- flip cards: show the answer, then Wrong or Right -----
@@ -2869,11 +2874,10 @@ function srsSession({ title, items, onItemDone, endText, hash, saved }) {
     $('#next').onclick = () => render();
     // focus goes back to the answer box, so Enter still means Next
     const refocus = () => inp.focus({ preventScroll: true });
-    // after a right answer the other half stays blurred; the same button then becomes "Show all info"
-    infoButton(it.s, r.ok ? otherHalf(it.s, kind) : '', refocus);
+    // after a right answer the other half stays blurred; after a wrong one everything is open
+    infoButton(it.s, r.ok ? otherHalf(it.s, kind) : '', refocus, !r.ok);
     if ($('#playrd')) $('#playrd').onclick = e => { playAudio(it.s, e.currentTarget); refocus(); };
     if (!r.ok) {
-      $('#more').innerHTML = itemInfo(it.s);
       const unwrong = () => { missed = null; if (kind === 'meaning') it.wm--; else it.wr--; };
       // Mark as right: count it as correct, like an override
       $('#mright').onclick = () => { unwrong(); markRight(); inp.classList.replace('bad', 'ok'); ['mright', 'undo', 'later'].forEach(id => $('#' + id).remove()); complete(it); updSrs(it); refocus(); };
