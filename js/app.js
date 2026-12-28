@@ -388,7 +388,7 @@ function go() {
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === ({ lesson: 'grammar', practice: 'grammar', drill: 'grammar', read: 'reading', stories: 'reading', story: 'reading', review: 'home', lessons: 'home', extra: 'home', item: 'search', focus: 'home', media: 'home', today: 'home', habit: 'home', chat: 'speak', greview: 'grammar', mined: 'grammar', write: 'grammar', draw: 'grammar', hw: 'grammar', 'hw-learn': 'grammar', 'hw-pick': 'grammar', 'hw-review': 'grammar', hwone: 'search' }[view] || view)));
   main.className = 'furi-' + S.furi + ' view-' + view;
   routes[view](arg);
-  backBar(view);
+  planTick(); backBar(view);
   PREFS.bar();
   window.scrollTo(0, 0);
 }
@@ -1750,7 +1750,11 @@ routes.focus = () => {
 
 // ---------- daily log (what you did today, for the daily plan) ----------
 function daylog() { const d = LS.get('daylog', {}); if (d.d !== today()) return { d: today() }; return d; }
-function bump(k, n = 1) { const d = daylog(); d[k] = (d[k] || 0) + n; LS.set('daylog', d); setTimeout(maybeCelebrate, 1200); }
+function bump(k, n = 1) { const d = daylog(); d[k] = (d[k] || 0) + n; LS.set('daylog', d); setTimeout(maybeCelebrate, 1200); setTimeout(() => {
+  if (!planTick()) return; backBar();
+  // keep the box being typed in (a chat) clear of the strip that just appeared
+  const b = document.querySelector('.backbar'), f = document.activeElement; if (b && main.contains(f)) scrollBy(0, Math.max(0, f.getBoundingClientRect().bottom + 12 - b.getBoundingClientRect().top));
+}); }
 // Finished the last task of today's plan: show the "done for today" screen once, when no question is on screen
 function maybeCelebrate() {
   if (LS.get('celebrated', '') === today() || location.hash === '#done-today') return;
@@ -1759,7 +1763,8 @@ function maybeCelebrate() {
   LS.set('celebrated', today()); location.hash = '#done-today';
 }
 routes['done-today'] = () => {
-  const { p } = planStatus(), d = daylog(), n = goalStreak(), mins = p.tasks.reduce((a, t) => a + (t.mins || 0), 0);
+  const { p, all } = planStatus(), d = daylog(), n = goalStreak(), mins = p.tasks.reduce((a, t) => a + (t.mins || 0), 0);
+  if (all) LS.set('celebrated', today());
   const bits = [[d.greview, 'grammar reviews'], [d.lesson, 'lesson'], [d.story, 'story'], [d.passage, 'passage'], [d.listen, 'listening answers'], [d.speak, 'sentences spoken'], [d.write, 'sentences written'], [d.chat, 'chat messages'], [d.draw, 'characters written by hand'], [d.weak, 'weak-spot answers'], [d.habit, 'habit drills']].filter(x => x[0]);
   main.innerHTML = `<div class="card empty donecard"><div class="stamp">済</div><h1>Done for today</h1><p class="jp" lang="ja" style="font-size:1.2em;margin:0">お疲れさまでした！</p>
     <p class="mute">You finished all ${p.tasks.length} tasks in today's plan${n > 1 ? `, and that's <b>${n} days</b> in a row` : n === 1 ? '. Day one of a new streak' : ''}.</p>
@@ -2391,14 +2396,44 @@ function planStatus() {
   if (all) { const g = LS.get('goaldays', []); if (!g.includes(today())) { g.push(today()); LS.set('goaldays', g.slice(-400)); } }
   return { p, dn, all };
 }
-// Started a task from today's plan? End screens then offer the next unfinished one.
-document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; if (a.closest('.plan, .plan-list, .nextplan')) sessionStorage.setItem('planRun', '1'); else if (a.closest('nav.tabs')) sessionStorage.removeItem('planRun'); }, true);
+// Finishing a task always offers the next one: on the end screen of a round (nextPlanHtml), and everywhere else
+// (a chat, a story you shadowed, a session you left early) in a strip above the tabs, until you start a task or hide it.
+let planSeen = null, planPending = false;
+const taskHref = () => location.hash || '#home';
+// Notes which tasks are done; true if one was finished since the last look
+function planTick() {
+  const p = plan(), ids = p.tasks.filter(taskDone).map(t => t.id), here = taskHref();
+  const fresh = !!planSeen && planSeen.d === p.d && planSeen.wk === WK.ready && ids.some(id => !planSeen.ids.has(id));
+  planSeen = { d: p.d, wk: WK.ready, ids: new Set(ids) }; // WaniKani data arriving isn't you finishing something
+  if (fresh) planPending = true;
+  if (/^#(home|today|done-today)$/.test(here) || p.tasks.some(t => t.href === here && !taskDone(t))) planPending = false;
+  return fresh;
+}
+// The next unfinished task, or the day's summary once all are done (until you've seen it); null if there's nothing to offer
+function nextTask() {
+  const { p, dn, all } = planStatus(), here = taskHref();
+  if (all) return LS.get('celebrated', '') === today() ? null : { all };
+  const left = p.tasks.filter(x => !taskDone(x)), nx = left.find(x => x.href !== here) || left[0];
+  return nx ? { nx, dn, n: p.tasks.length } : null;
+}
+// The next task can be the page you're on (another round of it), where the link alone would do nothing
+document.addEventListener('click', e => { const a = e.target.closest('.nextplan a, .nextbar a'); if (a && a.getAttribute('href') === taskHref()) { e.preventDefault(); go(); } });
 function nextPlanHtml() {
-  if (!sessionStorage.getItem('planRun')) return '';
-  const { p, dn, all } = planStatus(), here = location.hash || '#home';
-  if (all) { setTimeout(maybeCelebrate, 1500); return `<div class="nextplan row" style="margin-top:12px"><span class="sp small">That finishes today's plan. お疲れさま！</span><a class="btn pri" href="#done-today">See today's summary</a></div>`; }
-  const left = p.tasks.filter(x => !taskDone(x)), nx = left.find(x => x.href !== here) || left[0]; if (!nx) return '';
-  return `<div class="nextplan row" style="margin-top:12px"><span class="sp small"><span class="mute">Today's plan · ${dn} of ${p.tasks.length} done. Next:</span> ${esc(nx.t)} <span class="mute">(~${fmtMin(taskMins(nx))})</span></span><a class="btn pri" href="${nx.href}">Next in today's plan</a></div>`;
+  const x = nextTask(); if (!x) return '';
+  if (x.all) { setTimeout(maybeCelebrate, 1500); return `<div class="nextplan row" style="margin-top:12px"><span class="sp small">That finishes today's plan. お疲れさま！</span><a class="btn pri" href="#done-today">See today's summary</a></div>`; }
+  return `<div class="nextplan row" style="margin-top:12px"><span class="sp small"><span class="mute">Today's plan · ${x.dn} of ${x.n} done. Next:</span> ${esc(x.nx.t)} <span class="mute">(~${fmtMin(taskMins(x.nx))})</span></span><a class="btn pri" href="${x.nx.href}">Next in today's plan</a></div>`;
+}
+// Pages that are one round of questions: their end screen has the offer, so the strip only shows there when there's nothing to do
+const ROUNDS = ['practice', 'greview', 'listen', 'speak', 'write', 'habit', 'drill', 'checkpoint', 'review', 'lessons', 'extra', 'hw-learn', 'hw-review', 'draw'];
+function nextBar(view) {
+  if (['home', 'today', 'done-today'].includes(view) || main.querySelector('.nextplan')) return null;
+  if (ROUNDS.includes(view) ? !main.querySelector('.empty') : !planPending) return null;
+  const x = nextTask(); if (!x) return null;
+  const b = document.createElement('div');
+  b.className = 'backbar nextbar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', "Today's plan");
+  b.innerHTML = `<p>${x.all ? "<b>That finishes today's plan. お疲れさま！</b>" : `<span class="small">Next in today's plan</span><b>${esc(x.nx.t)}</b>`}</p><a class="btn pri" href="${x.all ? '#done-today' : x.nx.href}">${x.all ? "See today's summary" : 'Start'}</a><button class="btn quiet" type="button" aria-label="Hide">×</button>`;
+  b.querySelector('button').onclick = () => { planPending = false; backBar(view, true); };
+  return b;
 }
 const planCard = (compact) => { const { p, dn, all } = planStatus(); const next = p.tasks.find(x => !taskDone(x));
   return `<div class="card plan"><div class="row"><div class="sp"><span class="small mute">Today's plan · ${GOALS[p.goal][0]}</span><h3 style="margin:2px 0 0">${all ? 'Done for today. お疲れさま！' : next ? esc(next.t) : 'Nothing planned'}</h3>${!all && next ? `<span class="small mute">${esc(next.why)} (~${fmtMin(taskMins(next))})</span>` : ''}</div>${!all && next ? `<a class="btn pri" href="${next.href}">Go</a>` : ''}</div>
@@ -2746,9 +2781,13 @@ function sessGet(title) {
   if (Date.now() - x.at < SESS_KEEP && sessItems(title, x).length) return x;
   sessPut(title, null); return null;
 }
-// The strip above the tabs that leads back to the session left last
-function backBar(view) {
+// The strip above the tabs: the next task after finishing one, else the way back to the session left last
+let barView = 'home';
+function backBar(view = barView, noNext = false) {
+  barView = view;
   const old = document.querySelector('.backbar'); if (old) old.remove();
+  const nb = noNext ? null : nextBar(view);
+  if (nb) { document.body.classList.add('has-back'); document.querySelector('.app').append(nb); return; }
   let best = null;
   if (!['review', 'lessons', 'extra'].includes(view)) for (const title of Object.keys(LS.get('srs.sessions', {}))) { const x = sessGet(title); if (x && !x.hidden && (!best || x.at > best.x.at)) best = { title, x }; }
   document.body.classList.toggle('has-back', !!best);
@@ -2788,13 +2827,12 @@ function srsSession({ title, items, onItemDone, endText, hash, saved }) {
     const place = new Map(saved.ids.map((id, i) => [id, i]));
     waiting = wrapUp ? [] : waiting.filter(x => !on.has(x.a.id));
     if (S.order !== 'level') waiting.sort((x, y) => (ids.has(y.a.id) - ids.has(x.a.id)) || (ids.has(x.a.id) ? place.get(x.a.id) - place.get(y.a.id) : 0));
-    if (saved.plan) sessionStorage.setItem('planRun', '1');
   }
   const saveSess = () => {
     if (quit || !cur) { sessPut(title, null); return; }
     const inp = $('#ans'), asking = missed != null || state === 'ask' || (state === 'shown' && !!$('#fans'));
     sessPut(title, { hash, ids: [...active, ...waiting].map(x => x.a.id), active: active.map(x => x.a.id), done: [...doneBefore, ...qItems.filter(x => !x.needM && !x.needR).map(x => x.a.id)],
-      total, finished, correctQ, askedQ, wrapUp, plan: !!sessionStorage.getItem('planRun'),
+      total, finished, correctQ, askedQ, wrapUp,
       cur: asking ? { id: cur.it.a.id, kind: cur.kind, text: missed != null ? missed : state === 'ask' && inp ? inp.value : '', missed: missed != null } : null });
   };
   // Flip cards can undo the last Wrong or Right. WaniKani can't take a review back, so an item that grade finished
@@ -2840,7 +2878,7 @@ function srsSession({ title, items, onItemDone, endText, hash, saved }) {
     cur = card || pick(); missed = null;
     if (!cur) {
       saveSess();
-      main.innerHTML = `<div class="sess empty"><div class="stamp">済</div><h1>${esc(endText)}</h1>${wrapUp && finished < total ? `<p class="mute">Wrapped up. ${total - finished === 1 ? 'The other item is' : 'The other ' + (total - finished) + ' are'} still waiting for next time.</p>` : ''}<p>${finished} ${finished === 1 ? 'item' : 'items'}, ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}% of answers correct.</p><a class="btn${sessionStorage.getItem('planRun') ? '' : ' pri'}" href="#home">Back to dashboard</a>${undoBtn()}${nextPlanHtml()}</div>`;
+      main.innerHTML = `<div class="sess empty"><div class="stamp">済</div><h1>${esc(endText)}</h1>${wrapUp && finished < total ? `<p class="mute">Wrapped up. ${total - finished === 1 ? 'The other item is' : 'The other ' + (total - finished) + ' are'} still waiting for next time.</p>` : ''}<p>${finished} ${finished === 1 ? 'item' : 'items'}, ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}% of answers correct.</p><a class="btn${nextTask() ? '' : ' pri'}" href="#home">Back to dashboard</a>${undoBtn()}${nextPlanHtml()}</div>`;
       bindUndo(); keyHints();
       if (undoable && undoable.held) endTimer = setTimeout(() => { const end = main.firstChild; release().then(() => { if (main.firstChild === end) render(); }); }, 8000);
       return;

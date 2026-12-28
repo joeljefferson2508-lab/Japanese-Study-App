@@ -80,6 +80,7 @@ main{outline:none;padding:22px var(--gut) calc(96px + env(safe-area-inset-bottom
 /* back to an unfinished WaniKani session: a strip above the tabs, beside them on a computer */
 .backbar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));z-index:19;display:flex;align-items:center;gap:8px;padding:8px 8px 8px var(--gut);background:var(--paper);border-top:1px solid var(--line-strong)}
 .backbar p{margin:0;flex:1;min-width:0}.backbar span{color:var(--soft);margin-left:6px}
+.nextbar p :is(span,b){display:block;margin:0}.nextbar b{overflow:hidden;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
 .backbar .btn{min-height:44px;margin:0}.backbar button{min-width:44px;padding:0;font-size:22px;line-height:1}
 .has-back main{padding-bottom:calc(164px + env(safe-area-inset-bottom))}
 .has-back :is(.pkbar,.bkbar){bottom:calc(124px + env(safe-area-inset-bottom))}.has-back .toast{bottom:calc(144px + env(safe-area-inset-bottom))}
