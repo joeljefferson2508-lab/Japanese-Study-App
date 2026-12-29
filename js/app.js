@@ -510,6 +510,7 @@ routes.home = () => {
         <p class="small"><span>${dn} of ${pl.tasks.length} done${all ? '' : ` · about ${fmtMin(left)} left`}</span> · <a href="#today">See the whole plan</a></p></div>${nt && !all ? `<a class="btn pri" href="${nt.href}">Start</a>` : ''}</div>
     ${counts}</section>
     ${(() => { const ex = keyExpiry(); if (!ex) return ''; const d = Math.ceil((ex - Date.now()) / 86400000); return d <= 4 ? `<div class="notice" style="margin-top:22px"><span class="sp">${d > 0 ? `Your Claude key expires in ${d} day${d === 1 ? '' : 's'}.` : 'Your Claude key has probably expired.'} Make a new one at platform.claude.com/settings/keys and paste it in Settings.</span><a class="btn" href="#settings">Settings</a></div>` : ''; })()}
+    ${(x => x ? `<div class="notice" style="margin-top:22px"><span class="sp"><b>This device hasn't synced since ${new Date(x.at).toLocaleDateString(JA ? 'ja' : [], { month: 'short', day: 'numeric' })}.</b> <span>Progress from your other devices may be missing here.</span></span><a class="btn" href="#settings">Settings</a></div>` : '')(Sync.stuck())}
     ${wkNote}${vacNote()}
     <div class="homeg">
       <section><h2>Grammar</h2><div class="row"><div class="sp">${hg ? `<span class="small mute"><span>Group ${hg.n}</span> ${esc(hg.t)}</span>` : ''}<h3 style="margin:2px 0 0">${nl ? ruby(nl.title) : wg ? `Firm up group ${wg.n} to open the next one` : 'Every lesson finished'}</h3>${nl ? `<span class="small mute">${esc(nl.short)}</span>` : ''}${wg ? gateLine(wg) : ''}</div>
@@ -3073,7 +3074,7 @@ routes.settings = () => {
   const hasKey = !!LS.get('ai.key', '');
   main.innerHTML = `<h1>Settings</h1>
     <div class="card" id="synccard"><h3>Sync across devices</h3>
-      ${Sync.on() ? `<p class="small mute" style="margin:0 0 8px">Your lessons, quiz progress, settings and keys sync between your devices automatically. They're encrypted with your passphrase on this device before they're stored${/^c-/.test(Sync.code()) ? ' on the app\'s sync server' : ' in a private GitHub Gist'}, so nobody else can read them.</p>
+      ${Sync.on() ? `<p class="small mute" style="margin:0 0 8px">Progress from all your devices is combined, card by card and lesson by lesson.</p><p class="small mute" style="margin:0 0 8px">Your lessons, quiz progress, settings and keys sync between your devices automatically. They're encrypted with your passphrase on this device before they're stored${/^c-/.test(Sync.code()) ? ' on the app\'s sync server' : ' in a private GitHub Gist'}, so nobody else can read them.</p>
         <details class="field"><summary>Add another device</summary>
           <p class="small mute" style="margin:8px 0">Scan this with your phone's camera, or send yourself the link and open it on the other device. One tap there and it's synced, keys included.</p>
           <div class="row" style="align-items:flex-start;gap:16px"><div id="syncqr" class="qr" aria-label="QR code for the sync link"></div>
@@ -3153,7 +3154,7 @@ routes.settings = () => {
   const sq = $('#syncqr'); if (sq) loadQR().then(() => { const q = qrcode(0, 'L'); q.addData(Sync.link()); q.make(); sq.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }).catch(() => sq.remove());
   const ssh = $('#syncshare'); if (ssh) ssh.onclick = () => navigator.share({ title: 'Michi sync', url: Sync.link() }).catch(() => {});
   const sc = $('#synccopy'); if (sc) sc.onclick = () => { const i = $('#synclink'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => toast('Link copied.'), () => document.execCommand('copy')); };
-  const sno = $('#syncnow'); if (sno) sno.onclick = async () => { $('#syncstat').textContent = 'Syncing…'; const ch = await Sync.pull(); await Sync.push(); if (ch) location.reload(); };
+  const sno = $('#syncnow'); if (sno) sno.onclick = async () => { $('#syncstat').textContent = 'Syncing…'; if (await Sync.sync()) location.reload(); };
   const sof = $('#syncoff'); if (sof) sof.onclick = () => { Sync.leave(); go(); };
   main.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const k = b.dataset.d; if (k === 'lang' && (D.lang || '') !== b.dataset.v) { PREFS.set('lang', b.dataset.v); location.reload(); return; } PREFS.set(k, b.dataset.v); main.querySelectorAll(`[data-d=${k}]`).forEach(x => x.setAttribute('aria-pressed', x === b)); });
   main.querySelectorAll('[data-pal]').forEach(b => b.onclick = () => { PREFS.set('pal', b.dataset.pal); main.querySelectorAll('[data-pal]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -3218,10 +3219,22 @@ const Drills = ExtraDrills({ $, esc, LS, main, routes, go, L, S, TTS, WK, ruby, 
 // ---------- media checkpoints and end goals (js/media.js) ----------
 const Media = MediaGoals({ $, esc, LS, main, routes, go, L, WK, TTS, ruby, plain, shuffle, lessonIdx, runQuiz, resumable, showLookup, closeLookup, glossJp, GL, bump, markStudied, toast, sayBtn, wordState, teach: ws => { teach(ws); seedCards(); }, audioUrl: h => Offline.audioUrl(h, 1), done: () => done, onLeave: f => { cleanup = f; } });
 
+// ---------- sync ----------
+// Progress that came in from another device: update the copies kept in memory, so the next save here includes it.
+Sync.onMerge(keys => {
+  done = new Set(LS.get('g.done', [])); taught = new Set(LS.get('taught', [])); storiesRead = new Set(LS.get('stories.read', [])); passagesRead = new Set(LS.get('passages.read', []));
+  gsrs = LS.get('gsrs', {}); mined = LS.get('mined', []); hw = LS.get('hw', {}); drawStats = LS.get('draw.stats', {}); wuse = null; needs.clear();
+  if (keys.includes('settings')) { const n = LS.get('settings', {}); for (const k in S) if (!(k in n)) delete S[k]; Object.assign(S, n); }
+  if (keys.includes('display')) { const D = PREFS.D, n = LS.get('display', {}); for (const k in D) delete D[k]; Object.assign(D, n); PREFS.apply(); }
+  if (keys.some(k => k === 'taught' || k === 'g.done')) myStale();
+});
+// In the middle of a review, quiz, drawing or typing, which a reload or redraw would lose
+const midway = () => !!document.querySelector('.sess #ans, .sess #fans, #quiz .opt, #quiz input, #quiz textarea, #wa, #hww, #dpad') || (f => !!f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && main.contains(f))(document.activeElement);
+
 // ---------- boot ----------
 (async () => {
   go();
-  Sync.start();
+  Sync.start({ busy: midway, show: () => { if (/^#?(home|today|hw)?$/.test(location.hash)) go(); } });
   await WK.loadCache(); refreshKnown();
   go();
   if (S.pitch !== false) setTimeout(() => Pitch.load(), 1500);

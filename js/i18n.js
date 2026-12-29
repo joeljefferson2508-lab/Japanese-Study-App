@@ -472,7 +472,7 @@
     'Display': '表示', 'Mode': 'モード', 'Theme': 'テーマ', 'Auto': '自動', 'Light': 'ライト', 'Dark': 'ダーク',
     'Text size': '文字サイズ', 'Standard': '標準', 'Large': '大', 'Larger': '特大', 'Contrast': 'コントラスト', 'High': '高',
     'Motion': '動き', 'Reduce': '減らす', 'Auto follows your device settings.': '「自動」は端末の設定に合わせます。',
-    'Sync across devices': '端末間の同期', 'Link for your other devices': '他の端末用リンク', 'Copy': 'コピー', 'Stop on this device': 'この端末で停止',
+    'Sync across devices': '端末間の同期', 'Progress from all your devices is combined, card by card and lesson by lesson.': 'すべての端末の進み具合を、カードやレッスンごとに合わせます。', 'Progress from your other devices may be missing here.': '他の端末の進み具合が、ここに反映されていないかもしれません。', 'Link for your other devices': '他の端末用リンク', 'Copy': 'コピー', 'Stop on this device': 'この端末で停止',
     'First device: set up sync': '最初の端末：同期を設定', 'Another device: join': '別の端末：参加', 'Turn on sync': '同期をオンにする', 'Join': '参加',
     'Setting up…': '設定中…', 'Joining…': '参加中…', 'Syncing…': '同期中…', 'Synced': '同期済み', 'Sync is on.': '同期がオンになりました。', 'This device is synced.': 'この端末は同期されました。', 'Link copied.': 'リンクをコピーしました。',
     'Wrong passphrase.': 'パスフレーズが違います。', 'No sync data found for that code.': 'そのコードの同期データが見つかりません。', 'Use a passphrase of at least 8 characters.': 'パスフレーズは8文字以上にしてください。', "GitHub didn't accept that token.": 'GitHubがそのトークンを受け付けませんでした。',
@@ -715,6 +715,7 @@
   });
   var RX = [
     [/^(\d+)% right$/, "正解率$1%"],
+    [/^This device hasn't synced since (.+)\.$/, "この端末は$1から同期できていません。"],
     [/^(\d+) left$/, "あと$1問"],
     [/^of (\d+) right first time$/, "問が一度で正解($1問中)"],
     [/^Uses the (\d+) forms? you have learned\.$/, "習った$1個の形を使います。"],
