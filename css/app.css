@@ -235,6 +235,8 @@ ruby rt{font-size:.5em;color:var(--soft)}
 .why{margin-top:12px;font-size:.95em}
 
 /* SRS session */
+.nocnt .cnt,body:not(.nocnt) .cnt-off{display:none}#hidecnt{min-height:34px;padding:0 10px}
+@media(max-width:600px){.sesstop{gap:4px}.sesstop .btn{padding:0 9px}}
 .sess{max-width:680px;margin:0 auto}
 .item{color:#fff;text-align:center;padding:40px 16px 36px;margin:14px calc(-1*var(--gut)) 0}
 @media(min-width:900px){.item{margin-inline:0;padding:56px 16px 50px;border-radius:var(--radius) var(--radius) 0 0}}

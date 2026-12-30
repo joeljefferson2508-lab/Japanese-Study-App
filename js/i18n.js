@@ -456,7 +456,7 @@
     'Finish lesson 1 to unlock listening practice.': 'レッスン1を終えると聴解練習が解放されます。',
     'understood by ear.': '聞き取れました。',
     // WaniKani sessions
-    'Unfinished session': '途中のセッション', 'Hide': '隠す', 'Quit': 'やめる', 'Wrap up': 'まとめに入る', 'Wrapping up': 'まとめ中', 'Undo (typo)': '取り消す(打ち間違い)', 'Item info': '詳細', 'Show all info': 'すべて表示', 'Hide info': '詳細を閉じる',
+    'Unfinished session': '途中のセッション', 'Hide': '隠す', 'Hide count': '残り数を隠す', 'Show count': '残り数を表示', 'Hide or show the count': '残り数の表示・非表示', 'Keep going': '続ける', 'Quit': 'やめる', 'Wrap up': 'まとめに入る', 'Wrapping up': 'まとめ中', 'Undo (typo)': '取り消す(打ち間違い)', 'Item info': '詳細', 'Show all info': 'すべて表示', 'Hide info': '詳細を閉じる',
     "That's a valid reading, but we want the other one.": '正しい読みですが、もう一つの読みを答えてください。',
     'We want the meaning, not the reading.': '読みではなく、意味を答えてください。',
     'We want the reading, not the meaning.': '意味ではなく、読みを答えてください。',

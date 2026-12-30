@@ -1286,7 +1286,8 @@ function runQuiz(box, qs0, endHtml, onAct, opts = {}) {
     if (i >= qs.length) { if (opts.saveKey) LS.del(opts.saveKey); box.innerHTML = `<div class="card">${endHtml(score, qs0.length - skipped)}${nextPlanHtml()}</div>`; box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => onAct(b.dataset.act)); return; }
     const q = qs[i];
     save();
-    const head = `<div class="row small mute"><span>Question ${i + 1} of ${qs.length}${q.kind ? ' · ' + label[q.kind] : ''}</span><span class="sp"></span><span>${score} correct</span>${opts.saveKey && (st || i) ? '<button class="btn quiet" data-restart style="min-height:30px;padding:0 10px">Start over</button>' : ''}</div><div class="prog" style="margin-top:6px"><i style="width:${i / qs.length * 100}%"></i></div>`;
+    const hc = opts.hideCount ? ' class="cnt"' : ''; // reviews only: tests and practice always show where you are
+    const head = `<div class="row small mute${opts.hideCount ? ' sesstop' : ''}"><span${hc}>Question ${i + 1} of ${qs.length}${q.kind ? ' · ' + label[q.kind] : ''}</span>${opts.hideCount ? `${q.kind ? `<span class="cnt-off">${label[q.kind]}</span>` : ''}${countBtn()}` : ''}<span class="sp"></span><span${hc}>${score} correct</span>${opts.saveKey && (st || i) ? '<button class="btn quiet" data-restart style="min-height:30px;padding:0 10px">Start over</button>' : ''}</div><div class="prog${opts.hideCount ? ' cnt' : ''}" style="margin-top:6px"><i style="width:${i / qs.length * 100}%"></i></div>`;
     if (q.kind === 'speak') {
       box.innerHTML = `<div class="card">${head}<div class="q">${q.shadow ? 'Repeat what you hear:' : 'Say this out loud:'}</div><div id="spk"></div>${opts.noSkip ? '' : '<div class="row" style="margin-top:12px"><button class="btn quiet" id="nospk">Can\'t talk right now: skip speaking</button></div>'}<div class="why" id="why"></div></div>`;
       const ns = $('#nospk', box); if (ns) ns.onclick = () => { const rest = qs.slice(i).filter(x => x.kind !== 'speak'); skipped += qs.length - i - rest.length; qs = qs.slice(0, i).concat(rest); show(); };
@@ -1941,13 +1942,13 @@ routes.greview = () => {
   const counts = [0, 0, 0, 0, 0]; Object.entries(gsrs).filter(([id]) => cardOk(id)).forEach(([, c]) => counts[c.s === 0 ? 0 : c.s <= 4 ? 1 : c.s <= 6 ? 2 : c.s <= 8 ? 3 : 4]++);
   main.innerHTML = `<h1>Grammar reviews</h1><p class="mute">Every grammar point you've learned comes back on a spaced schedule, with a different question each time, in sentences built from words you know. The questions are only about grammar; words and kanji are quizzed in your WaniKani reviews. Sentences you saved are in here too.</p>
     <div class="stages card" style="margin-bottom:12px">${[['New'], ['Learning'], ['Solid'], ['Strong'], ['Done']].map(([n], k) => `<div><b>${counts[k]}</b><span>${n}</span></div>`).join('')}</div>
-    <div class="row small mute" style="margin-bottom:10px"><span class="sp">${paused() ? 'Reviews paused' : `${due.length} due now · ${gForecast()} more in the next 24 h`}</span><a href="#mined">My saved sentences (${mined.length})</a></div><div id="quiz"></div>`;
+    <div class="row small mute" style="margin-bottom:10px"><span class="sp">${paused() ? 'Reviews paused' : `<span class="cnt">${due.length} due now · ${gForecast()} more in the next 24 h</span>`}</span><a href="#mined">My saved sentences (${mined.length})</a></div><div id="quiz"></div>`;
   if (paused()) { $('#quiz').innerHTML = vacNote(); return; }
   if (!due.length && !LS.get('quiz.greview', null)) { $('#quiz').innerHTML = `<div class="card empty">${Object.keys(gsrs).length ? 'All caught up. Come back later.' : 'Finish a grammar lesson, or save a sentence, to get your first cards.'}</div>`; return; }
   const answered = new Map();
   const rq = resumable('quiz.greview', () => shuffle(due.sort((a, b) => gsrs[a].due - gsrs[b].due).slice(0, 20)).map(cardQ)), qs = rq.qs;
   runQuiz($('#quiz'), qs, (s, total = qs.length) => `<p><b>${s} / ${total}</b> right.</p>${checkUnlock() ? '<p><b>You opened the next group of lessons.</b></p>' : ''}<div class="row">${dueCards().length ? '<button class="btn pri" data-act="again">Next batch</button>' : ''}<a class="btn" href="#today">Back to today's plan</a></div>`, () => go(),
-    { saveKey: 'quiz.greview', state: rq.state, onAnswer: (q, right) => {
+    { saveKey: 'quiz.greview', hideCount: true, state: rq.state, onAnswer: (q, right) => {
       if (!q.cid) return;
       if (!answered.has(q.cid)) { answered.set(q.cid, { prev: { ...(gsrs[q.cid] || { s: 0 }) }, right }); gAnswer(q.cid, right); bump('greview'); }
       else if (right && !answered.get(q.cid).right) { const a = answered.get(q.cid); gsrs[q.cid] = a.prev; a.right = true; gAnswer(q.cid, true); } // "Mark as right"
@@ -2162,11 +2163,11 @@ routes['hw-review'] = () => {
   const show = () => {
     if (i >= items.length) {
       const left = hwDueList().length;
-      box.innerHTML = `<p><b>${right} / ${items.length}</b> <span>right.</span></p><div class="row">${left ? `<button class="btn pri" id="hwmore">Keep going (${left} left)</button>` : ''}<a class="btn" href="#hw">Done</a></div>${nextPlanHtml()}`;
+      box.innerHTML = `<p><b>${right} / ${items.length}</b> <span>right.</span></p><div class="row">${left ? `<button class="btn pri" id="hwmore">${S.hideCount ? 'Keep going' : `Keep going (${left} left)`}</button>` : ''}<a class="btn" href="#hw">Done</a></div>${nextPlanHtml()}`;
       const m = $('#hwmore'); if (m) m.onclick = () => go(); return;
     }
     const s = items[i], c = hw[s.id];
-    box.innerHTML = `<div class="row small mute"><span>Review ${i + 1} of ${items.length}</span><span class="sp"></span><span class="pill">${hwStage(c)}</span></div><div class="prog" style="margin-top:6px"><i style="width:${i / items.length * 100}%"></i></div>
+    box.innerHTML = `<div class="row small mute"><span class="cnt">Review ${i + 1} of ${items.length}</span>${countBtn()}<span class="sp"></span><span class="pill">${hwStage(c)}</span></div><div class="prog cnt" style="margin-top:6px"><i style="width:${i / items.length * 100}%"></i></div>
       <div class="drawq" style="margin:12px 0">${hwPrompt(s)}</div><div id="hww"></div><div id="hwres"></div>`;
     hwWrite($('#hww'), s, S.drawTrace ? 'trace' : 'memory', r => {
       bump('draw'); markStudied();
@@ -2743,7 +2744,8 @@ const KEY_ACTIONS = [
   ['quit', 'Quit', 'Q', ['.sess #quit']],
   ['wrong', 'Flip cards: Wrong', '1', ['#again']],
   ['good', 'Flip cards: Right', '2', ['#good']],
-  ['undo', 'Flip cards: Undo', 'Z', ['#undocard']]
+  ['undo', 'Flip cards: Undo', 'Z', ['#undocard']],
+  ['count', 'Hide or show the count', 'H', ['#hidecnt']]
 ];
 const keyOf = id => { const v = (S.keys || {})[id]; return v == null ? KEY_ACTIONS.find(a => a[0] === id)[2] : v; }; // '' = no key
 // A key press as text, e.g. "M", "Ctrl+M", "Space"; '' for a modifier on its own
@@ -2779,6 +2781,23 @@ document.addEventListener('keydown', e => {
   // Space on a button reached with Tab presses that button
   if (k === 'Space' && el && el !== b && el.matches('button:focus-visible,summary:focus-visible')) return;
   e.preventDefault(); b.click();
+});
+
+// ----- hide how many reviews are left (S.hideCount): one switch for WaniKani, grammar and handwriting reviews -----
+// Anything marked .cnt disappears while it's on (body.nocnt); .cnt-off only shows then.
+const countBtn = () => `<button class="btn quiet" id="hidecnt" type="button" aria-label="${S.hideCount ? 'Show count' : 'Hide count'}">${S.hideCount ? 'Show count' : 'Hide'}</button>`;
+const countView = () => {
+  document.body.classList.toggle('nocnt', !!S.hideCount);
+  const b = $('#hidecnt'); if (!b) return;
+  const hint = b.querySelector('kbd');
+  b.textContent = S.hideCount ? 'Show count' : 'Hide'; b.setAttribute('aria-label', S.hideCount ? 'Show count' : 'Hide count');
+  if (hint) b.append(hint);
+};
+countView();
+document.addEventListener('mousedown', e => { if (e.target.closest('#hidecnt')) e.preventDefault(); }); // the answer box keeps the focus
+document.addEventListener('click', e => {
+  if (!e.target.closest('#hidecnt')) return;
+  S.hideCount = !S.hideCount; saveS(); countView();
 });
 
 // Shared quiz engine for reviews, lesson quizzes and extra study.
@@ -2901,7 +2920,7 @@ function srsSession({ title, items, onItemDone, endText, hash, saved }) {
     cur = card || pick(); missed = null;
     if (!cur) {
       saveSess();
-      main.innerHTML = `<div class="sess empty"><div class="stamp">済</div><h1>${esc(endText)}</h1>${wrapUp && finished < total ? `<p class="mute">Wrapped up. ${total - finished === 1 ? 'The other item is' : 'The other ' + (total - finished) + ' are'} still waiting for next time.</p>` : ''}<p>${finished} ${finished === 1 ? 'item' : 'items'}, ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}% of answers correct.</p><a class="btn${nextTask() ? '' : ' pri'}" href="#home">Back to dashboard</a>${undoBtn()}${nextPlanHtml()}</div>`;
+      main.innerHTML = `<div class="sess empty"><div class="stamp">済</div><h1>${esc(endText)}</h1>${wrapUp && finished < total ? `<p class="mute cnt">Wrapped up. ${total - finished === 1 ? 'The other item is' : 'The other ' + (total - finished) + ' are'} still waiting for next time.</p>` : ''}<p>${finished} ${finished === 1 ? 'item' : 'items'}, ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}% of answers correct.</p><a class="btn${nextTask() ? '' : ' pri'}" href="#home">Back to dashboard</a>${undoBtn()}${nextPlanHtml()}</div>`;
       bindUndo(); keyHints();
       if (undoable && undoable.held) endTimer = setTimeout(() => { const end = main.firstChild; release().then(() => { if (main.firstChild === end) render(); }); }, 8000);
       return;
@@ -2911,9 +2930,9 @@ function srsSession({ title, items, onItemDone, endText, hash, saved }) {
     const flip = S.wkAns === 'flip';
     saveSess();
     main.innerHTML = `<div class="sess">
-      <div class="row small"><a href="#home" id="quit">Quit</a><span class="sp"></span><span>${finished} / ${total} done · ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}%</span><span class="sp"></span><button class="btn" id="wrap" style="min-height:34px" ${wrapUp ? 'aria-pressed="true"' : ''}>${wrapUp ? 'Wrapping up' : 'Wrap up'}</button></div>
-      <div class="prog" style="margin-top:8px"><i style="width:${finished / total * 100}%"></i></div>
-      <div id="wrapnote">${wrapNote()}</div>
+      <div class="row small sesstop"><a href="#home" id="quit">Quit</a><span class="sp"></span><span class="cnt">${finished} / ${total} done · ${askedQ ? Math.round(correctQ / askedQ * 100) : 100}%</span>${countBtn()}<span class="sp cnt"></span><button class="btn" id="wrap" style="min-height:34px" ${wrapUp ? 'aria-pressed="true"' : ''}>${wrapUp ? 'Wrapping up' : 'Wrap up'}</button></div>
+      <div class="prog cnt" style="margin-top:8px"><i style="width:${finished / total * 100}%"></i></div>
+      <div id="wrapnote" class="cnt">${wrapNote()}</div>
       <div class="srsl" id="srsl"><span class="pill">${STG[it.a.data.srs_stage] || ''}</span></div>
       <div class="item ${s.object}">${charsHtml(s)}</div>
       <div class="ask ${kind}">${typeName(s.object)} ${kind === 'meaning' ? 'meaning' : 'reading'}</div>
@@ -3246,7 +3265,7 @@ const Media = MediaGoals({ $, esc, LS, main, routes, go, L, WK, TTS, ruby, plain
 Sync.onMerge(keys => {
   done = new Set(LS.get('g.done', [])); taught = new Set(LS.get('taught', [])); storiesRead = new Set(LS.get('stories.read', [])); passagesRead = new Set(LS.get('passages.read', []));
   gsrs = LS.get('gsrs', {}); mined = LS.get('mined', []); hw = LS.get('hw', {}); drawStats = LS.get('draw.stats', {}); wuse = null; needs.clear();
-  if (keys.includes('settings')) { const n = LS.get('settings', {}); for (const k in S) if (!(k in n)) delete S[k]; Object.assign(S, n); }
+  if (keys.includes('settings')) { const n = LS.get('settings', {}); for (const k in S) if (!(k in n)) delete S[k]; Object.assign(S, n); countView(); }
   if (keys.includes('display')) { const D = PREFS.D, n = LS.get('display', {}); for (const k in D) delete D[k]; Object.assign(D, n); PREFS.apply(); }
   if (keys.some(k => k === 'taught' || k === 'g.done')) myStale();
 });
