@@ -1881,9 +1881,10 @@ function variantQ(l) {
       const [jp, en] = pool[Math.floor(Math.random() * pool.length)], ps = sentParts(jp); if (!ps) continue;
       const cands = ps.filter(p => p.tag === 'p' && set.includes(plain(jp).slice(p.s, p.e)) && p.s > 0); if (!cands.length) continue;
       const p = cands[Math.floor(Math.random() * cands.length)], piece = plain(jp).slice(p.s, p.e);
-      // leave out particles that could also be right in the blank (は/が/も, に/へ)
-      const near = { は: 'がも', が: 'はも', も: 'はが', に: 'へ', へ: 'に' }[piece] || '';
-      const o = shuffle([piece, ...sample(set.filter(x => x !== piece && !near.includes(x)).slice(0, 9), 3)]);
+      // leave out particles that could also be right in the blank, and sentences known to work with either of a pair
+      const near = window.PARTICLE_NEAR[piece].split(' '), both = x => { const t = pairTag(piece, x); return t && window.PARTICLE_FIT.both[t] && !window.particleFair(t, plain(jp), p.s); };
+      const wrong = sample(set.filter(x => x !== piece && !near.includes(x) && !both(x)), 3); if (wrong.length < 2) continue;
+      const o = shuffle([piece, ...wrong]);
       return { q: `"${en}"  Which particle fits?`, jp: blankOut(jp, p.s, p.e), o, a: o.indexOf(piece), plainOpts: false, lid: l.id, why: `<span class="jp" lang="ja">${ruby(jp)}</span> ${sayBtn(jp)}`, whyHtml: true, variant: true };
     }
   }
@@ -2622,15 +2623,27 @@ function recordHabit(tag, ex) {
   if (x.n === 3) toast(`Pattern noticed: ${HABITS[tag][0]}. There's a drill for it in What to work on.`);
 }
 const activeHabits = () => { const h = LS.get('habits', {}); return Object.entries(h).filter(([, x]) => x.n >= 3 && x.right < 8).sort((p, q) => q[1].n - p[1].n).map(([tag, x]) => ({ tag, ...x })); };
-// Particle drill sentences: a particle sitting between words, in sentences from finished lessons
-function particleItems(pair) {
-  const out = [];
+// Particle drill sentences: a particle sitting between words, in sentences from finished lessons, where only one of the
+// pair is right (data/particle-fit.js)
+function particleItems(tag) {
+  const out = [], pair = HABITS[tag][1];
   for (const l of unlocked()) for (const [jp, en] of l.ex.concat(l.read.lines)) {
     if (wkOn() && unknownIn(jp).length) continue;
     const re = /\}([はがをにでへとやも])(?=\{|[ァ-ヴ]|、)/g; let m;
-    while ((m = re.exec(jp))) if (pair.includes(m[1])) out.push({ jp, en, at: m.index + 1, p: m[1], lid: l.id });
+    while ((m = re.exec(jp))) if (pair.includes(m[1]) && window.particleFair(tag, plain(jp), plain(jp.slice(0, m.index + 1)).length)) out.push({ jp, en, at: m.index + 1, p: m[1], lid: l.id });
   }
+  // plus the mix-up drill's sentences, written with one right answer
+  const have = new Set(out.map(x => plain(x.jp)));
+  if (XDrills.PAIRS[tag]) for (const x of XDrills.pairItems(tag, id => done.has(id), jp => Grammar.fits(jp, done) && !(wkOn() && unknownIn(jp).length))) if (!have.has(plain(x.jp))) out.push({ jp: x.jp, en: x.en, at: x.src.indexOf('['), p: XDrills.particleOf(x.src), lid: x.lid });
   return out;
+}
+// Your own swapped particle as a question: only when the swap is really wrong. Kept if the pair's sentences are checked,
+// if it came from a mix-up drill, or if Claude explained it.
+function fairSwap(tag, fix, ans, note) {
+  const f = plain(fix), a = plain(ans), pair = HABITS[tag][1]; if (!pair || note) return true;
+  const i = [...f].findIndex((c, k) => c !== a[k]);
+  if (i < 0 || f.length !== a.length || f.slice(i + 1) !== a.slice(i + 1) || !pair.includes(f[i]) || !pair.includes(a[i])) return true;
+  return window.particleFair(tag, f, i) || (XDrills.PAIRS[tag] ? XDrills.pairItems(tag, () => true, () => true) : []).some(x => plain(x.jp) === f);
 }
 routes.habit = tag => {
   const H = HABITS[tag]; if (!H) return routes.focus();
@@ -2641,12 +2654,12 @@ routes.habit = tag => {
     <h2>Drill</h2><p class="small mute">Seen ${x.n} time${x.n === 1 ? '' : 's'}. Get 8 in a row right here and it's retired. ${x.right ? `Current run: ${x.right}.` : ''}</p><div id="quiz"></div>`;
   let qs = [];
   if (H[1]) {
-    const items = sample(particleItems(H[1]), 10);
-    qs = items.map(it => { const blank = it.jp.slice(0, it.at) + '＿' + it.jp.slice(it.at + 1); const o = H[1].slice(); return { q: 'Which particle fits?', jp: blank, o, a: o.indexOf(it.p), why: `${ruby(it.jp)}<br><span class="small mute">${esc(it.en)}</span>`, whyHtml: true, lid: it.lid, noSay: true }; });
+    const items = sample(particleItems(tag), 10);
+    qs = items.map(it => { const blank = it.jp.slice(0, it.at) + '＿' + it.jp.slice(it.at + 1); const o = H[1].slice(); return { q: `"${it.en}"  Which particle fits?`, jp: blank, o, a: o.indexOf(it.p), why: `${ruby(it.jp)}<br><span class="small mute">${esc(it.en)}</span>`, whyHtml: true, lid: it.lid, noSay: true }; });
   }
   // both choices written the same way (kanji where you meant kanji), so the right one doesn't stand out by its spelling
-  const mine = (x.ex || []).filter(e => e.fix && e.ans).map(e => [asMarkup(e.fix), wroteAs(e), e]).filter(([f, a]) => normJp(plain(f)) !== normJp(plain(a))).map(([f, a, e]) => { const o = shuffle([f, a]); return { q: 'Which sounds natural?', o, a: o.indexOf(f), plainOpts: false, why: e.note || '' }; });
-  if (H[2] && done.has(H[2])) qs = qs.concat(sample(L[lessonIdx(H[2])].quiz, H[1] ? 2 : 5).map(q => ({ ...q, lid: H[2] })));
+  const mine = (x.ex || []).filter(e => e.fix && e.ans).map(e => [asMarkup(e.fix), wroteAs(e), e]).filter(([f, a, e]) => normJp(plain(f)) !== normJp(plain(a)) && fairSwap(tag, f, a, e.note)).map(([f, a, e]) => { const o = shuffle([f, a]); return { q: 'Which sounds natural?', o, a: o.indexOf(f), plainOpts: false, why: e.note || '' }; });
+  if (H[2] && done.has(H[2])) qs = qs.concat(sample(L[lessonIdx(H[2])].quiz, qs.length ? 2 : 5).map(q => ({ ...q, lid: H[2] })));
   qs = shuffle(qs.concat(mine.slice(0, 4))).slice(0, 12);
   if (qs.length < 3) { $('#quiz').innerHTML = `<div class="card empty">Not enough practice sentences for this one yet. Review the lesson above, and the drill fills up as you finish more lessons.</div>`; return; }
   runQuiz($('#quiz'), qs, (s, total = qs.length) => { const y = LS.get('habits', {})[tag] || {}; return `<p><b>${s} / ${total}</b>. ${y.right >= 8 ? 'Retired. Nice work.' : `Run of right answers: ${y.right || 0} of 8.`}</p><div class="row"><button class="btn pri" data-act="again">Drill again</button><a class="btn" href="#focus">What to work on</a></div>`; }, () => go(),
