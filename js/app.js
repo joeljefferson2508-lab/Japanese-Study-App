@@ -1543,7 +1543,9 @@ const Speech = {
 const kanaOf = jp => jp.replace(/\{([^|}]+)\|([^}]+)\}/g, '$2');
 const normS = s => Kana.kataToHira(String(s).normalize('NFKC')).replace(/[\s。、．，,.!！?？「」『』〜~ー・…]/g, '');
 function lcs(a, b) { let prev = new Array(b.length + 1).fill(0); for (let i = 1; i <= a.length; i++) { const cur = [0]; for (let j = 1; j <= b.length; j++) cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]); prev = cur; } return prev[b.length]; }
-// The ways the sentence could be written down: kanji, kana, each word in kana on its own, with and without commas
+// The ways the sentence could be written down: kanji, kana, each word in kana on its own, with and without commas.
+// The checker writes a question mark in the middle as "?" (never "？"), a comma or nothing, and ううん as うーん:
+// scored against a spelling it never uses, a perfectly said 象？ううん、猫だ。 always failed.
 function speechTargets(jp) {
   const parts = [];
   jp.replace(/\{([^|}]+)\|([^}]+)\}|([^{]+)/g, (m, k, r, t) => { parts.push(t != null ? [t] : [k, r]); return m; });
@@ -1552,8 +1554,15 @@ function speechTargets(jp) {
   const forms = [make(() => false), make(() => true)];
   if (words.length > 1) words.slice(0, 6).forEach(w => forms.push(make(i => i === w)));
   const out = new Set();
-  for (const f of forms) { const a = f.replace(/[「」『』]/g, '').replace(/[。！？!?]+$/, '').trim(); out.add(a); out.add(a.replace(/[、，,]/g, '')); }
-  return [...out].filter(Boolean).slice(0, 16);
+  for (const f of forms) { const a = f.replace(/[「」『』]/g, '').replace(/[。！？!?]+$/, '').trim(); 
+    // after a word ending in う (ぞう？ううん) the sounds run together, and it writes ぞううん, ぞうーん or ぞうん
+    const ran = /う[、，,！？!?。]*ううん/g, says = a.includes('ううん') ? [a, a.replace(/ううん/g, 'うーん')] : [a];
+    if (ran.test(a)) says.push(a.replace(ran, 'ううん'), a.replace(ran, 'うーん'), a.replace(ran, 'うん'));
+    for (const b of says) {
+      for (const m of /[。！？!?]/.test(b) ? [b.replace(/！/g, '!').replace(/？/g, '?'), b.replace(/[！？!?]/g, '、'), b.replace(/[。！？!?]/g, '')] : [b]) { out.add(m); out.add(m.replace(/[、，,]/g, '')); }
+    }
+  }
+  return [...out].filter(Boolean).slice(0, 40);
 }
 // What was heard, in kana where it uses the sentence's own kanji words (so 祖母 heard for そぼ, or そぼ for 祖母, match)
 function heardKana(heard, jp) {

@@ -68,24 +68,42 @@ async function tokenScores(t, enc, prompt, ids) {
   return lp;
 }
 const total = a => a.reduce((x, y) => x + y, 0);
+// the same one to four characters five or more times in a row: not something anyone said
+const LOOP = /(.{1,4}?)\1{4,}/u;
+const unloop = s => s.replace(new RegExp(LOOP.source, 'gu'), '$1$1');
 async function transcribeAndCheck(t, audio, targets) {
   const { input_features } = await t.processor(audio);
   const { encoder_outputs: enc } = await t.model._prepare_encoder_decoder_kwargs_for_generation({
     inputs_tensor: input_features, model_inputs: { input_features }, model_input_name: 'input_features', generation_config: { guidance_scale: null }
   });
   const prompt = t.tokenizer.encode(PROMPT, { add_special_tokens: false });
-  const gen = await t.model.generate({ inputs: input_features, encoder_outputs: enc, decoder_input_ids: [prompt], max_new_tokens: 120 });
   const eot = t.tokenizer.eos_token_id;
-  const all = gen.tolist()[0].map(Number), ids = [];
-  for (const i of all.slice(prompt.length)) { if (i === eot) break; if (i < eot) ids.push(i); }
-  const res = { text: t.tokenizer.decode(ids, { skip_special_tokens: true }).trim() };
+  const write = async extra => {
+    // nobody says more than about ten tokens a second
+    const gen = await t.model.generate({ inputs: input_features, encoder_outputs: enc, decoder_input_ids: [prompt], max_new_tokens: Math.min(120, 12 + Math.ceil(audio.length / 1600)), ...extra });
+    const out = [];
+    for (const i of gen.tolist()[0].map(Number).slice(prompt.length)) { if (i === eot) break; if (i < eot) out.push(i); }
+    return { ids: out, text: t.tokenizer.decode(out, { skip_special_tokens: true }).trim() };
+  };
+  let { ids, text } = await write();
+  // a drawn-out sound (ううん) can send the model round in circles (うううう…): write it down again without repeats
+  const looped = LOOP.test(text), first = text;
+  if (looped) ({ ids, text } = await write({ no_repeat_ngram_size: 2 }));
+  const res = { text: unloop(text) };
   if (!targets || !targets.length || !ids.length) return res;
   const free = await tokenScores(t, enc, prompt, ids);
-  res.free = total(free);
+  // after a loop the second try can be nonsense the model itself finds unlikely; next to that any sentence would
+  // look right, so hold it to what a normal recording scores (-2 to -10)
+  if (looped && total(free) < -30) res.text = unloop(first);
+  res.free = looped ? Math.max(total(free), -10) : total(free);
   // the way of writing the sentence that best fits the recording (kanji, kana, with or without commas…)
-  // each one costs a pass of the model, so try the first (as written) and the three that look most like what was heard
-  const sim = s => { let n = 0; for (const ch of new Set(s)) if (res.text.includes(ch)) n++; return n / (new Set(s).size || 1); };
-  const tries = [targets[0]].concat(targets.slice(1).map(s => [s, sim(s)]).sort((x, y) => y[1] - x[1]).slice(0, 3).map(x => x[0]));
+  // each one costs a pass of the model, so try the first (as written) and the five that look most like what was heard
+  const sim = s => { // shared letters in order, 0 to 1
+    const h = res.text; let prev = new Array(h.length + 1).fill(0);
+    for (const ch of s) { const cur = [0]; for (let j = 1; j <= h.length; j++) cur[j] = ch === h[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]); prev = cur; }
+    return 2 * prev[h.length] / ((s.length + h.length) || 1);
+  };
+  const tries = [targets[0]].concat(targets.slice(1).map(s => [s, sim(s)]).sort((x, y) => y[1] - x[1]).slice(0, 5).map(x => x[0]));
   let best = null;
   for (const s of tries) {
     const tid = t.tokenizer.encode(s, { add_special_tokens: false });
@@ -115,7 +133,7 @@ self.onmessage = async ({ data }) => {
       catch (e) {
         // if the sentence check can't run here, still write down what was heard
         const out = await t(data.audio, { language: 'japanese', task: 'transcribe' });
-        r = { text: String((out && out.text) || '').trim() };
+        r = { text: unloop(String((out && out.text) || '').trim()) };
       }
       self.postMessage({ id, type: 'result', ...r });
     }
