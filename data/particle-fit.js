@@ -161,3 +161,31 @@ window.PARTICLE_NEAR = {
   に: 'は も の へ まで から と', で: 'は も の から', へ: 'は も の に まで から', と: 'は も の や に を', や: 'は も の と',
   の: 'は が も に で や から', から: 'は が も の を に で まで', まで: 'は も の に へ で から'
 };
+// Left out of the drills to be safe, but the other particle isn't natural enough to call right.
+window.particleAlso = (() => { const SHAKY = /部屋\[で\]寝た|^後\[で\]|世界\[を\]旅行|[手足]\[を\]|左\[に\]曲/;
+// Typed answers: is `used` also right where the model sentence (plain text) has `want` at position i? Only the swaps that
+// are plainly correct, whatever the context; anything else stays a miss. Called by js/grader.js.
+return (s, i, want, used) => {
+  const F = window.PARTICLE_FIT, before = s.slice(0, i).split(/[。、？！「」]/).pop(), after = s.slice(i + want.length), pair = [want, used].sort().join('');
+  const is = (a, b) => pair === [a, b].sort().join('');
+  const k = s.slice(0, i) + '[' + want + ']' + after, listed = t => F.both[t].includes(k) && !SHAKY.test(k);
+  if (is('を', 'が') && listed('wo_ga') || is('に', 'を') && listed('ni_wo') || is('に', 'で') && listed('ni_de') || is('と', 'や') && listed('to_ya')) return true;
+  const who = /(?:私|僕|俺|君|彼|彼女|人|者|さん|先生|友達|学生|子供|父|母|兄|姉|弟|妹|猫|犬|誰)$/.test(before), when = /(?:最初|最後|今|今日|明日|昨日|今朝|[朝昼夜晩春夏秋冬年月週日時]|頃)$/.test(before), asks = /[誰何]|ど[れのんこち]|いつ/.test(before);
+  // going somewhere: に or へ
+  if (is('に', 'へ')) {
+    const place = /(?:校|館|園|駅|家|部屋|店|社|行|学|町|村|市|国|海|山|川|院|室|寺|京|都|阪|日本|外|田舎|ここ|そこ|あそこ|どこ|ホテル|レストラン|デパート|スーパー|コンビニ|カフェ|トイレ|イギリス|アメリカ|フランス)$/.test(before);
+    return place && /^(?:もう|よく|一人で|早く)?(?:行(?:[かきくけこっ])|来|帰[らりるれろっ]|戻[らりるれろっ]|引っ越[さしすせそ]|出かけ)/.test(after);
+  }
+  // "not": the thing you don't like, can't do or don't have takes が, or は for contrast
+  if (is('は', 'が')) return !who && !asks && !when && /[一-龯々ァ-ヴーのとり方]$/.test(before) &&
+    /^(?:あまり|全然)?(?:(?:好き|嫌い|上手|下手|得意|苦手)(?:じゃ|では)(?:な|あり)|分か(?:らな|りませ)|でき(?:な|ませ)|(?:ほし|欲し)くな|降(?:らな|りませ)|な(?:い|かった)|ありませ)[^。、？！」]*?(?:$|[。、？！」])/.test(after) &&
+    // は belongs to the whole sentence, so not inside a smaller clause
+    (want === 'は' || !/^[^。、？！」]*(?:ので|のに|から|上に|こと[にがを]|という|わけ|人)/.test(after));
+  // wanting to and being able to: the thing takes が or を
+  if (is('を', 'が')) return !who && !asks && (/^(?:(?!冷|重|平)[一-龯][ぁ-ん]{0,2}|し)た(?:い|くな|かった)/.test(after) ||
+    /^(?:少し|全然|よく|もう)?(?:話せ|読め|書け|飲め|買え|使え|作れ|弾け|歌え)(?:[るなまたて]|そう)/.test(after) || /^(?:少し|全然)?(?:食べ|覚え)られ(?:な|ませ)/.test(after));
+  if (want === 'に' && used === 'と') return /^会[いうえおっわ]/.test(after);
+  if (want === 'に' && used === 'から') return /^[^。、]*を(?:もら|いただ)/.test(after);
+  return false;
+};
+})();

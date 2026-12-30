@@ -1159,7 +1159,7 @@ const asMarkup = jp => !jp || jp.includes('{') ? jp : jp.replace(/[一-龯々]+/
 const kanjified = (ans, models = [], merge = false) => { try { return Kanjify.convert(ans, merge ? { models: models.filter(Boolean), merge } : { models: models.filter(Boolean), words: typedWords() }); } catch (e) { return ans; } };
 // what the learner wrote, as shown: saved in kanji already, or converted now against the correction
 const wroteAs = e => String(e.ans).includes('{') ? e.ans : kanjified(e.ans, [asMarkup(e.fix)]);
-const localGrade = (q, ans) => Grader.check(ans, q.jp, { alts: sameEnglish(q.q, q.jp), parts: sentParts(q.jp), dict: readingDict(), esc });
+const localGrade = (q, ans) => Grader.check(ans, q.jp, { alts: sameEnglish(q.q, q.jp), parts: sentParts(q.jp), dict: readingDict(), esc, also: window.particleAlso });
 const diffBox = d => d ? `<div class="diff"><div><span class="small mute">You wrote</span><span class="jp" lang="ja">${d.mine}</span></div><div><span class="small mute">Model, in kana</span><span class="jp" lang="ja">${d.model}</span></div></div>` : '';
 
 // Optional second opinion from Claude, only for answers the built-in checker marks wrong, and only with a key.

@@ -766,7 +766,7 @@
     [/^Answer with the highlighted reading(.*)$/, (m, rest) => 'ハイライトされた読みで答えてください' + (/other accepted/.test(rest) ? '(ほかの正解の読みでも可)' : '') + '。' + (/Faded/.test(rest) ? '薄い読みは復習では正解になりません。' : '')],
     [/^(\d+) of (\d+) done · about (.+) left$/, '$2件中$1件完了・残り約$3'], [/^~(\d+) min$/, '約$1分'], [/^~(\d+) h (.*)$/, '約$1時間$2'],
     [/^Typo accepted\. The spelling is: (.+)$/, 'タイプミスとして正解にしました。正しいつづり：$1'],
-    [/^Fix: (.+)$/, '直す：$1'], [/^Habit to fix: (.+)$/, '直したいくせ：$1'], [/^Fix a habit: (.+)$/, 'くせを直す：$1'], [/^Pattern noticed: (.+)\. There's a drill for it in What to work on\.$/, 'パターンを見つけました：$1。「取り組むべきこと」に練習があります。'],
+    [/^(\S+) is right here too\. The model uses (\S+)\.$/, 'ここは「$1」でも正しいです。お手本は「$2」です。'], [/^Fix: (.+)$/, '直す：$1'], [/^Habit to fix: (.+)$/, '直したいくせ：$1'], [/^Fix a habit: (.+)$/, 'くせを直す：$1'], [/^Pattern noticed: (.+)\. There's a drill for it in What to work on\.$/, 'パターンを見つけました：$1。「取り組むべきこと」に練習があります。'],
     [/^Try: (.*)$/, '例：$1'],
     [/^Today's plan · (.+)$/, '今日のプラン・$1'], [/^(\d+) of (\d+) done$/, '$2件中$1件完了'], [/^(\d+)-day plan streak$/, 'プラン$1日連続'], [/^(\d+) due now$/, '今$1件'], [/^Grammar reviews \((\d+)\)$/, '文法の復習($1)'],
     [/^Clear your WaniKani reviews \((\d+)\)$/, 'WaniKaniの復習を終わらせる($1)'], [/^Learn (\d+) new WaniKani items$/, 'WaniKaniの新しいアイテムを$1個学ぶ'], [/^New lesson: (.+)$/, '新しいレッスン：$1'], [/^New lessons \((\d+)\), next: (.+)$/, '新しいレッスン$1つ・次：$2'], [/^Auto \((\d+)\)$/, '自動($1)'], [/^Weak grammar: (.+)$/, '苦手な文法：$1'], [/^Read a story: (.+)$/, '物語を読む：$1'],

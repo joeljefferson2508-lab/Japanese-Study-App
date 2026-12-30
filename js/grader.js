@@ -18,10 +18,10 @@
   function segments(model, parts) {
     const us = units(model), segs = [];
     if (parts && parts.length) {
-      for (const p of parts) { const k = us.filter(u => u.at >= p.s && u.at < p.e).map(u => u.kana).join(''); if (k) segs.push({ t: k, p: p.tag === 'p' && PARTS.includes(k), end: false }); }
+      for (const p of parts) { const k = us.filter(u => u.at >= p.s && u.at < p.e).map(u => u.kana).join(''); if (k) segs.push({ t: k, p: p.tag === 'p' && PARTS.includes(k), at: p.s, end: false }); }
     } else {
       // no parts list: a particle is a single kana from PARTS right after a {kanji} group or katakana word
-      us.forEach((u, i) => { const prev = us[i - 1], next = us[i + 1]; const p = !u.ruby && PARTS.includes(u.base) && !!prev && (prev.ruby || /[ァ-ヴ]/.test(prev.base)) && !(u.base === 'で' && next && next.base === 'す'); segs.push({ t: u.kana, p }); });
+      us.forEach((u, i) => { const prev = us[i - 1], next = us[i + 1]; const p = !u.ruby && PARTS.includes(u.base) && !!prev && (prev.ruby || /[ァ-ヴ]/.test(prev.base)) && !(u.base === 'で' && next && next.base === 'す'); segs.push({ t: u.kana, p, at: u.at }); });
     }
     return segs;
   }
@@ -160,14 +160,16 @@
       if (ord.length && (A.some(a => ord.includes(a) || ord.includes(a.replace(TOPIC, ''))))) return { ok: true, kind: 'order', note: 'Your phrases are in a different order from the model. That\'s fine in Japanese as long as the verb stays at the end.' };
       all.push({ md, segs, mk, M, Mdrop });
     }
-    // one particle swapped or left out
+    // one particle swapped or left out. opts.also(model, position, wanted, used) says when the other one is right too.
     for (const { md, segs } of all) {
       for (let i = 0; i < segs.length; i++) {
         if (!segs[i].p) continue;
-        for (const q of PARTS.concat([''])) {
+        for (const q of PARTS.concat(opts.also ? ['', 'から'] : [''])) {
           if (q === segs[i].t) continue;
           const v = segs.map((s, k) => k === i ? { ...s, t: q } : s), M2 = canon(join(v)), M2d = M2.map(x => x.replace(TOPIC, ''));
-          if (A.some(a => M2.includes(a) || M2d.includes(a)) || Adrop.some(a => M2.includes(a))) return { ok: false, kind: 'particle', particle: { used: q, want: segs[i].t }, alt: md.alt, src: md.src };
+          if (!(A.some(a => M2.includes(a) || M2d.includes(a)) || Adrop.some(a => M2.includes(a)))) continue;
+          if (opts.also && q && opts.also(units(md.src).map(u => u.base).join(''), segs[i].at, segs[i].t, q)) return { ok: true, kind: 'also', note: `${q} is right here too. The model uses ${segs[i].t}.` };
+          return { ok: false, kind: 'particle', particle: { used: q, want: segs[i].t }, alt: md.alt, src: md.src };
         }
       }
     }

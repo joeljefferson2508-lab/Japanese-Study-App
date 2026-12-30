@@ -13,5 +13,16 @@ for (const l of LESSONS) for (const [jp] of l.ex.concat(l.read.lines)) for (cons
 for (const lists of [F.only, F.both]) for (const t in lists) { if (new Set(lists[t]).size !== lists[t].length) fail('listed twice', t); for (const k of lists[t]) if (!seen[t].has(k)) fail('not in the lessons:', t, k); }
 const meat = '肉は好きじゃない。'; if (window.particleFair('wa_ga', meat, 1)) fail('asked, but が works too:', meat);
 for (const p of ['は', 'が', 'を', 'に', 'で', 'へ', 'と', 'も', 'の', 'から', 'まで', 'や']) { const n = (window.PARTICLE_NEAR[p] || '').split(' '); if (11 - n.length < 2) fail('too few wrong choices left for', p); }
+// typed answers: another correct particle is right, a wrong one still isn't
+require(R + 'js/kana.js'); require(R + 'js/grader.js');
+for (const [a, m, want] of [
+  ['にくがすきじゃない', '{肉|にく}は{好|す}きじゃない。', true], ['わたしはあめはすきじゃない', '{私|わたし}は{雨|あめ}が{好|す}きじゃない。', true],
+  ['がっこうへいく', '{学校|がっこう}に{行|い}く。', true], ['がっこうにいきました', '{学校|がっこう}へ{行|い}きました。', true], ['みずをのみたいです', '{水|みず}が{飲|の}みたいです。', true],
+  ['かんじをよめる', '{漢字|かんじ}が{読|よ}める。', true], ['ともだちとあった', '{友達|ともだち}に{会|あ}った。', true], ['せんせいからほんをもらった', '{先生|せんせい}に{本|ほん}をもらった。', true],
+  ['おかねはない', 'お{金|かね}がない。', true], ['おかねはないから、かわない', 'お{金|かね}がないから、{買|か}わない。', false],
+  ['ねこはすきだ', '{猫|ねこ}が{好|す}きだ。', false], ['だれはすき', '{誰|だれ}が{好|す}き？', false], ['わたしがわからない', '{私|わたし}は{分|わ}からない。', false], ['さいしょがぜんぜんわからなかった', '{最初|さいしょ}は{全然|ぜんぜん}{分|わ}からなかった。', false],
+  ['さんじへねた', '{三時|さんじ}に{寝|ね}た。', false], ['えいがをみへいく', '{映画|えいが}を{見|み}に{行|い}く。', false], ['いっしょへいく', '{一緒|いっしょ}に{行|い}く。', false], ['さかなをすきだ', '{魚|さかな}が{好|す}きだ。', false],
+  ['としょかんにべんきょうした', '{図書館|としょかん}で{勉強|べんきょう}した。', false], ['みずがつめたい', '{水|みず}は{冷|つめ}たい。', false], ['ねこがいもうとにねた', '{猫|ねこ}が{妹|いもうと}と{寝|ね}た。', false], ['ともだちとほんをあげた', '{友達|ともだち}に{本|ほん}をあげた。', false]
+]) { const r = window.Grader.check(a, m, { also: window.particleAlso }); if (r.ok !== want) fail(want ? 'should accept:' : 'should reject:', a, m, r.kind); }
 console.log(`${bad} problem${bad === 1 ? '' : 's'}. Questions left: ${Object.keys(PAIRS).map(t => t + ' ' + (left[t] || new Set()).size).join(', ')}.`);
 process.exit(bad ? 1 : 0);
